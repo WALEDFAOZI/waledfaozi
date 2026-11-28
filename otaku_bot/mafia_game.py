@@ -32,6 +32,7 @@ import re
 from .texts import t
 from .thread_anchor import anchor_id, reply_anchored
 from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
+from . import memory
 
 log = logging.getLogger(__name__)
 
@@ -183,14 +184,21 @@ POST_ROOT: dict[tuple[int, int], tuple[int, int]] = {}   # (القناة، رق�
 def build_mafia_router(ctx: Ctx) -> Router:
     db, rng = ctx.db, ctx.rng
     root = Router(name="mafia")
+    # بعد إعادة التشغيل: نسترجع ربط منشورات القناة بتعليقاتها (خلال يوم)
+    for k, v in memory.recall(ctx.db, memory.POST_ROOT_KEY).items():
+        POST_ROOT.setdefault(memory.split_key(k), v)
+    for k, v in memory.recall(ctx.db, memory.LAST_KEY).items():
+        LAST_IN_POST.setdefault(memory.split_key(k), v)
     msgs = Router(name="mafia_msgs")
     msgs.message.filter(F.chat.type.in_(GROUP_TYPES))
 
     @msgs.message(F.is_automatic_forward)
     async def on_post_copy(m: Message):
-        """نسخة المنشور في مجموعة التعليقات: نحفظ مكانها لنرد عليها."""
+        """نسخة المنشور في مجموعة التعليقات: نحفظ مكانها لنرد عليها (ويبقى محفوظًا بعد إعادة التشغيل)."""
         if m.forward_from_chat and m.forward_from_message_id:
             POST_ROOT[(m.forward_from_chat.id, m.forward_from_message_id)] = (m.chat.id, m.message_id)
+            memory.remember(ctx.db, memory.POST_ROOT_KEY, memory.key_of(m.forward_from_chat.id, m.forward_from_message_id),
+                            (m.chat.id, m.message_id))
         raise SkipHandler()
 
     @msgs.message(F.reply_to_message)
@@ -199,6 +207,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rt = m.reply_to_message
         if rt is not None and getattr(rt, "is_automatic_forward", False) and rt.forward_from_chat and rt.forward_from_message_id:
             LAST_IN_POST[(rt.forward_from_chat.id, rt.forward_from_message_id)] = (m.chat.id, m.message_id)
+            memory.remember(ctx.db, memory.LAST_KEY, memory.key_of(rt.forward_from_chat.id, rt.forward_from_message_id),
+                            (m.chat.id, m.message_id))
         raise SkipHandler()
     cbs = Router(name="mafia_cbs")
     cbs.callback_query.filter(F.message.chat.type.in_(GROUP_TYPES | {"channel"}))

@@ -157,6 +157,8 @@ async def run(settings: Settings) -> None:
         log.warning("database startup: %s", restore)
         print(f"\n[قاعدة البيانات] {RESTORE_MESSAGES.get(restore, restore)}\n", flush=True)
     db = DB(settings.db_path)
+    from .expiry import bind as bind_expiry
+    bind_expiry(db)                                                  # الحذف المؤجل يُحفظ في القاعدة
     n = db.load_questions(settings.questions_path)
     ctx = Ctx(settings, db)
     log.info("loaded %d questions", n)
@@ -218,6 +220,10 @@ async def run(settings: Settings) -> None:
         chess_username((await bot.get_me()).username)
     except (TelegramNetworkError, TelegramServerError, TelegramRetryAfter, asyncio.TimeoutError, OSError):
         log.warning("chess: bot username not known yet")
+    from .expiry import restore as restore_deletes
+    restored = await restore_deletes(bot)                           # يكمل الحذف المؤجل اللي كان قبل إعادة التشغيل
+    if restored:
+        log.info("resumed %d scheduled deletions", restored)
     await start_chess_web(bot, ctx)                                 # خادم صفحة الشطرنج (Mini App)
     ctx.tasks.append(asyncio.create_task(growth_loop(bot, ctx)))   # لقطة يومية لعدد مشتركي القناة
     ctx.tasks.append(asyncio.create_task(reminder_loop(bot, ctx)))   # تذكير يومي اختياري
