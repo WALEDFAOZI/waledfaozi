@@ -109,6 +109,7 @@ class Game:
     last_out: int | None = None       # آخر لاعب طُرد بالتصويت (يُذكر في نهاية اللعبة)
     discuss_post: int | None = None   # رقم المنشور في القناة: نجد نسخته في التعليقات ونرد عليها
     discuss_group: int | None = None  # مجموعة التعليقات المربوطة بالقناة (احتياط إن لم تصل نسخة المنشور)
+    chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
     vote_deadline: float = 0.0        # نهاية التصويت (يمدّدها المضيف بزر في رسالة اللعبة)
     day_markup: object = None
 
@@ -701,9 +702,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     # ── إعلانات ───────────────────────────────────────────
     def vote_place_link(g: Game) -> str:
-        """رابط رسالة التصويت الحيّة (في القناة أو القروب)."""
+        """رابط رسالة التصويت الحيّة في القناة (أو القروب). القناة العامة: رابط يفتح للجميع."""
+        mid = g.day_mid or 1
+        if g.chat_username:
+            return f"https://t.me/{g.chat_username}/{mid}"
         cid = str(g.chat_id)[4:] if str(g.chat_id).startswith("-100") else str(abs(g.chat_id))
-        return f"https://t.me/c/{cid}/{g.day_mid or 1}"
+        return f"https://t.me/c/{cid}/{mid}"
 
     async def send_in_place(bot: Bot, g: Game, text: str, markup=None) -> None:
         """رسالة في مكان النقاش: في المجموعة ترد على اللعبة (نسخة المنشور في التعليقات) إن كانت مرتبطة بمنشور."""
@@ -1408,6 +1412,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.discuss_url = url
         g.discuss_post = post_id                                       # نسخة المنشور في التعليقات تصل تلقائيًا للبوت
         g.discuss_group = getattr(ch, "linked_chat_id", None)
+        g.chat_username = ch.username
         linked = getattr(ch, "linked_chat_id", None)
         in_discuss = False
         if linked:
