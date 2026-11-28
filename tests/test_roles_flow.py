@@ -78,6 +78,10 @@ def test_joker_voted_out_reveals_and_only_he_takes_someone_with_him():
         assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
         by = {u.id: u for u in users}
         joker = next(p for p in g.players.values() if p.role == "joker")
+        # القاتل يضرب مواطناً (لا المجنون)، عشان المجنون يبقى حيّاً للتصويت
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        safe = next(p for p in g.players.values() if p.alive and p.role == "citizen")
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{safe.uid}")
         assert await wait_until(lambda: g.voting, 25)
         for p in g.players.values():                       # الكل يصوّت على المجنون
             if p.alive:
@@ -100,4 +104,36 @@ def test_joker_voted_out_reveals_and_only_he_takes_someone_with_him():
         assert await wait_until(lambda: g.joker_pick == victim.uid, 10)
         assert await wait_until(lambda: g.players[victim.uid].alive is False, 5)   # الضحية تموت بعد أن تستيقظ دالة المجنون
         assert g.players[joker.uid].alive is False                 # المجنون طُرد بالتصويت
+    run(go())
+
+
+def test_first_killer_decides_and_the_others_are_told_and_cannot_pick():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 93)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
+        by = {u.id: u for u in users}
+        killers = [p for p in g.players.values() if p.role == "killer" and p.alive]
+        assert len(killers) == 2
+        a, b = killers
+        citizens = [p for p in g.players.values() if p.alive and p.role == "citizen"]
+        t1, t2 = citizens[0], citizens[1]
+        await h.tap(by[a.uid], f"mf:n:{g.gid}:killer:{t1.uid}")          # A يختار أولاً
+        assert g.night_picks == {a.uid: t1.uid}
+        told = [c.text for c in dms(h, b.uid) if a.name in (c.text or "") and t1.name in (c.text or "")]
+        assert told, "القاتل الثاني لازم يعرف من اختار ومن"
+        n = len(alerts(h))
+        await h.tap(by[b.uid], f"mf:n:{g.gid}:killer:{t2.uid}")          # B يحاول يختار ثاني
+        assert g.night_picks == {a.uid: t1.uid}                          # الأسبقية لـ A
+        new = alerts(h)[n:]
+        assert new and a.name in new[-1].text and t1.name in new[-1].text
     run(go())

@@ -97,6 +97,7 @@ class Game:
     news: list = field(default_factory=list)  # القناة: أخبار الجولة (رقم الجولة، النص) تُرسل خاصًّا للمشاركين
     temp_msgs: list = field(default_factory=list)   # رسائل المجموعة المؤقتة (تُحذف بعد ساعة من انتهاء اللعبة)
     temp_discuss: list = field(default_factory=list)  # رسائل تعليقات المنشور المؤقتة: (المجموعة، الرقم)
+    killer_msgs: dict = field(default_factory=dict)   # uid القاتل -> (رقم رسالة الليل في الخاص، نصها)
     status_text: str = ""             # القناة: الحالة الحالية (ليل/نهار/نهاية)
     status_markup: object = None
     discuss_line: str = ""            # سطر «النقاش في التعليقات» (القناة)
@@ -322,6 +323,20 @@ def build_mafia_router(ctx: Ctx) -> Router:
         MUTED.add((gid, c.from_user.id))
         await c.answer(t(L, "mf_muted"), show_alert=True)
 
+    async def announce_killer_pick(bot: Bot, g: Game, picker, target: int) -> None:
+        """أول قاتل اختار: الباقون يعرفون الضحية، وتختفي أزرار اختيارهم."""
+        for q in alive_players(g):
+            if q.role != "killer" or q.uid == picker.uid:
+                continue
+            saved = g.killer_msgs.get(q.uid)
+            if saved:
+                try:
+                    await bot.edit_message_reply_markup(chat_id=q.uid, message_id=saved[0], reply_markup=None)
+                except TelegramAPIError:
+                    pass
+            await dm(bot, q.uid, t(db.get_lang(q.uid), "mf_mate_picked", name=esc(picker.name),
+                                   target=esc(g.players[target].name)))
+
     async def dm(bot: Bot, uid: int, text: str, markup=None) -> bool:
         try:
             await bot.send_message(uid, text, parse_mode="HTML", protect_content=True, reply_markup=markup)
@@ -450,6 +465,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.state = "night"
         g.round += 1
         g.night_picks, g.night_actions, g.acted = {}, {}, set()
+        g.killer_msgs = {}
         L = g.lang
         back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
         await post_discuss(bot, g, t(L, "mf_night_comment", r=g.round),   # إشعار في تعليقات المنشور + زر للتوجه للبوت
@@ -472,7 +488,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
             text = t(L, f"mf_n_{p.role}")
             if p.role == "killer" and mayor_warn:
                 text += "\n\n" + mayor_warn
-            await dm(bot, p.uid, text, kb(*rows, *back))
+            if p.role == "killer":                          # نحفظ الرسالة لنقدر نشيل أزرارها لو اختار قاتل قبله
+                try:
+                    sent = await bot.send_message(p.uid, text, parse_mode="HTML", protect_content=True,
+                                                  reply_markup=kb(*rows, *back))
+                    g.killer_msgs[p.uid] = (sent.message_id, text)
+                except TelegramAPIError:
+                    pass
+            else:
+                await dm(bot, p.uid, text, kb(*rows, *back))
         await show(bot, g, t(L, "mf_night_live", r=g.round, s=g.night_secs, n=len(alive), names=names(g, True)),
                    kb(*await open_private_rows(bot, L)), status=True)
         deadline = time.monotonic() + g.night_secs
@@ -1282,12 +1306,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
                 return
         if role == "killer":
-            first = not g.night_picks and sum(1 for q in g.players.values() if q.role == "killer" and q.alive) > 1
+            if g.night_picks:                               # قاتل سبقه: الأسبقية لأول من اختار
+                first_uid, first_t = next(iter(g.night_picks.items()))
+                if first_uid == p.uid:
+                    await c.answer(t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
+                else:
+                    await c.answer(t(L, "mf_mate_picked_alert", name=g.players[first_uid].name[:20],
+                                     target=g.players[first_t].name[:20]), show_alert=True)
+                return
             g.night_picks[p.uid] = target
-            if first:                                       # أكثر من قاتل: الفريق يعرف مين اختار أول
-                for q in alive_players(g):
-                    if q.role == "killer" and q.uid != p.uid:
-                        await dm(c.bot, q.uid, t(db.get_lang(q.uid), "mf_first_pick", name=esc(p.name)))
+            await announce_killer_pick(c.bot, g, p, target)   # الباقون يعرفون، وتختفي أزرارهم
         else:
             g.night_actions[role] = target
             g.acted.add(p.uid)

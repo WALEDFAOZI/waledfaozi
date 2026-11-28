@@ -1561,6 +1561,10 @@ T["ar"]["mf_executed_joker"] = ('🃏 <b>「 انكشف المجنون! 」</b>\
     'كان المجنون… وسيسحب معه أحداً إلى الموت!\n\n<i>يختار من يرافقه خلال 60 ثانية، وإن لم يختر اختار القدر.</i>')
 T["en"]["mf_executed_joker"] = ('🃏 <b>The Joker is exposed!</b>\n\n<b>{name}</b>\n'
     'was the Joker… and will take someone down with them!\n\n<i>They choose within 60 seconds; if not, fate chooses.</i>')
+T["ar"]["mf_mate_picked"] = "🔪 صديقك <b>{name}</b> اختار <b>{target}</b> لقتله. الأسبقية لمن اختار أولاً، فهذا هو الهدف."
+T["en"]["mf_mate_picked"] = "🔪 Your fellow killer <b>{name}</b> picked <b>{target}</b>. The first pick decides."
+T["ar"]["mf_mate_picked_alert"] = "🔪 صديقك {name} اختار {target} لقتله، والأسبقية له."
+T["en"]["mf_mate_picked_alert"] = "🔪 Your fellow killer {name} picked {target}. The first pick decides."
 T["ar"]["mf_first_pick"] = "🔪 <b>{name}</b> كان أول من اختار هدفه الليلة."
 T["en"]["mf_first_pick"] = "🔪 <b>{name}</b> was the first to pick a target tonight."
 T["ar"]["ar_turn_remind"] = "⏰ <b>{name}</b>، دورك في اللعبة! لا تخلّي الخصم ينتظر."
