@@ -273,7 +273,20 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             if target.role == "killer":
                 await c.answer(t(L, "mo_bad_target"), show_alert=True)
                 return
+            if room.night_picks:                        # قاتل سبقه: الأسبقية لأول من اختار
+                first_uid, first_t = next(iter(room.night_picks.items()))
+                if first_uid == uid:
+                    await c.answer(t(L, "mo_picked"))
+                else:
+                    fa, ft = room.seats.get(first_uid), room.seats.get(first_t)
+                    await c.answer(t(L, "mf_mate_picked_alert", name=(fa.name if fa else "?")[:20],
+                                     target=(ft.name if ft else "?")[:20]), show_alert=True)
+                return
             room.night_picks[uid] = target.uid
+            for s2 in alive(room):                      # الباقون من المافيا يعرفون الضحية
+                if s2.role == "killer" and s2.uid != uid:
+                    await say(c.bot, s2.uid, t(L_(s2.uid), "mf_mate_picked", name=esc(me.name),
+                                               target=esc(target.name)))
         elif role == "doctor":
             if target.uid == room.last_protect:
                 await c.answer(t(L, "mf_protect_repeat"), show_alert=True)

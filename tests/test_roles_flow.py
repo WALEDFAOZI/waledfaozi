@@ -21,6 +21,12 @@ def dms(h, uid):
     return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == uid]
 
 
+def group_texts(h):
+    return [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls
+            if type(c).__name__ in ("SendMessage", "SendPhoto", "EditMessageText", "EditMessageCaption", "EditMessageMedia")
+            and c.chat_id == GROUP.id]
+
+
 def alerts(h):
     return [c for c in h.session.calls if type(c).__name__ == "AnswerCallbackQuery" and getattr(c, "show_alert", False)]
 
@@ -136,4 +142,30 @@ def test_first_killer_decides_and_the_others_are_told_and_cannot_pick():
         assert g.night_picks == {a.uid: t1.uid}                          # الأسبقية لـ A
         new = alerts(h)[n:]
         assert new and a.name in new[-1].text and t1.name in new[-1].text
+    run(go())
+
+
+def test_doctor_full_group_game_saves_the_victim_and_morning_says_so():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 8)]   # الطبيب يظهر من 7 لاعبين
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 94)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 20)
+        by = {u.id: u for u in users}
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        doctor = next(p for p in g.players.values() if p.role == "doctor")
+        victim = next(p for p in g.players.values() if p.alive and p.role == "citizen")
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{victim.uid}")
+        await h.tap(by[doctor.uid], f"mf:n:{g.gid}:doctor:{victim.uid}")
+        assert await wait_until(lambda: g.state != "night", 15)
+        assert g.players[victim.uid].alive is True                     # الطبيب أنقذه
+        assert any("ضربة القاتل ارتدت" in x for x in group_texts(h))  # الصباح يعلن النجاة
     run(go())
