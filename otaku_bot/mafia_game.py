@@ -808,9 +808,11 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for chat_id, mid in g.temp_discuss:                  # رسائل المراحل في التعليقات: تنحذف بعد ساعة
             if mid != result_comment:
                 schedule_delete(bot, chat_id, [mid], AFTER_GAME_SECS)
-        for p in g.players.values():                        # وكل لاعب يستلمها في الخاص (إلا من أوقف الإشعارات)
-            if (g.gid, p.uid) not in MUTED:
-                await dm(bot, p.uid, result)
+        recipients = [p.uid for p in g.players.values() if (g.gid, p.uid) not in MUTED]
+        if g.host_id and g.host_id not in g.players:         # من بدأ اللعبة يستلم النتيجة حتى لو ما شارك
+            recipients.append(g.host_id)
+        for uid in recipients:                              # كل لاعب (وصاحب اللعبة) يستلمها في الخاص
+            await dm(bot, uid, result)
         for p in g.players.values():
             if db.is_admin(p.uid):
                 continue
