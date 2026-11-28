@@ -535,7 +535,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await show(bot, g, g.day_text, g.day_markup, status=True)
         else:
             await ledit(bot, g, g.day_mid, g.day_text, g.day_markup)
-        await post_discuss(bot, g, g.day_text)                # بدأ التصويت: يظهر في التعليقات أيضاً
+        await post_discuss(bot, g, g.day_text, kb([btn(t(L, "btn_vote_place"), vote_place_link(g), style="success")]))  # بدأ التصويت: زر يودي لمكان التصويت
         await notify_vote_start(bot, g, alive)
         g.vote_deadline = time.monotonic() + g.day_secs
         reminded = False
@@ -684,6 +684,11 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass                                        # لم يبدأ البوت بالخاص
 
     # ── إعلانات ───────────────────────────────────────────
+    def vote_place_link(g: Game) -> str:
+        """رابط رسالة التصويت الحيّة (في القناة أو القروب)."""
+        cid = str(g.chat_id)[4:] if str(g.chat_id).startswith("-100") else str(abs(g.chat_id))
+        return f"https://t.me/c/{cid}/{g.day_mid or 1}"
+
     async def send_in_place(bot: Bot, g: Game, text: str) -> None:
         """رسالة في مكان النقاش: في المجموعة ترد على اللعبة (نسخة المنشور في التعليقات) إن كانت مرتبطة بمنشور."""
         kw = {}
@@ -1234,10 +1239,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer(t(L, "mf_voted"))
         if g.day_mid and g.day_text:
             alive = alive_players(g)
-            done = sum(1 for p in alive if p.uid in g.votes)
-            pending = [esc(p.name) for p in alive if p.uid not in g.votes]
-            status = (t(L, "mf_vote_pending", names="\n" + "\n".join(f"• {n}" for n in pending)) if pending
-                      else t(L, "mf_vote_all"))
+            rows = [f"{'✅' if p.uid in g.votes else '⏳'} {esc(p.name)}" for p in alive]   # الأحياء المتبقون مع حالة التصويت
+            status = t(L, "mf_alive_vote", n=len(alive), names="\n" + "\n".join(rows))
+            if all(p.uid in g.votes for p in alive):
+                status += "\n" + t(L, "mf_vote_all")
             status += "\n" + t(L, "mf_vote_note")
             text = g.day_text + "\n\n" + status
             if g.scope == "channel":

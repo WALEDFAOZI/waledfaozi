@@ -106,7 +106,7 @@ def test_full_game_roles_night_day_and_result():
             if u.id != killer:
                 await gtap(h, u, f"mf:v:{g.gid}:{killer}")                  # أربعة أصوات من خمسة أحياء
                 if u is users[0]:
-                    assert any("ما زالوا يترددون" in x for x in group_texts(h))   # الرسالة تقول من لم يصوّت بعد
+                    assert any("الأحياء المتبقون" in x and "⏳" in x for x in group_texts(h))   # الرسالة تعرض الأحياء وحالة تصويت كل واحد
         assert await wait_until(lambda: g.state == "done"), g.state
         texts = group_texts(h)
         assert any("فاز المواطنون" in x for x in texts)
