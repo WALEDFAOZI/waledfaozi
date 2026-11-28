@@ -156,3 +156,56 @@ def test_channel_updates_reply_to_the_post_copy_not_to_a_comment():
         await h.dp.feed_update(h.bot, Update(update_id=77, message=msg))
         assert MG.POST_ROOT[(CH.id, 123)] == (DISC.id, 900)                  # حُفظ مكان نسخة المنشور
     run(go())
+
+
+def test_full_channel_game_from_start_to_result_with_real_button_votes():
+    from aiogram.types import CallbackQuery as CQ
+    from test_mafia_game import wait_until as wu
+
+    async def go():
+        MG.games.clear()
+        MG.cooldown.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        owner = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        h.db.link_channel(CH.id, 5, "قناتي")
+        users = [h.user(i, f"P{i}") for i in range(11, 17)]           # 6 لاعبين
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        h.uid += 1
+        cb = CQ(id="cc", from_user=owner, chat_instance="p", data=f"mf:cc:{CH.id}",
+                message=Message(message_id=3, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))
+        await h.dp.feed_update(h.bot, Update(update_id=30, callback_query=cb))
+        g = MG.games[CH.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=31, callback_query=CQ(
+            id="st", from_user=owner, chat_instance="p", data=f"mf:s:{g.gid}",
+            message=Message(message_id=4, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
+        assert await wu(lambda: g.state == "night", 15)
+        by = {u.id: u for u in users}
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        victim = next(p for p in g.players.values() if p.role == "citizen")
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid + 500, callback_query=CQ(
+            id="kk", from_user=by[killer.uid], chat_instance="p", data=f"mf:n:{g.gid}:killer:{victim.uid}",
+            message=Message(message_id=5, date=dt.datetime.now(), chat=Chat(id=killer.uid, type="private"), text="."))))
+        assert await wu(lambda: g.voting, 20)
+        # التصويت بالأزرار على رسالة القناة نفسها: الكل يصوّت على القاتل
+        alive = [p for p in g.players.values() if p.alive]
+        for p in alive:
+            h.uid += 1
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid + 900, callback_query=CQ(
+                id=f"v{p.uid}", from_user=by[p.uid], chat_instance="c", data=f"mf:v:{g.gid}:{killer.uid}",
+                message=Message(message_id=g.day_mid or 1, date=dt.datetime.now(), chat=CH, text="."))))
+        assert await wu(lambda: g.state == "done" or CH.id not in MG.games, 30)
+        # النتيجة النهائية تظهر في القناة (رسالة واحدة محدّثة)، والمافيا خسرت
+        chan = [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls
+                if type(c).__name__ in ("SendMessage", "SendPhoto", "EditMessageText", "EditMessageCaption", "EditMessageMedia")
+                and c.chat_id == CH.id]
+        assert any("انتهت الحكاية" in x for x in chan), ("النتيجة لازم تظهر في القناة", chan[-2:])
+        assert any("فاز المواطنون" in x for x in chan)
+        assert CH.id not in MG.games
+    run(go())
