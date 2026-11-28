@@ -9,7 +9,7 @@ import time
 
 KEEP_SECS = 86400          # يوم كامل
 POST_ROOT_KEY = "mem:post_root"
-LAST_KEY = "mem:last_in_post"
+ANCHOR_KEY = "mem:bot_anchor"          # أول رسالة للبوت تحت كل منشور (احتياط للتعليقات)
 PENDING_KEY = "mem:pending_deletes"
 
 

@@ -176,7 +176,7 @@ def night_complete(g: Game) -> bool:
 
 MUTED: set[tuple[int, int]] = set()   # (رقم اللعبة، المستخدم) الذين أوقفوا إشعارات أحداث اللعبة في الخاص (بعد موتهم)
 
-LAST_IN_POST: dict[tuple[int, int], tuple[int, int]] = {}   # (القناة، المنشور) -> (مجموعة التعليقات، آخر رد شافه البوت على نسخة المنشور)
+BOT_ANCHOR: dict[tuple[int, int], tuple[int, int]] = {}   # (القناة، المنشور) -> (مجموعة التعليقات، أول رسالة أرسلها البوت تحت المنشور): ترد عليها التحديثات
 
 POST_ROOT: dict[tuple[int, int], tuple[int, int]] = {}   # (القناة، رقم المنشور) -> (مجموعة التعليقات، نسخة المنشور فيها)
 
@@ -187,8 +187,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # بعد إعادة التشغيل: نسترجع ربط منشورات القناة بتعليقاتها (خلال يوم)
     for k, v in memory.recall(ctx.db, memory.POST_ROOT_KEY).items():
         POST_ROOT.setdefault(memory.split_key(k), v)
-    for k, v in memory.recall(ctx.db, memory.LAST_KEY).items():
-        LAST_IN_POST.setdefault(memory.split_key(k), v)
+    for k, v in memory.recall(ctx.db, memory.ANCHOR_KEY).items():
+        BOT_ANCHOR.setdefault(memory.split_key(k), v)
     msgs = Router(name="mafia_msgs")
     msgs.message.filter(F.chat.type.in_(GROUP_TYPES))
 
@@ -201,15 +201,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             (m.chat.id, m.message_id))
         raise SkipHandler()
 
-    @msgs.message(F.reply_to_message)
-    async def on_thread_reply(m: Message):
-        """نتتبع آخر رد في تعليقات المنشور (يرد على نسخته): احتياط إن ما وصلت النسخة التلقائية."""
-        rt = m.reply_to_message
-        if rt is not None and getattr(rt, "is_automatic_forward", False) and rt.forward_from_chat and rt.forward_from_message_id:
-            LAST_IN_POST[(rt.forward_from_chat.id, rt.forward_from_message_id)] = (m.chat.id, m.message_id)
-            memory.remember(ctx.db, memory.LAST_KEY, memory.key_of(rt.forward_from_chat.id, rt.forward_from_message_id),
-                            (m.chat.id, m.message_id))
-        raise SkipHandler()
     cbs = Router(name="mafia_cbs")
     cbs.callback_query.filter(F.message.chat.type.in_(GROUP_TYPES | {"channel"}))
     pm = Router(name="mafia_pm")
@@ -708,19 +699,22 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not g.discuss_post:
             return None
         root = POST_ROOT.get((g.chat_id, g.discuss_post))
-        if not root:                                       # ما وصلت نسخة المنشور: نرد على آخر رد شافه البوت في تعليقات المنشور
-            last = LAST_IN_POST.get((g.chat_id, g.discuss_post))
-            if last:
+        if not root:                                       # ما وصلت نسخة المنشور: نرد على أول رسالة للبوت تحت المنشور
+            key = (g.chat_id, g.discuss_post)
+            anchor = BOT_ANCHOR.get(key)
+            if anchor:
                 try:
-                    sent = await bot.send_message(last[0], text, parse_mode="HTML", reply_markup=markup,
-                                                  reply_parameters=ReplyParameters(message_id=last[1], allow_sending_without_reply=False))
-                    g.temp_discuss.append((last[0], sent.message_id))
+                    sent = await bot.send_message(anchor[0], text, parse_mode="HTML", reply_markup=markup,
+                                                  reply_parameters=ReplyParameters(message_id=anchor[1], allow_sending_without_reply=False))
+                    g.temp_discuss.append((anchor[0], sent.message_id))
                     return sent.message_id
                 except TelegramAPIError:
                     pass
-            if g.discuss_group:                            # ما شاف شي بعد: نرسل في مجموعة التعليقات نفسها (بدون رد)
+            if g.discuss_group:                            # أول رسالة: في مجموعة التعليقات، وتصير نقطة الرد للباقي
                 try:
                     sent = await bot.send_message(g.discuss_group, text, parse_mode="HTML", reply_markup=markup)
+                    BOT_ANCHOR[key] = (g.discuss_group, sent.message_id)
+                    memory.remember(ctx.db, memory.ANCHOR_KEY, memory.key_of(*key), BOT_ANCHOR[key])
                     g.temp_discuss.append((g.discuss_group, sent.message_id))
                     return sent.message_id
                 except TelegramAPIError:
