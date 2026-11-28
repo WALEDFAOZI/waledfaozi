@@ -445,8 +445,8 @@ T["ar"].update({
     "gpk_song": "🎵 خمّن الأغنية", "gpk_char": "🕵️ من الشخصية؟", "gpk_quote": "💬 من قال؟",
     "gpk_ord": "📅 أيّها أقدم؟", "gpk_images": "🖼 أسئلة صور", "gpm_xo": "❌⭕ إكس أو", "gpm_rps": "✊ حجرة ورقة مقص", "gpm_c4": "🔴🟡 أربعة في صف", "gpm_top": "🏆 الترتيب",
     "gp_menu": "🎮 <b>لعبة جماعية</b>\nاختر نوع اللعبة (لصاحب الأمر أو أدمن المجموعة):",
-    "gp_lobby": "🎮 <b>{kind}</b>\n\n⏳ تبدأ بعد <b>{left}</b> ثانية — اضغط «انضم»!\n👥 المنضمون ({n}): {names}\n<i>يلزم {min} لاعبين على الأقل.</i>",
-    "gp_join": "✋ انضم", "gp_start_now": "▶️ ابدأ الآن", "gp_cancel": "❌ إلغاء",
+    "gp_lobby": "🎮 <b>{kind}</b>\n\n⏳ تبدأ بعد <b>{left}</b> ثانية — اضغط «شارك»!\n👥 المنضمون ({n}): {names}\n<i>يلزم {min} لاعبين على الأقل.</i>",
+    "gp_join": "✋ شارك", "gp_start_now": "▶️ ابدأ الآن", "gp_cancel": "❌ إلغاء",
     "gp_started": "🚀 بدأت اللعبة! اللاعبون ({n}): {names}",
     "gp_round": "❓ <b>سؤال {n}/{t}</b> · ⏱ {s} ث", "gp_answered": "أجاب {a} من {n}",
     "gp_reveal": "✅ <b>سؤال {n}/{t}</b> — الجواب: <b>{a}</b>", "gp_nobody": "😅 ما أحد جاوب صح", "gp_and_more": "…و{n} آخرين صح",
@@ -682,13 +682,13 @@ T["ar"]["gp_final"] = "🏁 <b>انتهت اللعبة!</b>\n{w}\n👥 {n}\n\n{r
 T["en"]["gp_final"] = "🏁 <b>Game over!</b>\n{w}\n👥 {n}\n\n{rows}"
 T["ar"].update({
     "gp_try_btn": "🔥 جرّب اختبار الأوتاكو وشوف مستواك الحقيقي!",
-    "gp_leave": "↩️ إلغاء مشاركتي", "gp_left": "تم إلغاء مشاركتك ✅ تقدر تشارك ثانية قبل ما تبدأ الأسئلة",
+    "gp_leave": "🚪 انسحب", "gp_left": "تم إلغاء مشاركتك ✅ تقدر تشارك ثانية قبل ما تبدأ الأسئلة",
     "gp_leave_late": "بدأت الأسئلة، ما تقدر تنسحب الآن", "gp_not_joined": "أنت غير مشارك أصلًا",
     "gp_cancel": "⛔ إلغاء اللعبة",
 })
 T["en"].update({
     "gp_try_btn": "🔥 Try the Otaku Quiz and see your real level!",
-    "gp_leave": "↩️ Cancel my participation", "gp_left": "Your participation was cancelled ✅ You can join again before the questions start",
+    "gp_leave": "🚪 Leave", "gp_left": "Your participation was cancelled ✅ You can join again before the questions start",
     "gp_leave_late": "The questions have started, you can't leave now", "gp_not_joined": "You haven't joined",
     "gp_cancel": "⛔ Cancel game",
 })
@@ -755,7 +755,7 @@ T["ar"]['mf_killers_btn'] = '🔪 القتلة: {k}'
 T["ar"]['mf_players'] = '👥 المنضمون ({n}): {names}'
 T["ar"]['mf_left'] = '⏳ تبدأ بعد {s} ثانية، ويلزم {min} لاعبين على الأقل'
 T["ar"]["mf_howto"] = '📖 <b>كيف تلعب المافيا؟</b>\n🎯 <b>الهدف:</b> المواطنون يكشفون القتلة ويطردونهم، والقتلة يقتلون حتى يتساووا مع الباقين.\n1️⃣ انضم بزر «انضم». عند البدء تصلك رسالة خاصة فيها دورك (سرّي).\n2️⃣ <b>الليل:</b> القتلة يختارون ضحية، والطبيب يحمي، والمحقق يكشف فريقًا. كل ذلك من الخاص بالأزرار.\n3️⃣ <b>الصباح:</b> يُعلن من قُتل، أو أن الضحية كانت محمية.\n4️⃣ <b>النهار:</b> ناقشوا في المجموعة، ثم كل حي يصوّت لطرد من يشتبه به، أو يضغط «تخطّي».\n⚖️ يُطرد صاحب <b>الأصوات الأكثر</b>، وإن تعادل الأعلى لا يُطرد أحد.\n⏳ إذا مرت 3 جولات بدون قتل ولا طرد، يختار النظام لاعبًا عشوائيًا يخرج.\n🏆 المواطنون يفوزون بطرد كل القتلة، والقتلة يفوزون إذا تساووا مع الباقين.'
-T["ar"]['mf_join'] = '✋ انضم'
+T["ar"]['mf_join'] = '✋ شارك'
 T["ar"]['mf_leave'] = '🚪 انسحب'
 T["ar"]['mf_start'] = '▶️ ابدأ'
 T["ar"]['mf_cancel'] = '⛔ إلغاء'
@@ -891,7 +891,7 @@ T["ar"]['sp_host'] = '🎩 المضيف: {h}'
 T["ar"]['sp_players'] = '👥 المنضمون ({n}): {names}'
 T["ar"]['sp_left'] = 'تم إلغاء انضمامك'
 T["ar"]['sp_howto'] = '📖 <b>كيف تلعب؟</b>\nالجميع يعرف شخصية أنمي واحدة… إلا لاعب واحد هو <b>برا السالفة</b> ما يعرفها.\n🔁 10 جولات: المضيف يضغط «التالي»، ويختار البوت من يسأل ومن يجيب (في المجموعة).\n🗳 بعدها تصوّتون في الخاص على من برا السالفة، ولو لم تكتشفوه يكمل اللعب.\n🎯 برا السالفة إن انكشف يخمّن الشخصية من قائمة.'
-T["ar"]['sp_join'] = '✋ انضم'
+T["ar"]['sp_join'] = '✋ شارك'
 T["ar"]['sp_leave'] = '🚪 انسحب'
 T["ar"]['sp_start'] = '▶️ ابدأ'
 T["ar"]['sp_cancel'] = '⛔ إلغاء'
@@ -1235,7 +1235,7 @@ T["ar"]["mf_roles_label"] = "الأدوار"
 T["en"]["mf_roles_label"] = "Roles"
 T["ar"]["mf_players_label"] = "المنضمون"
 T["en"]["mf_players_label"] = "Players"
-T["ar"]["mf_join_hint"] = "اضغط «انضم» للدخول،\nاضغط «❓ شرح اللعبة» لتعرف كل شيء."
+T["ar"]["mf_join_hint"] = "اضغط «شارك» للدخول،\nاضغط «❓ شرح اللعبة» لتعرف كل شيء."
 T["en"]["mf_join_hint"] = "Tap «Join» to enter, and «❓ How to play» to learn everything."
 T["ar"]["mf_help_btn"] = "❓ كيف ألعب؟"
 T["en"]["mf_help_btn"] = "❓ How to play"
@@ -1608,8 +1608,8 @@ T["en"]["ar_invite_self"] = "You can't challenge yourself 🙂 Send the link to 
 T["ar"]["ar_menu_btn"] = "🎲 ألعاب ثنائية"
 T["en"]["ar_menu_btn"] = "🎲 Two-player games"
 
-T["ar"]["ar_join_btn"] = "🙋 انضم للتحدي"
-T["en"]["ar_join_btn"] = "🙋 Join the challenge"
+T["ar"]["ar_join_btn"] = "✋ شارك"
+T["en"]["ar_join_btn"] = "✋ Join"
 T["ar"]["ar_waiting"] = "بانتظار لاعب ثانٍ… {names}"
 T["en"]["ar_waiting"] = "Waiting for a second player… {names}"
 T["ar"]["ar_chat_full"] = "المباراة بدأت أو انتهت."

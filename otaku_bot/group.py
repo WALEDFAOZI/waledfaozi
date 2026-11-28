@@ -321,10 +321,10 @@ def build_group_router(ctx: Ctx) -> Router:
                 return True
 
     def lobby_markup(g: Game):
-        leave = btn(t(g.lang, "gp_leave"), f"gp:u:{g.gid}")
+        leave = btn(t(g.lang, "gp_leave"), f"gp:u:{g.gid}", style="danger")
         if g.scope == "channel":                          # في القناة: مشاركة/انسحاب فقط؛ التحكم من الخاص
-            return kb([btn(t(g.lang, "gp_join_ch"), f"gp:j:{g.gid}"), leave], *sub_row(g.lang))
-        return kb([btn(t(g.lang, "gp_join"), f"gp:j:{g.gid}"), leave],
+            return kb([btn(t(g.lang, "gp_join_ch"), f"gp:j:{g.gid}", style="success"), leave], *sub_row(g.lang))
+        return kb([btn(t(g.lang, "gp_join"), f"gp:j:{g.gid}", style="success"), leave],
                   [btn(t(g.lang, "gp_start_now"), f"gp:s:{g.gid}"), btn(t(g.lang, "gp_cancel"), f"gp:x:{g.gid}")],
                   *sub_row(g.lang))
 
