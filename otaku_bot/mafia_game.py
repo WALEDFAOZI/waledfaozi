@@ -598,11 +598,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if pending:                                       # تذكير علني بأسماء من لم يصوّت: في مكان النقاش فقط
             names_left = "، ".join(esc(p.name) for p in pending)
             text = t(g.lang, "mf_vote_group_remind", names=names_left)
+            vote_btn = kb([btn(t(g.lang, "btn_vote_place"), vote_place_link(g), style="success")])
             if g.scope == "channel":
-                await post_discuss(bot, g, text)          # القناة: التعليقات (مكان النقاش)، لا القناة نفسها
+                await post_discuss(bot, g, text, vote_btn)   # القناة: التعليقات (مكان النقاش)، مع زر مكان التصويت
             else:
                 try:
-                    await send_in_place(bot, g, text)         # المجموعة: هي مكان النقاش، والرد على المنشور
+                    await send_in_place(bot, g, text, vote_btn)  # المجموعة: هي مكان النقاش، مع الزر
                 except TelegramAPIError:
                     pass
 
@@ -689,7 +690,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         cid = str(g.chat_id)[4:] if str(g.chat_id).startswith("-100") else str(abs(g.chat_id))
         return f"https://t.me/c/{cid}/{g.day_mid or 1}"
 
-    async def send_in_place(bot: Bot, g: Game, text: str) -> None:
+    async def send_in_place(bot: Bot, g: Game, text: str, markup=None) -> None:
         """رسالة في مكان النقاش: في المجموعة ترد على اللعبة (نسخة المنشور في التعليقات) إن كانت مرتبطة بمنشور."""
         kw = {}
         if g.reply_to:
@@ -697,7 +698,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.thread:
             kw["message_thread_id"] = g.thread
         try:
-            await bot.send_message(g.chat_id, text, parse_mode="HTML", **kw)
+            await bot.send_message(g.chat_id, text, parse_mode="HTML", reply_markup=markup, **kw)
         except TelegramAPIError:
             pass
 
