@@ -95,6 +95,7 @@ class Game:
     day_text: str = ""
     news: list = field(default_factory=list)  # القناة: أخبار الجولة (رقم الجولة، النص) تُرسل خاصًّا للمشاركين
     temp_msgs: list = field(default_factory=list)   # رسائل المجموعة المؤقتة (تُحذف بعد ساعة من انتهاء اللعبة)
+    temp_discuss: list = field(default_factory=list)  # رسائل تعليقات المنشور المؤقتة: (المجموعة، الرقم)
     status_text: str = ""             # القناة: الحالة الحالية (ليل/نهار/نهاية)
     status_markup: object = None
     discuss_line: str = ""            # سطر «النقاش في التعليقات» (القناة)
@@ -685,33 +686,38 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             pass
 
-    async def post_discuss(bot: Bot, g: Game, text: str, markup=None) -> None:
+    async def post_discuss(bot: Bot, g: Game, text: str, markup=None) -> int | None:
         """تحديث في تعليقات المنشور نفسه (رد على نسخة المنشور في مجموعة التعليقات، بدون أدوار).
         إن لم يكن البوت رأى نسخة المنشور (مثلًا لم يكن عضوًا وقت نشره) فلا يُرسل شيء."""
         if not g.discuss_post:
-            return
+            return None
         root = POST_ROOT.get((g.chat_id, g.discuss_post))
         if not root:                                       # ما وصلت نسخة المنشور: نرد على آخر رد شافه البوت في تعليقات المنشور
             last = LAST_IN_POST.get((g.chat_id, g.discuss_post))
             if last:
                 try:
-                    await bot.send_message(last[0], text, parse_mode="HTML", reply_markup=markup,
-                                           reply_parameters=ReplyParameters(message_id=last[1], allow_sending_without_reply=False))
-                    return
+                    sent = await bot.send_message(last[0], text, parse_mode="HTML", reply_markup=markup,
+                                                  reply_parameters=ReplyParameters(message_id=last[1], allow_sending_without_reply=False))
+                    g.temp_discuss.append((last[0], sent.message_id))
+                    return sent.message_id
                 except TelegramAPIError:
                     pass
             if g.discuss_group:                            # ما شاف شي بعد: نرسل في مجموعة التعليقات نفسها (بدون رد)
                 try:
-                    await bot.send_message(g.discuss_group, text, parse_mode="HTML", reply_markup=markup)
+                    sent = await bot.send_message(g.discuss_group, text, parse_mode="HTML", reply_markup=markup)
+                    g.temp_discuss.append((g.discuss_group, sent.message_id))
+                    return sent.message_id
                 except TelegramAPIError:
                     pass
-            return
+            return None
         chat_id, root_mid = root
         try:
-            await bot.send_message(chat_id, text, parse_mode="HTML", reply_markup=markup,
-                                   reply_parameters=ReplyParameters(message_id=root_mid, allow_sending_without_reply=False))
+            sent = await bot.send_message(chat_id, text, parse_mode="HTML", reply_markup=markup,
+                                          reply_parameters=ReplyParameters(message_id=root_mid, allow_sending_without_reply=False))
+            g.temp_discuss.append((chat_id, sent.message_id))
+            return sent.message_id
         except TelegramAPIError:
-            pass
+            return None
 
     async def announce_morning(bot: Bot, g: Game, res: M.Result) -> None:
         L = g.lang
@@ -760,7 +766,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         result_mid = await show(bot, g, result, kb(*chan_row(L, bot_link=True)) or None, status=True)
         if g.scope != "channel":                            # المجموعة: الأخبار والمراحل تنحذف، والنتيجة تبقى
             schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)
-        await post_discuss(bot, g, result)                  # النتيجة كاملة في تعليقات المنشور (انتهت اللعبة، الأدوار تنكشف)
+        result_comment = await post_discuss(bot, g, result)  # النتيجة كاملة في تعليقات المنشور (تبقى)
+        for chat_id, mid in g.temp_discuss:                  # رسائل المراحل في التعليقات: تنحذف بعد ساعة
+            if mid != result_comment:
+                schedule_delete(bot, chat_id, [mid], AFTER_GAME_SECS)
         for p in g.players.values():                        # وكل لاعب يستلمها في الخاص (إلا من أوقف الإشعارات)
             if (g.gid, p.uid) not in MUTED:
                 await dm(bot, p.uid, result)
