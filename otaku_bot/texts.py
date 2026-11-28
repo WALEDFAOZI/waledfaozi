@@ -1222,7 +1222,7 @@ T["en"]["mf_gone_stop"] = "⚠️ The mafia game stopped because its live messag
 
 T["ar"]["mf_mayor_warn"] = '🎖 <b>「 تحذير… العمدة بيننا 」</b>\nالعمدة <b>{name}</b> كشف نفسه! تقدرون تقتلونه، لكن الطبيب قد يحميه. أو اكسبوه إلى صفكم… فصوته إذا صوّت عليكم يُحسب مرتين.'
 T["en"]["mf_mayor_warn"] = "🎖 The Mayor <b>{name}</b> revealed! Be careful: you can kill them, but the doctor may protect them. Or win them over, since their vote counts twice against you."
-T["ar"]["mf_joker_out"] = '🃏 <b>「 الضحكة الأخيرة… 」</b>\n<b>{name}</b> هو المجنون! قبل أن يُسحب إلى الظلام، يختار أحدكم ليرافقه. ({s} ثانية، وإن صمتّم اختار القدر.)'
+T["ar"]["mf_joker_out"] = '🃏 <b>「 الضحكة الأخيرة… 」</b>\n<b>{name}</b> هو المجنون! قبل أن يُسحب إلى الظلام، يختار من يرافقه. ({s} ثانية، وإن لم يختر اختار القدر.)'
 T["en"]["mf_joker_out"] = "🃏 <b>{name}</b> was the Joker! Choose who they take with them ({s} seconds; if no one chooses, the bot does)."
 T["ar"]["mf_joker_took"] = '🃏 <b>「 لن يخرج وحده… 」</b>\n<b>{joker}</b> سحب معه <b>{victim}</b> إلى الظلام!'
 T["en"]["mf_joker_took"] = "🃏 <b>{joker}</b> took <b>{victim}</b> with them!"
@@ -1284,8 +1284,8 @@ T["en"]["mf_help_long"] = (
 "<i>Roles stay secret until the end. Don't reveal yours!</i>")
 
 # ── النقاش قبل التصويت + أوقات جديدة ──
-T["ar"]["mf_discuss_live"] = '💬 <b>「 النهار {r} · وقت النقاش 」</b>\n━━━━━━━━━━━━━━━━\n⏳ {s} ثانية للنقاش\n👥 الأحياء:\n{names}\n━━━━━━━━━━━━━━━━\n<i>ناقشوا الآن في المجموعة أو التعليقات. بعد انتهاء الوقت تُفتح أزرار التصويت.</i>'
-T["en"]["mf_discuss_live"] = '💬 <b>Day {r} · Discussion</b>\n━━━━━━━━━━━━━━━━\n⏳ {s}s to discuss\n👥 Alive:\n{names}\n━━━━━━━━━━━━━━━━\n<i>Talk it out now. Voting buttons open when the time is up.</i>'
+T["ar"]["mf_discuss_live"] = '💬 <b>「 النهار {r} · وقت النقاش 」</b>\n━━━━━━━━━━━━━━━━\n⏳ {s} ثانية للنقاش\n👥 الأحياء ({n}):\n{names}\n━━━━━━━━━━━━━━━━\n<i>ناقشوا الآن في المجموعة أو التعليقات. بعد انتهاء الوقت تُفتح أزرار التصويت.</i>'
+T["en"]["mf_discuss_live"] = '💬 <b>Day {r} · Discussion</b>\n━━━━━━━━━━━━━━━━\n⏳ {s}s to discuss\n👥 Alive ({n}):\n{names}\n━━━━━━━━━━━━━━━━\n<i>Talk it out now. Voting buttons open when the time is up.</i>'
 T["ar"]["mf_discuss_dm"] = '💬 بدأ النهار، ووقت النقاش {s} ثانية.\nاضغط الزر وشارك في النقاش، وبعده يبدأ التصويت.'
 T["en"]["mf_discuss_dm"] = '💬 Day has begun. You have {s}s to discuss.\nTap the button to join the discussion; voting starts afterwards.'
 T["ar"]["btn_go_discuss"] = "💬 مكان النقاش"
@@ -1557,6 +1557,10 @@ T["ar"]["mf_alive_vote"] = '👥 <b>الأحياء المتبقون ({n}):</b>{n
 T["en"]["mf_alive_vote"] = '👥 <b>Alive ({n}):</b>{names}'
 T["ar"]["btn_vote_place"] = "🗳 مكان التصويت"
 T["en"]["btn_vote_place"] = "🗳 Go to the vote"
+T["ar"]["mf_executed_joker"] = ('🃏 <b>「 انكشف المجنون! 」</b>\n\n<b>{name}</b>\n'
+    'كان المجنون… وسيسحب معه أحداً إلى الموت!\n\n<i>يختار من يرافقه خلال 60 ثانية، وإن لم يختر اختار القدر.</i>')
+T["en"]["mf_executed_joker"] = ('🃏 <b>The Joker is exposed!</b>\n\n<b>{name}</b>\n'
+    'was the Joker… and will take someone down with them!\n\n<i>They choose within 60 seconds; if not, fate chooses.</i>')
 T["ar"]["mf_first_pick"] = "🔪 <b>{name}</b> كان أول من اختار هدفه الليلة."
 T["en"]["mf_first_pick"] = "🔪 <b>{name}</b> was the first to pick a target tonight."
 T["ar"]["ar_turn_remind"] = "⏰ <b>{name}</b>، دورك في اللعبة! لا تخلّي الخصم ينتظر."

@@ -513,7 +513,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         L = g.lang
         alive = alive_players(g)
         # ١) النقاش: بلا أزرار تصويت، والأحياء يُنبَّهون بمكان النقاش
-        g.day_text = t(L, "mf_discuss_live", r=g.round, s=g.discuss_secs, names=names(g, True))
+        g.day_text = t(L, "mf_discuss_live", r=g.round, s=g.discuss_secs, names=names(g, True), n=len(alive))
         g.day_markup = None
         g.day_mid = await show(bot, g, g.day_text, g.day_markup, status=True)
         await post_discuss(bot, g, g.day_text)                # النقاش يبدأ: نفس التحديث في تعليقات المنشور
@@ -892,6 +892,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     last = g.players[out].role
                     text = t(L, "mf_executed", name=esc(g.players[out].name))
                     public = text                                 # بدون دور: التعليقات لا تكشف الأدوار
+                    if last == "joker":                           # المجنون طُرد: يُكشف دوره في الأخبار، ويسحب معه أحدًا
+                        text = t(L, "mf_executed_joker", name=esc(g.players[out].name))
                     if last == "killer":                          # قاتل سقط: كشف درامي في الرسالة الحيّة
                         left_k = sum(1 for q in g.players.values() if q.alive and q.role == "killer")
                         text = t(L, "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
