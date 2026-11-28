@@ -30,6 +30,7 @@ from . import live
 from .links import back_rows, open_private_rows
 from .texts import t
 from .thread_anchor import anchor_id, reply_anchored
+from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
 
 log = logging.getLogger(__name__)
 
@@ -88,6 +89,7 @@ class Game:
     vote_req: set = field(default_factory=set)   # من طلب التصويت من بعد السؤال السابع
     vote_now: bool = False                       # الأغلبية طلبت التصويت: تنتهي الجولة وتبدأ مرحلة التصويت
     targeted: set = field(default_factory=set)   # من أجاب حتى الآن: يتناوب الجميع على الإجابة قبل أن يعود أحد
+    temp_msgs: list = field(default_factory=list)   # رسائل المراحل (تُحذف بعد ساعة من انتهاء اللعبة)
     live_transient: bool = False        # الرسالة الحالية حالة مؤقتة (تصويت/تخمين): تُحذف لما تظهر المرحلة التالية
     last_activity: float = 0.0          # آخر نشاط (سؤال، إجابة، «التالي»، تصويت): لإغلاق اللعبة المتروكة
     idle: bool = False
@@ -191,7 +193,7 @@ def build_spy_router(ctx: Ctx) -> Router:
             return
         await live.edit(bot, g.chat_id, g.live, text, markup)
 
-    async def post(bot: Bot, g: Game, text: str, markup=None, transient: bool = False) -> None:
+    async def post(bot: Bot, g: Game, text: str, markup=None, transient: bool = False, keep: bool = False) -> int | None:
         """مرحلة جديدة = رسالة جديدة تحت. الرسالة السابقة: المؤقتة تُحذف، والباقية تُزال أزرارها (لا تُضغط بالغلط)."""
         if g.live is not None:
             try:
@@ -210,8 +212,12 @@ def build_spy_router(ctx: Ctx) -> Router:
         try:
             sent = await bot.send_message(g.chat_id, text, parse_mode="HTML", **kw)
             g.live = sent.message_id
+            if not keep:
+                g.temp_msgs.append(sent.message_id)            # تُحذف بعد ساعة من النهاية (إلا النتيجة)
+            return sent.message_id
         except TelegramAPIError:
             g.live = None                                       # يحاول show() إرسال رسالة جديدة في المرة القادمة
+            return None
 
     async def dm(bot: Bot, uid: int, text: str, markup=None) -> bool:
         try:
@@ -357,6 +363,7 @@ def build_spy_router(ctx: Ctx) -> Router:
                 return
             if len(g.players) < MIN_PLAYERS:
                 await show(bot, g, t(L, "sp_too_few", min=MIN_PLAYERS), None)
+                schedule_delete(bot, g.chat_id, [g.live], LOBBY_EXPIRE_SECS)   # لوبي ما اكتمل: يختفي بعد 10 دقايق
                 return
             g.char = rng.choice(chars)
             g.decoys = pick_decoys(g.char, chars, rng, GUESS_CHOICES - 1)
@@ -458,7 +465,8 @@ def build_spy_router(ctx: Ctx) -> Router:
         ]
         if guessed:
             lines.append(t(L, "sp_guessed", g=esc(loc(guessed, L))))
-        await post(bot, g, "\n".join(lines), kb(*chan_row(L, bot_link=True)) or None)
+        result_mid = await post(bot, g, "\n".join(lines), kb(*chan_row(L, bot_link=True)) or None, keep=True)
+        schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)   # الجولات تنحذف بعد ساعة
         for p in g.players.values():
             if db.is_admin(p.uid):
                 continue

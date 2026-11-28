@@ -278,7 +278,7 @@ def group_texts_of(h):
             if getattr(c, "chat_id", None) == GROUP.id]
 
 
-def test_too_few_players_deletes_the_lobby_message():
+def test_too_few_players_deletes_the_lobby_message_after_the_expiry():
     from test_mafia_game import wait_until
 
     async def go():
@@ -293,9 +293,13 @@ def test_too_few_players_deletes_the_lobby_message():
             await h.say(u, f"/start mf_{g.gid}")
         lobby_mid = g.live
         g.lobby_secs = 1
-        assert await wait_until(lambda: GROUP.id not in MG.games, 15)
-        deleted = [c for c in h.session.calls if type(c).__name__ == "DeleteMessage" and c.message_id == lobby_mid]
-        assert deleted, "رسالة اللوبي لازم تُحذف"
+        MG.LOBBY_EXPIRE_SECS = 0.3                      # المهلة الحقيقية 10 دقايق؛ نقللها للاختبار
+        try:
+            assert await wait_until(lambda: GROUP.id not in MG.games, 15)
+            assert await wait_until(lambda: any(type(c).__name__ == "DeleteMessage" and c.message_id == lobby_mid
+                                                for c in h.session.calls), 5)
+        finally:
+            MG.LOBBY_EXPIRE_SECS = 600
     run(go())
 
 

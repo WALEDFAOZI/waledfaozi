@@ -27,6 +27,7 @@ from .names import loc, loc_opt
 from .quiz import pick_questions, shuffle_options
 from .texts import t
 from .thread_anchor import ANON_ADMIN_ID, anchor_id, identity
+from .expiry import LOBBY_EXPIRE_SECS
 from .usererr import explain
 from .timeutil import week_start
 
@@ -464,7 +465,7 @@ def build_group_router(ctx: Ctx) -> Router:
             await lobby_phase(bot, g)
             if len(g.players) < g.min_players:
                 await edit(bot, g, g.live, t(g.lang, "gp_too_few" if g.min_players > 1 else "gp_nobody_joined", min=g.min_players), None)
-                expire_later(bot, g.chat_id, g.live, NOTICE_SECS)     # اللعبة انتهت: الرسالة تختفي وحدها
+                expire_later(bot, g.chat_id, g.live, LOBBY_EXPIRE_SECS)  # لوبي ما اكتمل: يختفي بعد 10 دقايق
                 return
             g.state = "running"
             g.rounds = build_rounds(g.kind, g.lang, g.chat_id)

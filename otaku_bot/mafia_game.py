@@ -31,6 +31,7 @@ from aiogram.fsm.state import State, StatesGroup
 import re
 from .texts import t
 from .thread_anchor import anchor_id, reply_anchored
+from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
 
 log = logging.getLogger(__name__)
 
@@ -93,6 +94,7 @@ class Game:
     day_mid: int | None = None        # رسالة التصويت الحالية (تُحدَّث مع كل صوت)
     day_text: str = ""
     news: list = field(default_factory=list)  # القناة: أخبار الجولة (رقم الجولة، النص) تُرسل خاصًّا للمشاركين
+    temp_msgs: list = field(default_factory=list)   # رسائل المجموعة المؤقتة (تُحذف بعد ساعة من انتهاء اللعبة)
     status_text: str = ""             # القناة: الحالة الحالية (ليل/نهار/نهاية)
     status_markup: object = None
     discuss_line: str = ""            # سطر «النقاش في التعليقات» (القناة)
@@ -265,6 +267,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         mid = await send(bot, g, text, markup)
         if g.live is None:
             g.live = mid
+        elif mid:
+            g.temp_msgs.append(mid)                      # رسائل المراحل في المجموعة: تنحذف بعد ساعة من النهاية
         return mid
 
     async def joker_pick(bot: Bot, g: Game, joker_uid: int) -> None:
@@ -753,7 +757,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             for p in g.players.values())
         # النتيجة: السطر الأول (العنوان) ثم الأدوار مباشرة
         result = head.split("\n")[0] + "\n\n" + reveal
-        await show(bot, g, result, kb(*chan_row(L, bot_link=True)) or None, status=True)
+        result_mid = await show(bot, g, result, kb(*chan_row(L, bot_link=True)) or None, status=True)
+        if g.scope != "channel":                            # المجموعة: الأخبار والمراحل تنحذف، والنتيجة تبقى
+            schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)
         await post_discuss(bot, g, result)                  # النتيجة كاملة في تعليقات المنشور (انتهت اللعبة، الأدوار تنكشف)
         for p in g.players.values():                        # وكل لاعب يستلمها في الخاص (إلا من أوقف الإشعارات)
             if (g.gid, p.uid) not in MUTED:
@@ -784,7 +790,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 except TelegramAPIError:
                     pass
 
-        await _delete([lobby])                              # رسالة اللوبي تختفي فورًا
+        if g.scope == "channel":
+            await _delete([lobby])                          # القناة: رسالة اللوبي تختفي فورًا
+        else:
+            schedule_delete(bot, g.chat_id, [lobby], LOBBY_EXPIRE_SECS)   # المجموعة: 10 دقايق
         if notice is not None and notice != lobby:
             async def _later():
                 await asyncio.sleep(10)

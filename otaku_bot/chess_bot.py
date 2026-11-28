@@ -11,6 +11,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, R
 
 from . import chess_engine as CE
 from .texts import t
+from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
 from .thread_anchor import anchor_id
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,15 @@ def set_username(u: str) -> None:
 def play_markup(gid: int) -> InlineKeyboardMarkup:
     url = f"https://t.me/{_BOT_USERNAME['u']}?startapp=chess_{gid}"
     return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="♟ العب الآن", url=url)]])
+
+
+async def _expire_lobby(bot: Bot, db, gid: int, chat_id: int, mid: int) -> None:
+    await asyncio.sleep(LOBBY_EXPIRE_SECS)
+    if CE.view(db.conn, gid, None) and CE.view(db.conn, gid, None)["state"] == "wait":
+        try:
+            await bot.delete_message(chat_id, mid)
+        except TelegramAPIError:
+            pass
 
 
 def build_chess_router(ctx) -> Router:
@@ -49,10 +59,13 @@ def build_chess_router(ctx) -> Router:
         if m.chat.type != "channel":
             kw["reply_parameters"] = ReplyParameters(message_id=anchor_id(m), allow_sending_without_reply=True)
         try:
-            await m.bot.send_message(m.chat.id, t(L, "chess_lobby", name=name), parse_mode="HTML",
-                                     reply_markup=play_markup(gid), **kw)
+            sent = await m.bot.send_message(m.chat.id, t(L, "chess_lobby", name=name), parse_mode="HTML",
+                                            reply_markup=play_markup(gid), **kw)
         except TelegramAPIError:
             log.warning("chess: cannot post lobby in %s", m.chat.id)
+            return
+        if m.chat.type != "private":                       # لوبي ما اكتمل (ما انضم أحد): يختفي بعد 10 دقايق
+            asyncio.get_running_loop().create_task(_expire_lobby(m.bot, db, gid, m.chat.id, sent.message_id))
 
     return r
 
@@ -81,8 +94,10 @@ async def announce_result(bot: Bot, db, gid: int) -> None:
         line = (t(L, "chess_result_draw_chat") if res == "draw"
                 else t(L, "chess_result_win_chat", name=v["white_name"] if res == "white" else v["black_name"]))
         try:
-            await bot.send_message(g["origin_chat"], line, parse_mode="HTML",
-                                   reply_parameters=ReplyParameters(message_id=g["origin_msg"], allow_sending_without_reply=True)
-                                   if g["origin_msg"] else None)
+            sent = await bot.send_message(g["origin_chat"], line, parse_mode="HTML",
+                                          reply_parameters=ReplyParameters(message_id=g["origin_msg"], allow_sending_without_reply=True)
+                                          if g["origin_msg"] else None)
+            if g["origin_chat"] < 0:                       # المجموعات والقنوات: نتيجة الشطرنج تنحذف بعد ساعة
+                schedule_delete(bot, g["origin_chat"], [sent.message_id], AFTER_GAME_SECS)
         except TelegramAPIError:
             pass
