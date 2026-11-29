@@ -925,8 +925,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             owners = {g.host_id} | {u for u in g.players}
             for uid in [u for u in owners if u and ctx.is_admin(u)]:     # مالك البوت: زر يكشف له الأدوار في الخاص
                 Lo = db.get_lang(uid)
-                lines = [f"{ICON[p.role]} {esc(p.name)} — {t(Lo, 'mf_r_' + p.role)}" for p in g.players.values()]
-                await dm(bot, uid, t(Lo, "mf_owner_roles_list", lines="\n".join(lines)))   # مرة واحدة عند البدء
+                await dm(bot, uid, t(Lo, "mf_owner_roles_msg"),                         # رسالة واحدة بزر: يكشف الأدوار فيها نفسها
+                         kb([btn(t(Lo, "mf_owner_roles_btn"), f"mf:ar:{g.gid}", style="primary")]))
             while True:
                 await night_phase(bot, g)
                 res = resolve_night(g)
@@ -1186,8 +1186,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         lines = [f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}" + ("" if p.alive else " ☠️")
                  for p in g.players.values() if p.role]
         await c.answer()
-        await c.message.answer(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML",
-                               protect_content=True)
+        try:                                                # تتحول الرسالة نفسها إلى القائمة (بلا رسائل جديدة)
+            await c.message.edit_text(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML")
+        except TelegramAPIError:
+            pass
 
     @pm.callback_query(F.data.regexp(r"^mf:rd:\d+$"))
     async def cb_reveal_cfg(c: CallbackQuery):

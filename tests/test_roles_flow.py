@@ -181,7 +181,7 @@ def test_long_names_are_shortened_when_many_players_so_the_list_fits():
     assert MG.short_name("   ", 15) == "👤"                   # اسم فارغ: لا يترك السطر فاضي
 
 
-def test_bot_owner_who_starts_a_game_gets_the_roles_list_once_at_start():
+def test_bot_owner_who_starts_a_game_gets_one_message_whose_button_reveals_the_roles():
     async def go():
         MG.games.clear()
         h = Harness(admin_ids=(1,))
@@ -195,9 +195,15 @@ def test_bot_owner_who_starts_a_game_gets_the_roles_list_once_at_start():
             await h.say(u, f"/start mf_{g.gid}")
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night", 20)
-        lists = [c.text for c in dms(h, 1) if "أدوار اللاعبين" in (c.text or "")]
-        assert len(lists) == 1                                # مرة واحدة عند البدء
-        assert all(p.name in lists[0] for p in g.players.values())
-        assert "القاتل" in lists[0] and "مواطن" in lists[0]
+        msgs = [c for c in dms(h, 1) if c.reply_markup and any(
+            b.callback_data == f"mf:ar:{g.gid}" for row in c.reply_markup.inline_keyboard for b in row)]
+        assert len(msgs) == 1                                 # رسالة واحدة بزر، بلا قائمة مكشوفة
+        assert not [c for c in dms(h, 1) if "القاتل" in (c.text or "") and "—" in (c.text or "")]
         assert not [c for c in dms(h, 2) if "أدوار اللاعبين" in (c.text or "")]     # غيره لا
+        n = len(dms(h, 1))
+        await h.tap(users[0], f"mf:ar:{g.gid}")
+        edits = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and c.chat_id == 1
+                 and "القاتل" in (c.text or "")]
+        assert edits and all(p.name in edits[-1].text for p in g.players.values())
+        assert len(dms(h, 1)) == n                            # لا رسائل جديدة
     run(go())
