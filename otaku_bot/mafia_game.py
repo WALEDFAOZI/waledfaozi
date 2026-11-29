@@ -532,7 +532,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for r in ("doctor",):                       # الحماية تسري فقط إن كان صاحب الدور ما زال حيًّا
             if r in g.night_actions and g.night_actions[r] in alive and any(p.role == r and p.alive for p in g.players.values()):
                 protect[r] = g.night_actions[r]
-        return M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect))
+        return M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective")))
 
     # ── النهار ────────────────────────────────────────────
     async def day_phase(bot: Bot, g: Game) -> int | None:
@@ -929,8 +929,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 for v in res.victims:
                     g.players[v].alive = False
                 await announce_morning(bot, g, res)
-                if res.detective is None:
-                    pass
+                if res.detective:                              # نتيجة التحقيق في الصباح، وللمحقق الحيّ فقط
+                    tid, team_key = res.detective
+                    for p in alive_players(g):
+                        if p.role == "detective":
+                            Lp = db.get_lang(p.uid)
+                            await dm(bot, p.uid, t(Lp, "mf_detect_res", name=esc(g.players[tid].name),
+                                                   team=t(Lp, "mf_team_" + team_key)))
                 w = M.winner(roles_map, {p.uid for p in alive_players(g)})
                 if w:
                     await finish(bot, g, w)
@@ -1398,10 +1403,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 others = {q.uid for q in alive_players(g) if q.uid != p.uid}
                 if others <= g.checked:
                     g.checked.clear()
-        if role == "detective":
-            team = t(L, "mf_team_" + M.ROLES[tp.role][1])
+        if role == "detective":                              # النتيجة تصل في الصباح (لو قُتل المحقق لا تصل)
             await c.answer(t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
-            await c.message.answer(t(L, "mf_detect_res", name=esc(tp.name), team=team), parse_mode="HTML")
             return
         await c.answer(t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
 

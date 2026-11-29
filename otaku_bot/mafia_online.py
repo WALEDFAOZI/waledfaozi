@@ -301,8 +301,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             others = {x.uid for x in alive(room) if x.uid != uid}
             if others <= room.checked:                 # خلص الجميع: تبدأ الدورة من جديد
                 room.checked.clear()
-            team = t(L, "mf_team_" + M.ROLES[target.role][1])
-            await c.answer(t(L, "mo_detect_alert", name=target.name, team=team), show_alert=True)
+            await c.answer(t(L, "mo_picked"))             # النتيجة تصل في الصباح (لو قُتل المحقق لا تصل)
             return
         await c.answer(t(L, "mo_picked"))
 
@@ -427,6 +426,12 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                     await broadcast(bot, room, "mf_morning_saved")
                 else:
                     await broadcast(bot, room, "mf_morning_quiet")
+                if res.detective:                              # نتيجة التحقيق تصل في الصباح، وللمحقق الحيّ فقط
+                    for s in alive(room):
+                        if s.role == "detective":
+                            tid, team_key = res.detective
+                            await say(bot, s.uid, t(L_(s.uid), "mf_detect_res", name=esc(room.seats[tid].name),
+                                                    team=t(L_(s.uid), "mf_team_" + team_key)))
                 if _finished(room):
                     return await finish(bot, room)
                 await talk(bot, room)

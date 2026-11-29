@@ -54,11 +54,12 @@ def test_detective_gets_the_result_and_cannot_repeat_the_same_person_in_the_next
         victim = next(p for p in g.players.values() if p.alive and p.role == "citizen" and p.uid != det.uid)
         await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{victim.uid}")
         await h.tap(by[det.uid], f"mf:n:{g.gid}:detective:{target.uid}")
-        result = [c.text for c in dms(h, det.uid) if target.name in (c.text or "")]
+        assert not [c.text for c in dms(h, det.uid) if "🔍 النتيجة" in (c.text or "")]     # لا نتيجة قبل الصباح
+        # ينتهي الليل: النتيجة تصل في الصباح، وفي الليلة التالية ما يقدر يحقق مع نفس الشخص
+        assert await wait_until(lambda: g.state == "night" and g.round == 2, 25)
+        result = [c.text for c in dms(h, det.uid) if target.name in (c.text or "") and "🔍 النتيجة" in (c.text or "")]
         expected_team = "المافيا" if g.players[target.uid].role == "killer" else "المواطنون"
         assert result and any(expected_team in (x or "") for x in result)
-        # ينتهي الليل، وفي الليلة التالية ما يقدر يحقق مع نفس الشخص
-        assert await wait_until(lambda: g.state == "night" and g.round == 2, 25)
         n_alerts = len(alerts(h))
         await h.tap(by[det.uid], f"mf:n:{g.gid}:detective:{target.uid}")
         new = alerts(h)[n_alerts:]
