@@ -815,7 +815,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             REMATCH[g.gid] = {"chat_id": g.chat_id, "scope": g.scope, "host_id": g.host_id, "host_name": g.host_name,
                               "lang": g.lang, "thread": g.thread, "mid": result_mid, "discuss_url": g.discuss_url,
                               "discuss_post": g.discuss_post, "discuss_group": g.discuss_group,
-                              "chat_username": g.chat_username, "discuss_line": g.discuss_line}
+                              "chat_username": g.chat_username, "discuss_line": g.discuss_line,
+                              "players": list(g.players)}
         if g.scope != "channel":                            # المجموعة: الأخبار والمراحل تنحذف، والنتيجة تبقى
             schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)
         result_comment = await post_discuss(bot, g, result)  # النتيجة كاملة في تعليقات المنشور (تبقى)
@@ -1278,6 +1279,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.chat_username, g.discuss_line = info["chat_username"], info["discuss_line"]
         g.live = info["mid"]                                  # نفس الرسالة تتحول إلى اللوبي
         await open_lobby(c.bot, g)
+        # من شارك في اللعبة السابقة يوصله إشعار خاص فيه زر الانضمام للعبة الجديدة
+        join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
+        for uid in info.get("players", []):
+            if uid == c.from_user.id:
+                continue
+            try:
+                await c.bot.send_message(uid, t(db.get_lang(uid), "mf_rematch_notice"), parse_mode="HTML",
+                                         reply_markup=kb([btn(t(db.get_lang(uid), "mf_join"), url=join_url, style="success")]))
+            except TelegramAPIError:
+                pass
 
     @cbs.callback_query(F.data.regexp(r"^mf:v:\d+:\d+$"))
     async def cb_vote(c: CallbackQuery):
