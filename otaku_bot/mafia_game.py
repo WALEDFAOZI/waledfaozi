@@ -176,6 +176,8 @@ def night_complete(g: Game) -> bool:
     return True
 
 
+REMATCH: dict[int, dict] = {}   # رقم اللعبة المنتهية -> بياناتها لإعادة لعبة جديدة في نفس الرسالة (لمن بدأها فقط)
+
 MUTED: set[tuple[int, int]] = set()   # (رقم اللعبة، المستخدم) الذين أوقفوا إشعارات أحداث اللعبة في الخاص (بعد موتهم)
 
 BOT_ANCHOR: dict[tuple[int, int], tuple[int, int]] = {}   # (القناة، المنشور) -> (مجموعة التعليقات، أول رسالة أرسلها البوت تحت المنشور): ترد عليها التحديثات
@@ -265,7 +267,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await flush_news(bot, g)                   # أخبار الجولة السابقة تصل قبل الحالة الجديدة
                 g.status_text, g.status_markup = text, with_discuss(g, markup)
             else:
-                g.news.append((g.round, "night" if g.state == "night" else "day", text))
+                g.news.append((g.round, "night" if g.state == "night" else "day", text))   # الأخبار تروح خاصةً
+                await post_discuss(bot, g, text)                                          # وتروح لتعليقات القناة
             await ledit(bot, g, g.live, channel_body(g), g.status_markup)
             return g.live
         mid = await send(bot, g, text, markup)
@@ -284,6 +287,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.state, g.joker_pick, g.joker_uid = "joker", None, joker_uid
         rows = [[btn(p.name[:24], f"mf:jk:{g.gid}:{p.uid}")] for p in others]
         await show(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60), kb(*rows), status=True)
+        await post_discuss(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60))   # رسالة منفصلة في التعليقات
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline and g.joker_pick is None and not g.gone:
             await asyncio.sleep(0.5)
@@ -291,7 +295,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.players[victim].alive = False
         g.joker_pick = victim
         g.state = "day"
-        await show(bot, g, t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name)), None)
+        took = t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name))
+        await show(bot, g, took, None)
+        await post_discuss(bot, g, took)
 
     def mark_gone(g: Game) -> None:
         g.gone = True
@@ -802,7 +808,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
             for p in g.players.values())
         # النتيجة: السطر الأول (العنوان) ثم الأدوار مباشرة
         result = head.split("\n")[0] + "\n\n" + reveal
-        result_mid = await show(bot, g, result, kb(*chan_row(L, bot_link=True)) or None, status=True)
+        result_mid = await show(bot, g, result,
+                                kb(*chan_row(L, bot_link=True), [btn(t(L, "mf_rematch_btn"), f"mf:re:{g.gid}", style="success")]),
+                                status=True)
+        if result_mid:
+            REMATCH[g.gid] = {"chat_id": g.chat_id, "scope": g.scope, "host_id": g.host_id, "host_name": g.host_name,
+                              "lang": g.lang, "thread": g.thread, "mid": result_mid, "discuss_url": g.discuss_url,
+                              "discuss_post": g.discuss_post, "discuss_group": g.discuss_group,
+                              "chat_username": g.chat_username, "discuss_line": g.discuss_line}
         if g.scope != "channel":                            # المجموعة: الأخبار والمراحل تنحذف، والنتيجة تبقى
             schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)
         result_comment = await post_discuss(bot, g, result)  # النتيجة كاملة في تعليقات المنشور (تبقى)
@@ -924,9 +937,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         text = t(L, "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
                         text += "\n" + role_line(g, out)
-                    # القاتل والمجنون: الكشف يكون في حالة القناة الظاهرة (ليس خبرًا خاصًّا)
-                    await show(bot, g, text, None, status=last in ("killer", "joker"))
-                    await post_discuss(bot, g, public)
+                    if g.scope == "channel":
+                        await show(bot, g, public, None)                        # الخبر للمشاركين خاصةً
+                        await post_discuss(bot, g, text)                        # الكشف (للقاتل/المجنون) في التعليقات
+                    else:
+                        await show(bot, g, text, None)
+                        await post_discuss(bot, g, public)
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
                 else:
@@ -976,7 +992,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def open_lobby(bot: Bot, g: Game) -> bool:
         games[g.chat_id] = g
         g.me = (await bot.get_me()).username
-        g.live = await send(bot, g, lobby_text(g, g.lobby_secs), lobby_markup(g))
+        if g.live is not None and await ledit(bot, g, g.live, lobby_text(g, g.lobby_secs), lobby_markup(g)):
+            pass                                             # إعادة اللعبة: الرسالة نفسها تتحول إلى اللوبي
+        else:
+            g.live = await send(bot, g, lobby_text(g, g.lobby_secs), lobby_markup(g))
         if g.live is None:
             games.pop(g.chat_id, None)
             return False
@@ -1236,6 +1255,29 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.vote_deadline += 60
         await c.answer(t(L, "mf_extended"))
+
+    @cbs.callback_query(F.data.regexp(r"^mf:re:\d+$"))
+    async def cb_rematch(c: CallbackQuery):
+        """إعادة اللعبة: من بدأ اللعبة فقط، وتبدأ لعبة جديدة في نفس الرسالة."""
+        L = db.group_lang(c.message.chat.id)
+        info = REMATCH.get(int(c.data.split(":")[2]))
+        if not info:
+            await c.answer(t(L, "mf_late"), show_alert=True)
+            return
+        if c.from_user.id != info["host_id"]:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        cur = games.get(info["chat_id"])
+        if cur and cur.state != "done":
+            await c.answer(t(L, "mf_busy"), show_alert=True)
+            return
+        REMATCH.pop(int(c.data.split(":")[2]), None)
+        await c.answer()
+        g = new_game(info["chat_id"], info["scope"], info["host_id"], info["host_name"], None, info["thread"], info["lang"])
+        g.discuss_url, g.discuss_post, g.discuss_group = info["discuss_url"], info["discuss_post"], info["discuss_group"]
+        g.chat_username, g.discuss_line = info["chat_username"], info["discuss_line"]
+        g.live = info["mid"]                                  # نفس الرسالة تتحول إلى اللوبي
+        await open_lobby(c.bot, g)
 
     @cbs.callback_query(F.data.regexp(r"^mf:v:\d+:\d+$"))
     async def cb_vote(c: CallbackQuery):
