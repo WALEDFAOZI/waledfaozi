@@ -78,10 +78,13 @@ def test_full_game_rounds_vote_and_guess():
         ins = [u for u in g.players if u != out]
         char_en = g.char["en"]
         # الداخل يعرف الشخصية، والبرا لا يعرفها
-        assert any(char_en in (c.text or "") for u in ins for c in h.session.calls
-                   if getattr(c, "chat_id", None) == u and type(c).__name__ == "SendMessage")
-        assert not any(char_en in (c.text or "") for c in h.session.calls
-                       if getattr(c, "chat_id", None) == out and type(c).__name__ == "SendMessage")
+        txt = lambda c: (getattr(c, "text", None) or getattr(c, "caption", None) or "")      # noqa: E731  (نص أو تعليق الصورة)
+        kinds = ("SendMessage", "SendPhoto")
+        assert any(char_en in txt(c) for u in ins for c in h.session.calls
+                   if getattr(c, "chat_id", None) == u and type(c).__name__ in kinds)
+        assert not any(char_en in txt(c) for c in h.session.calls
+                       if getattr(c, "chat_id", None) == out and type(c).__name__ in kinds)
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id in ins for c in h.session.calls)   # الداخل يستلم صورة السالفة
         assert any("تم توزيع الأدوار" in x for x in group_texts(h))
         # 10 جولات: المضيف يضغط التالي، والبوت يختار السائل والمجيب
         for r in range(1, S.ROUNDS + 1):
@@ -379,7 +382,10 @@ def test_categories_vote_pick_famous_topics_and_whole_word_name_filter():
         assert await wait_until(lambda: g.state == "play")
         assert g.cat == "countries" and g.char["cat"] == "countries" and all(o["cat"] == "countries" for o in g.decoys)
         ins = next(p.uid for p in g.players.values() if not p.outsider)
-        dm_ = [c.text for c in h.session.calls if getattr(c, "chat_id", None) == ins and type(c).__name__ == "SendMessage"]
-        assert any(g.char["ar"] in x and "🌍" in x for x in dm_)
+        photos = [c for c in h.session.calls if getattr(c, "chat_id", None) == ins and type(c).__name__ == "SendPhoto"]
+        assert photos and g.char["ar"] in photos[0].caption and "🌍" in photos[0].caption     # صورة (العلم) مع اسم السالفة
+        assert photos[0].photo == f"https://flagcdn.com/w640/{g.char['code']}.png"
+        out = next(p.uid for p in g.players.values() if p.outsider)
+        assert not [c for c in h.session.calls if getattr(c, "chat_id", None) == out and type(c).__name__ == "SendPhoto"]   # برا السالفة بلا صورة
         g.task.cancel()
     run(go())

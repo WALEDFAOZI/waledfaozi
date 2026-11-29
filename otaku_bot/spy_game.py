@@ -28,6 +28,7 @@ from .ctx import Ctx
 from .names import loc
 from . import live
 from .links import back_rows, open_private_rows
+from .spy_images import topic_image
 from .texts import t
 from .thread_anchor import anchor_id, reply_anchored
 from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
@@ -142,12 +143,15 @@ def load_topics() -> dict[str, list[dict]]:
     out = {}
     for cat, items in data.items():
         rows = []
-        for ar, en in items:
+        for ar, en, *extra in items:
             al = {en.lower(), ar}
             al |= {w.lower() for w in en.split() if len(w) >= 5}
             if " " not in ar:
                 al.add("ال" + ar)
-            rows.append({"en": en, "ar": ar, "aliases": al, "cat": cat})
+            row = {"en": en, "ar": ar, "aliases": al, "cat": cat}
+            if extra:                                       # الدول: رمز العلم، الحيوانات: عنوان ويكيبيديا
+                row["code" if cat == "countries" else "wiki"] = extra[0]
+            rows.append(row)
         out[cat] = rows
     return out
 
@@ -275,8 +279,14 @@ def build_spy_router(ctx: Ctx) -> Router:
             g.live = None                                       # يحاول show() إرسال رسالة جديدة في المرة القادمة
             return None
 
-    async def dm(bot: Bot, uid: int, text: str, markup=None) -> bool:
+    async def dm(bot: Bot, uid: int, text: str, markup=None, photo: str | None = None) -> bool:
         try:
+            if photo:
+                try:
+                    await bot.send_photo(uid, photo, caption=text, parse_mode="HTML", protect_content=True, reply_markup=markup)
+                    return True
+                except TelegramAPIError:
+                    pass                                    # الصورة معطوبة: نرسل النص وحده
             await bot.send_message(uid, text, parse_mode="HTML", protect_content=True, reply_markup=markup)
             return True
         except TelegramAPIError:
@@ -445,10 +455,14 @@ def build_spy_router(ctx: Ctx) -> Router:
             g.state = "play"
             failed = []
             back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
+            try:                                                           # صورة السالفة للداخلين (علم/حيوان/لاعب/شخصية)
+                image = await asyncio.wait_for(topic_image(g.char), 10)
+            except (asyncio.TimeoutError, Exception):  # noqa: BLE001
+                image = None
             for p in g.players.values():
                 text = t(L, "sp_out_dm") if p.outsider else t(L, "sp_in_dm", char=esc(cname(g.char, L)))
                 text += "\n\n" + t(L, "sp_cat_dm", cat=t(L, "sp_cat_" + g.cat))
-                if not await dm(bot, p.uid, text, kb(*back) if back else None):
+                if not await dm(bot, p.uid, text, kb(*back) if back else None, photo=None if p.outsider else image):
                     failed.append(esc(p.name))
             if failed:
                 g.state = "done"

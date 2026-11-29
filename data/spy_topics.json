@@ -2,245 +2,305 @@
  "animals": [
   [
    "أسد",
+   "Lion",
    "Lion"
   ],
   [
    "نمر",
+   "Tiger",
    "Tiger"
   ],
   [
    "فيل",
-   "Elephant"
+   "Elephant",
+   "African elephant"
   ],
   [
    "زرافة",
+   "Giraffe",
    "Giraffe"
   ],
   [
    "قرد",
+   "Monkey",
    "Monkey"
   ],
   [
    "دب",
-   "Bear"
+   "Bear",
+   "Brown bear"
   ],
   [
    "ذئب",
-   "Wolf"
+   "Wolf",
+   "Gray wolf"
   ],
   [
    "ثعلب",
-   "Fox"
+   "Fox",
+   "Red fox"
   ],
   [
    "حصان",
+   "Horse",
    "Horse"
   ],
   [
    "جمل",
-   "Camel"
+   "Camel",
+   "Dromedary"
   ],
   [
    "كلب",
+   "Dog",
    "Dog"
   ],
   [
    "قطة",
+   "Cat",
    "Cat"
   ],
   [
    "أرنب",
-   "Rabbit"
+   "Rabbit",
+   "European rabbit"
   ],
   [
    "بطريق",
-   "Penguin"
+   "Penguin",
+   "Emperor penguin"
   ],
   [
    "دلفين",
-   "Dolphin"
+   "Dolphin",
+   "Bottlenose dolphin"
   ],
   [
    "حوت",
-   "Whale"
+   "Whale",
+   "Blue whale"
   ],
   [
    "قرش",
-   "Shark"
+   "Shark",
+   "Great white shark"
   ],
   [
    "تمساح",
-   "Crocodile"
+   "Crocodile",
+   "Nile crocodile"
   ],
   [
    "ثعبان",
+   "Snake",
    "Snake"
   ],
   [
    "نسر",
-   "Eagle"
+   "Eagle",
+   "Bald eagle"
   ],
   [
    "ببغاء",
+   "Parrot",
    "Parrot"
   ],
   [
    "باندا",
-   "Panda"
+   "Panda",
+   "Giant panda"
   ],
   [
    "كنغر",
-   "Kangaroo"
+   "Kangaroo",
+   "Red kangaroo"
   ],
   [
    "حمار وحشي",
-   "Zebra"
+   "Zebra",
+   "Plains zebra"
   ],
   [
    "فهد",
+   "Cheetah",
    "Cheetah"
   ],
   [
    "غوريلا",
+   "Gorilla",
    "Gorilla"
   ],
   [
    "فرس النهر",
-   "Hippo"
+   "Hippo",
+   "Hippopotamus"
   ],
   [
    "وحيد القرن",
-   "Rhino"
+   "Rhino",
+   "Rhinoceros"
   ],
   [
    "بقرة",
-   "Cow"
+   "Cow",
+   "Cattle"
   ],
   [
    "خروف",
+   "Sheep",
    "Sheep"
   ]
  ],
  "countries": [
   [
    "السعودية",
-   "Saudi Arabia"
+   "Saudi Arabia",
+   "sa"
   ],
   [
    "مصر",
-   "Egypt"
+   "Egypt",
+   "eg"
   ],
   [
    "الإمارات",
-   "UAE"
+   "UAE",
+   "ae"
   ],
   [
    "المغرب",
-   "Morocco"
+   "Morocco",
+   "ma"
   ],
   [
    "العراق",
-   "Iraq"
+   "Iraq",
+   "iq"
   ],
   [
    "الأردن",
-   "Jordan"
+   "Jordan",
+   "jo"
   ],
   [
    "تركيا",
-   "Turkey"
+   "Turkey",
+   "tr"
   ],
   [
    "اليابان",
-   "Japan"
+   "Japan",
+   "jp"
   ],
   [
    "الصين",
-   "China"
+   "China",
+   "cn"
   ],
   [
    "الهند",
-   "India"
+   "India",
+   "in"
   ],
   [
    "أمريكا",
-   "USA"
+   "USA",
+   "us"
   ],
   [
    "بريطانيا",
-   "United Kingdom"
+   "United Kingdom",
+   "gb"
   ],
   [
    "فرنسا",
-   "France"
+   "France",
+   "fr"
   ],
   [
    "ألمانيا",
-   "Germany"
+   "Germany",
+   "de"
   ],
   [
    "إيطاليا",
-   "Italy"
+   "Italy",
+   "it"
   ],
   [
    "إسبانيا",
-   "Spain"
+   "Spain",
+   "es"
   ],
   [
    "البرازيل",
-   "Brazil"
+   "Brazil",
+   "br"
   ],
   [
    "الأرجنتين",
-   "Argentina"
+   "Argentina",
+   "ar"
   ],
   [
    "روسيا",
-   "Russia"
+   "Russia",
+   "ru"
   ],
   [
    "كوريا الجنوبية",
-   "South Korea"
+   "South Korea",
+   "kr"
   ],
   [
    "كندا",
-   "Canada"
+   "Canada",
+   "ca"
   ],
   [
    "أستراليا",
-   "Australia"
+   "Australia",
+   "au"
   ],
   [
    "المكسيك",
-   "Mexico"
+   "Mexico",
+   "mx"
   ],
   [
    "البرتغال",
-   "Portugal"
+   "Portugal",
+   "pt"
   ],
   [
    "هولندا",
-   "Netherlands"
+   "Netherlands",
+   "nl"
   ],
   [
    "سويسرا",
-   "Switzerland"
+   "Switzerland",
+   "ch"
   ],
   [
    "اليونان",
-   "Greece"
+   "Greece",
+   "gr"
   ],
   [
    "قطر",
-   "Qatar"
+   "Qatar",
+   "qa"
   ],
   [
    "الكويت",
-   "Kuwait"
+   "Kuwait",
+   "kw"
   ],
   [
    "لبنان",
-   "Lebanon"
+   "Lebanon",
+   "lb"
   ]
  ],
  "players": [

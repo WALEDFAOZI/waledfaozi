@@ -5,7 +5,7 @@
 """
 import pytest
 
-from otaku_bot import arcade, daily, group, mafia_game
+from otaku_bot import arcade, daily, group, mafia_game, spy_images
 
 # (الوحدة، اسم الإعداد) — قيم تُعدَّل في بعض الاختبارات
 TUNABLE = [
@@ -25,6 +25,15 @@ def _clear_shared_state():
     arcade.invites.clear()
     for q in arcade.queue.values():
         q.clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_network_images(monkeypatch):
+    """صور برا السالفة: لا اتصال بالإنترنت في الاختبارات (ويكيبيديا/AniList)."""
+    async def fake(url, payload=None):
+        return {"thumbnail": {"source": "https://img.test/x.jpg"}, "data": {"Character": {"image": {"large": "https://img.test/c.jpg"}}}}
+    monkeypatch.setattr(spy_images, "fetch_json", fake)
+    spy_images._cache.clear()
 
 
 @pytest.fixture(autouse=True)
