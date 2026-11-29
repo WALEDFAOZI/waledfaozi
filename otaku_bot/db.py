@@ -254,7 +254,15 @@ class DB:
     # ── الأسئلة ──────────────────────────────────────────────
     def load_questions(self, path: str) -> int:
         """يحمّل/يحدّث الأسئلة من JSON. يحافظ على إحصائيات asked/correct وعلى ما عدّلته من لوحة الأدمن."""
-        return self.upsert_questions(json.loads(Path(path).read_text(encoding="utf-8")))
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        n = self.upsert_questions(data)
+        ids = [d["id"] for d in data]                       # أسئلة حُذفت من الملف: تُخفى من القاعدة القديمة أيضًا
+        with self.conn:
+            self.conn.execute(
+                "UPDATE questions SET flagged=1 WHERE source='file' AND flagged=0 AND id NOT IN (%s)" % ",".join("?" * len(ids)),
+                ids)
+        self._invalidate_questions()
+        return n
 
     def upsert_questions(self, data: list[dict]) -> int:
         self._invalidate_questions()

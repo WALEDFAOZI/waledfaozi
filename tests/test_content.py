@@ -11,7 +11,8 @@ from merge_new import check_question, norm  # noqa: E402
 
 def test_questions_doubled_valid_and_unique():
     qs = json.loads((ROOT / "data" / "questions.json").read_text(encoding="utf-8"))
-    assert len(qs) >= 1300
+    assert len(qs) >= 1200
+    assert not [q for q in qs if q["category"] == "music" or (q["category"] != "anime" and any(w in q["q"] for w in ("أخرج", "مخرج", "موسيق")))]   # لا موسيقى ولا مخرجين (صعبة)
     assert len({q["id"] for q in qs}) == len(qs)
     assert len({norm(q["q"]) for q in qs}) == len(qs) and len({norm(q["q_en"]) for q in qs}) == len(qs)
     for q in qs:
