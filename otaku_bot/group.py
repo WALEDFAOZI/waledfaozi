@@ -110,6 +110,7 @@ class Game:
     task: asyncio.Task | None = None
 
 
+REMATCH: dict[int, dict] = {}   # رقم لعبة القناة المنتهية -> بياناتها لإعادة اللعبة في نفس الرسالة (لمن بدأها فقط)
 _BG_TASKS: set = set()   # مهام خلفية قصيرة (حذف رسائل مؤقتة) نحتفظ بمراجعها
 NOTICE_SECS = 15         # ردود البوت على الأوامر والتنبيهات تُحذف بعد هذه المدة (لا تبقى في المجموعة)
 
@@ -448,8 +449,13 @@ def build_group_router(ctx: Ctx) -> Router:
         lines = [f"{medals[i] if i < 3 else str(i + 1) + '.'} {esc(p.name)} — <b>{p.points}</b>" for i, p in enumerate(rk[:10])]
         win = ("🏆 " + t(g.lang, "gp_winner", w=" + ".join(esc(p.name) for p in champs[:5]))) if champs else t(g.lang, "gp_nowinner")
         me = (await bot.get_me()).username
+        again = [[btn(t(g.lang, "gp_rematch_btn"), f"gp:re:{g.gid}", style="success")]] if g.scope == "channel" else []
         markup = kb([btn(t(g.lang, "gp_try_btn"), url=f"https://t.me/{me}?start=src_contest")],
-                    *([[btn(t(g.lang, "gp_top_btn"), "gp:t")]] if g.scope == "group" else []), *sub_row(g.lang))
+                    *([[btn(t(g.lang, "gp_top_btn"), "gp:t")]] if g.scope == "group" else []), *again, *sub_row(g.lang))
+        if g.scope == "channel":
+            REMATCH[g.gid] = {"chat_id": g.chat_id, "host_id": g.host_id, "host_name": g.host_name, "kind": g.kind,
+                              "lang": g.lang, "mid": g.live, "media": g.live_media, "photo": g.live_photo,
+                              "players": list(g.players)}
         await live_show(bot, g, t(g.lang, "gp_final", w=win, n=len(g.players), rows="\n".join(lines)), markup)   # نفس الرسالة الحيّة
         keep = rk[:CH_KEEP] if g.scope == "channel" else rk               # القنوات الكبيرة: أفضل 50 فقط في القاعدة
         champ_ids = {p.id for p in champs}
@@ -583,6 +589,53 @@ def build_group_router(ctx: Ctx) -> Router:
         g.dirty = True
         g.wake.set()
         await c.answer(t(L, "gp_joined" if g.scope == "group" else "gp_joined_ch"))
+
+    @cb.callback_query(F.data.regexp(r"^gp:re:\d+$"))
+    async def cb_rematch(c: CallbackQuery):
+        """إعادة لعبة القناة: من بدأها فقط، وتبدأ لعبة جديدة في نفس الرسالة، ومن شارك يصله إشعار."""
+        gid = int(c.data.split(":")[2])
+        info = REMATCH.get(gid)
+        L = db.group_lang(c.message.chat.id)
+        if not info or info["chat_id"] != c.message.chat.id:
+            await c.answer(t(L, "gp_gone"), show_alert=True)
+            return
+        if c.from_user.id != info["host_id"] and not await can_manage(c.bot, info["chat_id"], c.from_user.id):
+            await c.answer(t(L, "gp_host_only"), show_alert=True)
+            return
+        cur = games.get(info["chat_id"])
+        if cur and cur.state != "done":
+            await c.answer(t(L, "gp_busy"), show_alert=True)
+            return
+        wait = CHAT_COOLDOWN - (time.monotonic() - cooldown.get(info["chat_id"], -1e9))
+        if wait > 0:
+            await c.answer(t(L, "gp_cooldown", s=int(wait) + 1), show_alert=True)
+            return
+        REMATCH.pop(gid, None)
+        await c.answer()
+        counter[0] += 1
+        g = Game(gid=counter[0], chat_id=info["chat_id"], thread=None, reply_to=None, host_id=info["host_id"],
+                 host_name=info["host_name"], kind=info["kind"], lang=info["lang"], scope="channel",
+                 lobby_secs=CH_LOBBY_SECONDS, q_secs=CH_Q_SECONDS, max_players=CH_MAX_PLAYERS,
+                 min_players=CH_MIN_PLAYERS, edit_gap=3.0)
+        g.live, g.live_photo, g.live_media = info["mid"], info["photo"], info["media"]   # نفس الرسالة تتحول إلى اللوبي
+        games[g.chat_id] = g
+        await live_show(c.bot, g, lobby_text(g, int(g.lobby_secs)), lobby_markup(g))
+        g.task = asyncio.create_task(run(c.bot, g))
+        try:                                                  # رابط الرسالة لمن شارك (للقنوات العامة)
+            uname = (await c.bot.get_chat(g.chat_id)).username
+        except TelegramAPIError:
+            uname = None
+        if not uname:
+            return
+        link = f"https://t.me/{uname}/{g.live}"
+        for uid in info["players"]:
+            if uid == c.from_user.id:
+                continue
+            try:
+                await c.bot.send_message(uid, t(db.get_lang(uid), "gp_rematch_notice"), parse_mode="HTML",
+                                         reply_markup=kb([btn(t(db.get_lang(uid), "gp_rematch_go"), url=link, style="success")]))
+            except TelegramAPIError:
+                pass
 
     @cb.callback_query(F.data.regexp(r"^gp:u:\d+$"))
     async def cb_leave(c: CallbackQuery):

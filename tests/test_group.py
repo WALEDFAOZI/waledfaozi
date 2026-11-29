@@ -694,3 +694,31 @@ def test_bot_added_to_a_group_sends_a_welcome_with_the_commands():
         texts = [c.text for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == -4004]
         assert texts and "/play" in texts[-1] and "/stop" in texts[-1] and "/gtop" in texts[-1]
     run(go())
+
+
+def test_channel_game_has_a_rematch_button_for_the_host_that_reuses_the_same_message():
+    async def go():
+        h = Harness(channel="@Anime1Galaxy")
+        h.session.member = True
+        owner = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        await bot_added_to_channel(h, owner)
+        group.CH_LOBBY_SECONDS = 30
+        group.CHAT_COOLDOWN = 0
+        await h.tap(owner, f"ch:n:{CHAN.id}:quiz")
+        gid = buttons(chan_sent(h)[0])[0].split(":")[2]
+        players = [h.user(100 + i, f"P{i}") for i in range(3)]
+        for u in players:
+            await ctap(h, u, f"gp:j:{gid}")
+        await h.tap(owner, f"ch:s:{CHAN.id}")
+        assert await chan_play_out(h, players, timeout=45), "المسابقة لم تنتهِ"
+        final = [c for c in chan_shows(h) if "انتهت اللعبة" in shown_text(c)][-1]
+        assert f"gp:re:{gid}" in buttons(final)
+        n_sent, n_shows = len(chan_sent(h)), len(chan_shows(h))
+        await ctap(h, players[0], f"gp:re:{gid}")                  # غير المنظّم: لا لوبي جديد
+        assert len(chan_shows(h)) == n_shows
+        await ctap(h, owner, f"gp:re:{gid}")                       # المنظّم: لعبة جديدة في نفس الرسالة
+        assert len(chan_sent(h)) == n_sent                         # لا رسالة جديدة في القناة
+        lobbies = [c for c in chan_shows(h)[n_shows:] if any((d or "").startswith("gp:j:") for d in buttons(c))]
+        assert lobbies and buttons(lobbies[0])[0] != f"gp:j:{gid}"  # لوبي بلعبة جديدة
+    run(go())
