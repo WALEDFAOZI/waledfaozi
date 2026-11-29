@@ -37,7 +37,7 @@ fi
 git add -A otaku_bot tests data scripts
 git commit -q -m "$MSG
 
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01KGDmqpKPFT3eHbpsqXLyf4"
 git push -u origin ccr-64677850-l7tk6n 2>&1 | tail -1
 

@@ -106,6 +106,9 @@ def test_group_xo_two_players_join_and_play_on_one_message():
             return getattr(c, "text", None) or getattr(c, "caption", None) or getattr(getattr(c, "media", None), "caption", None) or ""
         assert any("فاز" in shown(c) for c in edits)                 # النتيجة في الرسالة الحيّة نفسها
         assert len([c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id]) == 1   # اللافتة فقط، بلا بطاقة نتيجة منفصلة
+        merged = [c for c in h.session.calls if type(c).__name__ == "EditMessageMedia" and c.chat_id == GROUP.id]
+        urls = [b.url for c in merged for row in (c.reply_markup.inline_keyboard if c.reply_markup else []) for b in row if b.url]
+        assert any("start=ar_" in u for u in urls)               # زر «تحدّاني» على بطاقة النتيجة
     run(go())
 
 

@@ -58,11 +58,12 @@ def make_match_card(kind: str, board, names: list[str], title: str, result: str,
             _xo(c, board)
         elif kind == "c4":
             _c4(c, board)
-        else:                                               # حجرة ورقة مقص: نتيجة نصية والنقاط
+        else:                                               # حجرة ورقة مقص والشطرنج: نتيجة نصية
             c.text((W / 2, 230), scores or "", "ar", 90, fill=PAPER, stroke=6, stroke_fill=BLACK)
         left, right = (names + ["", ""])[:2]
-        c.text((120 if kind == "c4" else 160, 250 if kind != "rps" else 330), strip_emoji(left)[:18], "ar", 34, fill=PAPER, stroke=4, stroke_fill=BLACK)
-        c.text((W - (120 if kind == "c4" else 160), 250 if kind != "rps" else 330), strip_emoji(right)[:18], "ar", 34, fill=PAPER, stroke=4, stroke_fill=BLACK)
+        name_y = 330 if kind in ("rps", "chess") else 250
+        c.text((120 if kind == "c4" else 160, name_y), strip_emoji(left)[:18], "ar", 34, fill=PAPER, stroke=4, stroke_fill=BLACK)
+        c.text((W - (120 if kind == "c4" else 160), name_y), strip_emoji(right)[:18], "ar", 34, fill=PAPER, stroke=4, stroke_fill=BLACK)
         c.text((W / 2, H - 66), strip_emoji(result), "ar", 50, fill=(255, 235, 140), stroke=6, stroke_fill=BLACK)
         c.text((W / 2, H - 22), handle, "display", 24, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
         return c.jpeg(grain=0.03, quality=90)

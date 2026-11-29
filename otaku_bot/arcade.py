@@ -308,6 +308,17 @@ def build_arcade_router(ctx: Ctx) -> Router:
         media = InputMediaPhoto(media=BufferedInputFile(png, "result.jpg"), caption=caption, parse_mode="HTML")
         await bot.edit_message_media(media=media, reply_markup=markup, **target)
 
+    async def challenge_row(bot: Bot, uid: int | None, kind: str, lang: str) -> list:
+        """زر «⚔️ تحدّاني»: رابط دعوة يبدأ نفس اللعبة مع صاحب البطاقة."""
+        if not uid:
+            return []
+        from .links import bot_name
+        me = await bot_name(bot)
+        if not me:
+            return []
+        code = make_invite(uid, kind)
+        return [[btn(t(lang, "ar_challenge_btn"), url=f"https://t.me/{me}?start=ar_{code}", style="success")]]
+
     async def send_card(bot: Bot, m: Match, lang: str, summary: str) -> None:
         """بطاقة النتيجة كصورة منفصلة (للمحادثات الخاصة فقط)."""
         png = await asyncio.to_thread(result_png, m, lang, summary)
@@ -315,8 +326,10 @@ def build_arcade_router(ctx: Ctx) -> Router:
             return
         targets = [m.chat_id] if m.chat_id else list(m.players)
         for chat in targets:
+            owner = (m.host or (m.players[0] if m.players else None)) if m.chat_id else chat   # صاحب التحدّي: المضيف أو اللاعب نفسه
+            markup = kb(*await challenge_row(bot, owner, m.kind, lang)) or None
             try:
-                await bot.send_photo(chat, BufferedInputFile(png, "result.jpg"), caption=summary)
+                await bot.send_photo(chat, BufferedInputFile(png, "result.jpg"), caption=summary, reply_markup=markup)
             except TelegramAPIError:
                 pass
 
@@ -326,7 +339,8 @@ def build_arcade_router(ctx: Ctx) -> Router:
         if m.scope == "c":
             text, _ = render_chat(m, lang)
             body = "\n".join([text.split("\n")[0], summary]) if summary else text
-            markup = kb([btn(t(lang, "ar_again"), "ar:m")])
+            markup = kb([btn(t(lang, "ar_again"), "ar:m")],
+                        *await challenge_row(bot, m.host or (m.players[0] if m.players else None), m.kind, lang))
             if summary and m.photo:
                 png = await asyncio.to_thread(result_png, m, lang, summary)
                 if png:

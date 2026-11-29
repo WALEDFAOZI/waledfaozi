@@ -7,9 +7,10 @@ import logging
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters
+from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters
 
 from . import chess_engine as CE
+from .resultcard import make_match_card
 from .texts import t
 from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
 from .thread_anchor import anchor_id
@@ -70,34 +71,63 @@ def build_chess_router(ctx) -> Router:
     return r
 
 
+def challenge_markup(db, uid: int, name: str, origin_chat: int | None = None) -> InlineKeyboardMarkup:
+    """زر «⚔️ تحدّاني» على بطاقة النتيجة: مباراة شطرنج جديدة جاهزة لصاحب البطاقة."""
+    gid = CE.create(db.conn, uid, name[:32], origin_chat, None)
+    url = f"https://t.me/{_BOT_USERNAME['u']}?startapp=chess_{gid}"
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t(db.get_lang(uid), "ar_challenge_btn"), url=url)]])
+
+
+async def _send_card(bot: Bot, chat_id: int, png, caption: str, markup, **kw):
+    """بطاقة النتيجة كصورة (وإن فشل الرسم رسالة نصية)."""
+    if png:
+        return await bot.send_photo(chat_id, BufferedInputFile(png, "chess.jpg"), caption=caption,
+                                    parse_mode="HTML", reply_markup=markup, **kw)
+    return await bot.send_message(chat_id, caption, parse_mode="HTML", reply_markup=markup, **kw)
+
+
 async def announce_result(bot: Bot, db, gid: int) -> None:
-    """بعد انتهاء اللعبة: نتيجة في الشات الأصلي، ونتيجة في الخاص لكل لاعب، وتسجيل الإحصائيات."""
+    """بعد انتهاء اللعبة: بطاقة نتيجة في الشات الأصلي ولكل لاعب في الخاص (فيها زر «تحدّاني»)، وتسجيل الإحصائيات."""
     v = CE.view(db.conn, gid, None)
     if not v or v["state"] != "done":
         return
     white, black = CE.players(db.conn, gid)
     res = v["result"]
     g = db.conn.execute("SELECT origin_chat, origin_msg FROM chess_games WHERE id=?", (gid,)).fetchone()
+    names = {"white": v["white_name"], "black": v["black_name"]}
+    moves = f"{len(v['moves'])} حركة"
     for uid, color in ((white, "white"), (black, "black")):
         if uid is None:
             continue
         outcome = "draw" if res == "draw" else ("win" if res == color else "lose")
         db.record_outcome(uid, "chess", outcome)
         L = db.get_lang(uid)
+        line = t(L, "chess_result_" + outcome, name=names["black" if color == "white" else "white"])
+        png = await asyncio.to_thread(make_match_card, "chess", None, [names["white"], names["black"]],
+                                      "الشطرنج", strip_line(line), moves)
         try:
-            await bot.send_message(uid, t(L, "chess_result_" + outcome, name=v["white_name"] if color == "black" else v["black_name"]),
-                                   parse_mode="HTML")
+            await _send_card(bot, uid, png, line, challenge_markup(db, uid, names[color]))
         except TelegramAPIError:
             pass
     if g and g["origin_chat"]:
         L = db.group_lang(g["origin_chat"])
-        line = (t(L, "chess_result_draw_chat") if res == "draw"
-                else t(L, "chess_result_win_chat", name=v["white_name"] if res == "white" else v["black_name"]))
+        winner_name = names["white"] if res == "white" else names["black"]
+        line = (t(L, "chess_result_draw_chat") if res == "draw" else t(L, "chess_result_win_chat", name=winner_name))
+        owner, owner_name = (white, names["white"]) if res in ("white", "draw") else (black, names["black"])
+        png = await asyncio.to_thread(make_match_card, "chess", None, [names["white"], names["black"]],
+                                      "الشطرنج", strip_line(line), moves)
         try:
-            sent = await bot.send_message(g["origin_chat"], line, parse_mode="HTML",
-                                          reply_parameters=ReplyParameters(message_id=g["origin_msg"], allow_sending_without_reply=True)
-                                          if g["origin_msg"] else None)
+            kw = {}
+            if g["origin_msg"]:
+                kw["reply_parameters"] = ReplyParameters(message_id=g["origin_msg"], allow_sending_without_reply=True)
+            sent = await _send_card(bot, g["origin_chat"], png, line, challenge_markup(db, owner, owner_name, g["origin_chat"]), **kw)
             if g["origin_chat"] < 0:                       # المجموعات والقنوات: نتيجة الشطرنج تنحذف بعد ساعة
                 schedule_delete(bot, g["origin_chat"], [sent.message_id], AFTER_GAME_SECS)
         except TelegramAPIError:
             pass
+
+
+def strip_line(text: str) -> str:
+    """نص بلا وسوم HTML لبطاقة الصورة."""
+    import re
+    return re.sub(r"<[^>]+>", "", text)

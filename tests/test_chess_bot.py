@@ -34,3 +34,24 @@ def test_chess_can_be_switched_off_from_admin():
         assert any("متوقفة" in (x or "") for x in texts)
         assert CE.view(h.db.conn, 1, None) is None
     run(go())
+
+
+def test_result_card_with_challenge_button_goes_to_both_players_and_the_chat():
+    async def go():
+        CB.set_username("otaku_test_bot")
+        h = Harness()
+        a, b = h.user(8, "Ali"), h.user(9, "Sara")
+        for u in (a, b):
+            h.db.upsert_user(u.id, u.first_name)
+        gid = CE.create(h.db.conn, 8, "Ali", -5005, 77)
+        CE.join(h.db.conn, gid, 9, "Sara")
+        CE.resign(h.db.conn, gid, 9)                                  # فاز علي
+        await CB.announce_result(h.bot, h.db, gid)
+        photos = [c for c in h.session.calls if type(c).__name__ == "SendPhoto"]
+        targets = {c.chat_id for c in photos}
+        assert {8, 9, -5005} <= targets                                # اللاعبان والشات الأصلي
+        for c in photos:
+            urls = [b.url for row in c.reply_markup.inline_keyboard for b in row if b.url]
+            assert urls and "startapp=chess_" in urls[0]               # زر «تحدّاني» يفتح مباراة جديدة
+        assert h.db.personal_game_stats(8)["chess"]["win"] == 1
+    run(go())
