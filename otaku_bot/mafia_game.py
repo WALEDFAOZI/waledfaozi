@@ -924,7 +924,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         text = t(L, "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
                         text += "\n" + role_line(g, out)
-                    await show(bot, g, text, None)
+                    # القاتل والمجنون: الكشف يكون في حالة القناة الظاهرة (ليس خبرًا خاصًّا)
+                    await show(bot, g, text, None, status=last in ("killer", "joker"))
                     await post_discuss(bot, g, public)
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
