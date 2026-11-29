@@ -544,7 +544,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         btns = [[btn(f"🗳 {p.name[:22]}", f"mf:v:{g.gid}:{p.uid}")] for p in alive]
         btns.append([btn(t(L, "mf_skip"), f"mf:v:{g.gid}:0")])
         btns.append([btn(t(L, "mf_extend_btn"), f"mf:xt:{g.gid}")])          # المضيف يمدّد التصويت دقيقة
-        g.day_text = t(L, "mf_day_live", r=g.round, s=g.day_secs, names=names(g, True))
+        g.day_text = t(L, "mf_day_live", r=g.round, s=g.day_secs, names=names(g, True), n=len(alive))
         g.day_markup = kb(*btns)
         g.voting = True
         if g.scope == "channel":
