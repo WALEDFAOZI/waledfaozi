@@ -922,6 +922,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 if g.state != "lobby" or g.gone:
                     return
             roles_map = {p.uid: p.role for p in g.players.values()}
+            owners = {g.host_id} | {u for u in g.players}
+            for uid in [u for u in owners if u and ctx.is_admin(u)]:     # مالك البوت: زر يكشف له الأدوار في الخاص
+                await dm(bot, uid, t(db.get_lang(uid), "mf_owner_roles_msg"),
+                         kb([btn(t(db.get_lang(uid), "mf_owner_roles_btn"), f"mf:ar:{g.gid}", style="primary")]))
             while True:
                 await night_phase(bot, g)
                 res = resolve_night(g)
@@ -1166,6 +1170,23 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def role_line(g: Game, uid: int) -> str:
         L = g.lang
         return t(L, "mf_role_shown", role=t(L, "mf_r_" + g.players[uid].role))
+
+    @pm.callback_query(F.data.regexp(r"^mf:ar:\d+$"))
+    async def cb_owner_roles(c: CallbackQuery):
+        """مالك البوت فقط: قائمة أدوار اللاعبين الحاليين."""
+        L = db.get_lang(c.from_user.id)
+        if not ctx.is_admin(c.from_user.id):
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        g = next((x for x in games.values() if x.gid == int(c.data.split(":")[2])), None)
+        if not g:
+            await c.answer(t(L, "mf_late"), show_alert=True)
+            return
+        lines = [f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}" + ("" if p.alive else " ☠️")
+                 for p in g.players.values() if p.role]
+        await c.answer()
+        await c.message.answer(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML",
+                               protect_content=True)
 
     @pm.callback_query(F.data.regexp(r"^mf:rd:\d+$"))
     async def cb_reveal_cfg(c: CallbackQuery):
