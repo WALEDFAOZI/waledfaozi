@@ -75,6 +75,8 @@ def test_full_game_roles_night_day_and_result():
         assert all(b.callback_data is None or b.callback_data.startswith("mf:l:") for b in lobby_buttons)   # لا أزرار إعداد في القروب
         assert any(b.url and "start=mf_" in b.url for b in lobby_buttons)    # زر انضم يفتح الخاص
         assert any(b.url and b.url.endswith("start=mfh") for b in lobby_buttons)  # زر شرح اللعبة يفتح الخاص
+        invite = [b for b in lobby_buttons if b.url and b.url.startswith("https://t.me/share/url?url=")]
+        assert invite and "start%3Dmf_" in invite[0].url                     # «ادعُ صديقًا»: مشاركة رابط الانضمام لهذه اللعبة
         for u in users[1:]:
             await h.say(u, f"/start mf_{g.gid}")                             # الانضمام يمر بالخاص
         assert len(g.players) == 5 and 1 not in g.players                    # المضيف لم ينضم تلقائيًا

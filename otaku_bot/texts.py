@@ -1771,3 +1771,8 @@ T["ar"]["wk_crown"] = "👑 تاج الأسبوع: {name}"
 T["en"]["wk_crown"] = "👑 Crown of the week: {name}"
 T["ar"]["wk_foot"] = "<i>أسبوع جديد، ترتيب جديد! ابدأوا لعبة: /play</i>"
 T["en"]["wk_foot"] = "<i>New week, fresh ranking! Start a game: /play</i>"
+
+T["ar"]["mf_invite_btn"] = "📨 ادعُ صديقًا"
+T["en"]["mf_invite_btn"] = "📨 Invite a friend"
+T["ar"]["mf_invite_text"] = "🔪 تعال العب معنا مافيا! اللوبي مفتوح، اضغط الرابط وانضم."
+T["en"]["mf_invite_text"] = "🔪 Come play Mafia with us! The lobby is open, tap the link to join."
