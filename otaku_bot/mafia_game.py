@@ -564,7 +564,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await show(bot, g, g.day_text, g.day_markup, status=True)
         else:
             await ledit(bot, g, g.day_mid, g.day_text, g.day_markup)
-        await post_discuss(bot, g, g.day_text + vote_link_line(g, L))   # بدأ التصويت: رابط يودي لمكان التصويت
+        await post_discuss(bot, g, g.day_text, vote_kb(g, L))   # بدأ التصويت: زر يودي لمكان التصويت
         await notify_vote_start(bot, g, alive)
         g.vote_deadline = time.monotonic() + g.day_secs
         reminded = False
@@ -581,9 +581,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             for p in missed:
                 g.votes[p.uid] = p.uid                      # يُسجَّل فعلًا قبل الحساب، فيظهر له الصوت في النتيجة
             names_missed = "\n" + "\n".join(f"• {esc(p.name)}" for p in missed)   # كل اسم في سطر
-            self_text = t(L, "mf_self_votes", names=names_missed) + vote_link_line(g, L)   # رابط يودي لرسالة التصويت
-            await show(bot, g, self_text, None)
-            await post_discuss(bot, g, self_text)
+            self_text = t(L, "mf_self_votes", names=names_missed)
+            await show(bot, g, self_text, vote_kb(g, L))
+            await post_discuss(bot, g, self_text, vote_kb(g, L))
         tally: dict[int, int] = {}
         skips = 0
         weights = vote_weights(g)
@@ -629,8 +629,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass
         if pending:                                       # تذكير علني بأسماء من لم يصوّت: في مكان النقاش فقط
             names_left = "\n" + "\n".join(f"• {esc(p.name)}" for p in pending)   # كل اسم في سطر
-            text = t(g.lang, "mf_vote_group_remind", names=names_left) + vote_link_line(g, g.lang)
-            vote_btn = None
+            text = t(g.lang, "mf_vote_group_remind", names=names_left)
+            vote_btn = vote_kb(g, g.lang)
             if g.scope == "channel":
                 await post_discuss(bot, g, text, vote_btn)   # القناة: التعليقات (مكان النقاش)، مع زر مكان التصويت
             else:
@@ -725,9 +725,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         cid = str(g.chat_id)[4:] if str(g.chat_id).startswith("-100") else str(abs(g.chat_id))
         return f"https://t.me/c/{cid}/{mid}"
 
-    def vote_link_line(g: Game, L: str) -> str:
-        """سطر رابط نصّي (قابل للضغط) يودي لرسالة التصويت."""
-        return f'\n\n<a href="{vote_place_link(g)}">{t(L, "btn_vote_place")}</a>'
+    def vote_kb(g: Game, L: str):
+        """زر أخضر يودي لرسالة التصويت."""
+        return kb([btn(t(L, "btn_vote_place"), vote_place_link(g), style="success")])
 
     async def send_in_place(bot: Bot, g: Game, text: str, markup=None) -> None:
         """رسالة في مكان النقاش: في المجموعة ترد على اللعبة (نسخة المنشور في التعليقات) إن كانت مرتبطة بمنشور."""
