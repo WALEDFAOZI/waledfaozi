@@ -230,9 +230,9 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
 
     def _night_complete(room: Room) -> bool:
         """كل قاتل اختار، والطبيب والمحقق (إن كانا أحياء) اختارا."""
+        if any(s.role == "killer" for s in alive(room)) and not room.night_picks:
+            return False                                 # يكفي أن يختار أول قاتل (الأسبقية له)
         for s in alive(room):
-            if s.role == "killer" and s.uid not in room.night_picks:
-                return False
             if s.role in ("doctor", "detective") and s.role not in room.night_actions:
                 return False
         return True

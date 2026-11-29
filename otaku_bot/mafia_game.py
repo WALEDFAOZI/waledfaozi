@@ -167,9 +167,9 @@ def alive_players(g: Game) -> list[Player]:
 
 
 def night_complete(g: Game) -> bool:
-    for k in alive_players(g):
-        if k.role == "killer" and k.uid not in g.night_picks:
-            return False
+    # المافيا: يكفي أن يختار أول قاتل (الأسبقية له)، والباقون ما يختارون
+    if any(k.role == "killer" for k in alive_players(g)) and not g.night_picks:
+        return False
     for p in alive_players(g):
         if p.role in ("doctor", "detective") and p.uid not in g.acted:
             return False
@@ -275,7 +275,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.status_text, g.status_markup = text, with_discuss(g, markup)
             else:
                 g.news.append((g.round, "night" if g.state == "night" else "day", text))   # الأخبار تروح خاصةً
-                await post_discuss(bot, g, text)                                          # وتروح لتعليقات القناة
             await ledit(bot, g, g.live, channel_body(g), g.status_markup)
             return g.live
         mid = await send(bot, g, text, markup)
@@ -607,7 +606,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def remind_night(bot: Bot, g: Game) -> None:
         """تذكير خاص لمن لم يتصرف بعد في الليل (القاتل والطبيب والمحقق)."""
         pending = [p for p in alive_players(g) if
-                   (p.role == "killer" and p.uid not in g.night_picks) or
+                   (p.role == "killer" and not g.night_picks) or
                    (p.role in ("doctor", "detective") and p.uid not in g.acted)]
         for p in pending:
             Lp = db.get_lang(p.uid)

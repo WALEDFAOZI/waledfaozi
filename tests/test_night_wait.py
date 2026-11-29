@@ -30,3 +30,12 @@ def test_night_waits_for_killers_too():
     g = make_game()
     g.acted = {2, 3}
     assert MG.night_complete(g) is False          # القاتل لم يختر
+
+
+def test_night_ends_once_the_first_killer_picked_even_with_other_killers_alive():
+    g = make_game()
+    g.players[6] = MG.Player(uid=6, name="p6", role="killer")        # قاتل ثاني
+    g.acted = {2, 3}
+    assert MG.night_complete(g) is False                              # لا أحد من القتلة اختار
+    g.night_picks = {1: 4}                                            # الأول اختار: الثاني ما يختار (الأسبقية)
+    assert MG.night_complete(g) is True
