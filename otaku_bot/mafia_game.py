@@ -612,7 +612,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             except TelegramAPIError:
                 pass
         if pending:                                       # تذكير علني بأسماء من لم يصوّت: في مكان النقاش فقط
-            names_left = "، ".join(esc(p.name) for p in pending)
+            names_left = "\n" + "\n".join(f"• {esc(p.name)}" for p in pending)   # كل اسم في سطر
             text = t(g.lang, "mf_vote_group_remind", names=names_left)
             vote_btn = kb([btn(t(g.lang, "btn_vote_place"), vote_place_link(g), style="success")])
             if g.scope == "channel":
