@@ -109,7 +109,7 @@ def test_full_game_rounds_vote_and_guess():
         await gtap(h, by_id[out], f"sp:g:{g.gid}:{idx}")
         assert await wait_until(lambda: g.state == "done")
         res = [x for x in group_texts(h) if "انتهت برا السالفة" in x][-1]
-        assert "خمّن الشخصية صح" in res and "المواطنون" not in res          # لا فريق: كل لاعب لنفسه
+        assert "خمّن السالفة صح" in res and "المواطنون" not in res          # لا فريق: كل لاعب لنفسه
         assert res.count("+100") == len(ins) + 1                             # كل من صوّت صح + برا السالفة (خمّن صح)
         assert any(type(c).__name__ == "DeleteMessage" and c.chat_id == GROUP.id for c in h.session.calls)   # الحالات المؤقتة (التصويت/التخمين) تُحذف
         assert len(h.db.conn.execute("SELECT 1 FROM group_results WHERE chat_id=? AND kind='spy'", (GROUP.id,)).fetchall()) == 4
@@ -348,4 +348,38 @@ def test_players_who_do_not_choose_count_as_voting():
         await gtap(h, users[1], f"sp:c:{g.gid}:more")           # الاثنان الآخران لا يختاران
         assert await wait_until(lambda: g.state == "vote", 10)   # بعد المهلة: الصامتون = تصويت (3 من 4)
         assert g.extra == 0
+    run(go())
+
+
+def test_categories_vote_pick_famous_topics_and_whole_word_name_filter():
+    from otaku_bot.spy_game import load_topics, mentions, cname, winning_cat
+    import random
+    topics = load_topics()
+    assert set(topics) == {"animals", "countries", "players"} and all(len(v) >= 25 for v in topics.values())
+    lion = next(c for c in topics["animals"] if c["en"] == "Lion")
+    assert mentions("هذا الأسد قوي", lion) and mentions("اسد", lion) and mentions("I think lion", lion)
+    assert not mentions("اسدل الستار", lion)                    # كلمة كاملة فقط
+    assert cname(lion, "ar") == "أسد" and cname(lion, "en") == "Lion"
+    assert winning_cat({}, random.Random(1)) == "anime"
+    assert winning_cat({1: "players", 2: "players", 3: "animals"}, random.Random(1)) == "players"
+
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 5)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/spy", 13)
+        g = S.games[GROUP.id]
+        for u in users[1:]:
+            await gtap(h, u, f"sp:j:{g.gid}")
+        for u in users[:3]:
+            await gtap(h, u, f"sp:k:{g.gid}:countries")
+        await gtap(h, users[3], f"sp:k:{g.gid}:animals")
+        await gtap(h, users[0], f"sp:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "play")
+        assert g.cat == "countries" and g.char["cat"] == "countries" and all(o["cat"] == "countries" for o in g.decoys)
+        ins = next(p.uid for p in g.players.values() if not p.outsider)
+        dm_ = [c.text for c in h.session.calls if getattr(c, "chat_id", None) == ins and type(c).__name__ == "SendMessage"]
+        assert any(g.char["ar"] in x and "🌍" in x for x in dm_)
+        g.task.cancel()
     run(go())

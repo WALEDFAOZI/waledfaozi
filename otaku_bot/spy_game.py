@@ -107,6 +107,8 @@ class Game:
     scores: dict = field(default_factory=dict)      # مجموع نقاط اللاعبين عبر الجولات (جولة أخرى بنفس اللاعبين)
     session_round: int = 1                          # رقم الجولة في هذه الجلسة
     replay: bool = False                            # جولة أخرى: تبدأ مباشرة بلا لوبي
+    cat: str | None = None                          # فئة السالفة: anime | animals | countries | players
+    cat_votes: dict = field(default_factory=dict)   # uid -> فئة صوّت عليها في اللوبي
 
 
 games: dict[int, Game] = {}
@@ -128,6 +130,48 @@ def load_characters() -> list[dict]:
         out.append({"en": en, "ar": ar if ar != en else en, "aliases": {a for a in aliases if a},
                     "level": levels.get(en, 2), "mbti": mbti.get(en)})
     return out
+
+
+CATEGORIES = ("anime", "animals", "countries", "players")
+DEFAULT_CAT = "anime"
+
+
+def load_topics() -> dict[str, list[dict]]:
+    """فئات السالفة غير الأنمي: أشياء مشهورة جدًا فقط (حيوانات، دول، لاعبون)."""
+    data = json.loads((ROOT / "data" / "spy_topics.json").read_text(encoding="utf-8"))
+    out = {}
+    for cat, items in data.items():
+        rows = []
+        for ar, en in items:
+            al = {en.lower(), ar}
+            al |= {w.lower() for w in en.split() if len(w) >= 5}
+            if " " not in ar:
+                al.add("ال" + ar)
+            rows.append({"en": en, "ar": ar, "aliases": al, "cat": cat})
+        out[cat] = rows
+    return out
+
+
+def cname(c: dict, L: str) -> str:
+    """اسم السالفة بلغة اللاعب: الأنمي له أسماؤه المعرّبة، والبقية عربي/إنجليزي مباشرة."""
+    if c.get("cat", "anime") == "anime":
+        return loc(c["en"], L)
+    return c["ar"] if L == "ar" else c["en"]
+
+
+def _fold(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[أإآ]", "ا", text.lower().replace("ة", "ه").replace("ى", "ي"))).strip()
+
+
+def winning_cat(votes: dict, rng: random.Random) -> str:
+    """الفئة الأكثر أصواتًا (التعادل عشوائي بين المتعادلين)، وبلا أصوات: الأنمي."""
+    counts: dict[str, int] = {}
+    for c in votes.values():
+        counts[c] = counts.get(c, 0) + 1
+    if not counts:
+        return DEFAULT_CAT
+    top = max(counts.values())
+    return rng.choice(sorted(c for c, n in counts.items() if n == top))
 
 
 def pick_decoys(char: dict, chars: list[dict], rng: random.Random, n: int) -> list[dict]:
@@ -161,6 +205,9 @@ def is_idle(g: Game) -> bool:
 
 
 def mentions(text: str, char: dict) -> bool:
+    if char.get("cat", "anime") != "anime":                # كلمات قصيرة (أسد، دب): نطابق كلمة كاملة فقط
+        t_ = f" {_fold(normalize(text))} "
+        return any(f" {_fold(normalize(a))} " in t_ for a in char["aliases"] if a)
     t_ = normalize(text)
     return any(normalize(a) and normalize(a) in t_ for a in char["aliases"])
 
@@ -168,6 +215,9 @@ def mentions(text: str, char: dict) -> bool:
 def build_spy_router(ctx: Ctx) -> Router:
     db, rng = ctx.db, ctx.rng
     chars = load_characters()
+    for c in chars:
+        c["cat"] = "anime"
+    topics = {"anime": chars, **load_topics()}
     root = Router(name="spy")
     msgs = Router(name="spy_msgs")
     msgs.message.filter(F.chat.type.in_({"group", "supergroup"}))
@@ -251,13 +301,24 @@ def build_spy_router(ctx: Ctx) -> Router:
         return "\n".join([
             t(L, "sp_title"), "",
             t(L, "sp_players", n=len(g.players), names=names(g)),
+            t(L, "sp_cat_line", cat=cat_label(g, L)),
             t(L, "sp_countdown", s=max(0, left), min=MIN_PLAYERS, max=MAX_PLAYERS),
             "", t(L, "sp_howto"),
         ])
 
+    def cat_label(g: Game, L: str) -> str:
+        counts: dict[str, int] = {}
+        for v in g.cat_votes.values():
+            counts[v] = counts.get(v, 0) + 1
+        cat = g.cat or (max(sorted(counts), key=counts.get) if counts else DEFAULT_CAT)     # المتصدر حاليًا
+        n = counts.get(cat, 0)
+        return t(L, "sp_cat_" + cat) + (f" ({n})" if n else "")
+
     def lobby_markup(g: Game):
         L = g.lang
+        cats = [btn(t(L, "sp_cat_" + c), f"sp:k:{g.gid}:{c}") for c in CATEGORIES]
         return kb([btn(t(L, "sp_join"), f"sp:j:{g.gid}", style="success"), btn(t(L, "sp_leave"), f"sp:l:{g.gid}", style="danger")],
+                  cats[:2], cats[2:],
                   [btn(t(L, "sp_start"), f"sp:s:{g.gid}"), btn(t(L, "sp_cancel"), f"sp:x:{g.gid}")], *chan_row(L, bot_link=True))
 
     async def lobby_phase(bot: Bot, g: Game) -> None:
@@ -374,8 +435,10 @@ def build_spy_router(ctx: Ctx) -> Router:
                 await show(bot, g, t(L, "sp_too_few", min=MIN_PLAYERS), None)
                 schedule_delete(bot, g.chat_id, [g.live], LOBBY_EXPIRE_SECS)   # لوبي ما اكتمل: يختفي بعد 10 دقايق
                 return
-            g.char = rng.choice(chars)
-            g.decoys = pick_decoys(g.char, chars, rng, GUESS_CHOICES - 1)
+            g.cat = g.cat or winning_cat(g.cat_votes, rng)
+            pool = topics[g.cat]
+            g.char = rng.choice(pool)
+            g.decoys = pick_decoys(g.char, pool, rng, GUESS_CHOICES - 1)
             uids = list(g.players)
             outsider = rng.choice(uids)
             g.players[outsider].outsider = True
@@ -383,7 +446,8 @@ def build_spy_router(ctx: Ctx) -> Router:
             failed = []
             back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
             for p in g.players.values():
-                text = t(L, "sp_out_dm") if p.outsider else t(L, "sp_in_dm", char=esc(loc(g.char["en"], L)))
+                text = t(L, "sp_out_dm") if p.outsider else t(L, "sp_in_dm", char=esc(cname(g.char, L)))
+                text += "\n\n" + t(L, "sp_cat_dm", cat=t(L, "sp_cat_" + g.cat))
                 if not await dm(bot, p.uid, text, kb(*back) if back else None):
                     failed.append(esc(p.name))
             if failed:
@@ -449,7 +513,7 @@ def build_spy_router(ctx: Ctx) -> Router:
         g.state = "guess"
         g.guess_opts = opts
         await post(bot, g, t(L, "sp_guess_live", name=esc(g.players[caught].name), s=GUESS_SECS), kb(
-            *[[btn(loc(o["en"], L)[:40], f"sp:g:{g.gid}:{i}")] for i, o in enumerate(opts)]), transient=True)
+            *[[btn(cname(o, L)[:40], f"sp:g:{g.gid}:{i}")] for i, o in enumerate(opts)]), transient=True)
         end = time.monotonic() + GUESS_SECS
         while time.monotonic() < end and g.guessed is None:
             await asyncio.sleep(0.5)
@@ -463,7 +527,7 @@ def build_spy_router(ctx: Ctx) -> Router:
         L = g.lang
         g.state = "done"
         out = next(p for p in g.players.values() if p.outsider)
-        real = loc(g.char["en"], L)
+        real = cname(g.char, L)
         pts: dict[int, int] = {u: PTS_VOTE for u in g.players if u != out.uid and g.votes.get(u) == out.uid}
         if g.caught is None:
             outcome = t(L, "sp_o_escape")
@@ -478,7 +542,7 @@ def build_spy_router(ctx: Ctx) -> Router:
         gain = "\n".join(f"• {esc(g.players[u].name)} +{v}" for u, v in sorted(pts.items(), key=lambda kv: -kv[1]))
         lines = [t(L, "sp_end", out=esc(out.name), char=esc(real), outcome=outcome)]
         if guessed and g.caught is not None:
-            lines.append(t(L, "sp_guessed", g=esc(loc(guessed, L))))
+            lines.append(t(L, "sp_guessed", g=esc(next((cname(o, L) for o in g.guess_opts if o["en"] == guessed), guessed))))
         lines.append("\n" + t(L, "sp_pts_round", n=g.session_round, rows=gain or t(L, "sp_pts_none")))
         if g.session_round > 1:                                  # مجموع الجلسة
             top = sorted(g.scores.items(), key=lambda kv: -kv[1])
@@ -488,7 +552,7 @@ def build_spy_router(ctx: Ctx) -> Router:
         result_mid = await post(bot, g, "\n".join(lines), kb(again, *chan_row(L, bot_link=True)), keep=True)
         REPLAY[g.gid] = {"chat_id": g.chat_id, "host_id": g.host_id, "host_name": g.host_name, "lang": g.lang,
                          "reply_to": g.reply_to, "thread": g.thread, "scores": dict(g.scores),
-                         "round": g.session_round, "players": {u: p.name for u, p in g.players.items()}}
+                         "round": g.session_round, "cat": g.cat, "players": {u: p.name for u, p in g.players.items()}}
         schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)   # الجولات تنحذف بعد ساعة
         for p in g.players.values():
             if db.is_admin(p.uid):
@@ -580,6 +644,19 @@ def build_spy_router(ctx: Ctx) -> Router:
             g.answer = m.text.strip()[:200]
             touch(g)
 
+    @cbs.callback_query(F.data.regexp(r"^sp:k:\d+:(anime|animals|countries|players)$"))
+    async def cb_category(c: CallbackQuery):
+        """تصويت اللاعبين على فئة السالفة في اللوبي: الأكثر أصواتًا تُختار عند البدء."""
+        L = db.group_lang(c.message.chat.id)
+        _, _, gid, cat = c.data.split(":")
+        g = get_game(c, int(gid))
+        if not g or g.state != "lobby" or c.from_user.id not in g.players:
+            await c.answer(t(L, "sp_gone"), show_alert=True)
+            return
+        g.cat_votes[c.from_user.id] = cat
+        g.dirty = True
+        await c.answer(t(L, "sp_cat_voted"))
+
     @cbs.callback_query(F.data.regexp(r"^sp:re:\d+$"))
     async def cb_again(c: CallbackQuery):
         """جولة أخرى: تبدأ فورًا لنفس اللاعبين، وتتراكم النقاط. لمن لعب الجولة السابقة أو أدمن."""
@@ -602,6 +679,7 @@ def build_spy_router(ctx: Ctx) -> Router:
         g = new_game(info["chat_id"], info["host_id"], info["host_name"], info["reply_to"], info["thread"], info["lang"])
         g.players = {u: Player(u, n) for u, n in info["players"].items()}
         g.scores, g.session_round, g.replay = dict(info["scores"]), info["round"] + 1, True
+        g.cat = info.get("cat")
         games[g.chat_id] = g
         touch(g)
         g.task = asyncio.create_task(run(c.bot, g))
@@ -633,6 +711,7 @@ def build_spy_router(ctx: Ctx) -> Router:
             await c.answer(t(L, "sp_gone"), show_alert=True)
             return
         g.players.pop(c.from_user.id)
+        g.cat_votes.pop(c.from_user.id, None)
         g.dirty = True
         await c.answer(t(L, "sp_left"))
 
