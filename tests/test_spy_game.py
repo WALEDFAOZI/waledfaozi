@@ -13,9 +13,9 @@ GROUP = Chat(id=-3001, type="supergroup", title="برا السالفة")
 
 @pytest.fixture(autouse=True)
 def fast():
-    names = ("NEXT_SECS", "ASK_SECS", "ANSWER_SECS", "VOTE_SECS", "REVOTE_SECS", "GUESS_SECS", "LOBBY_SECS", "EDIT_GAP", "COOLDOWN_SECS")
+    names = ("NEXT_SECS", "ASK_SECS", "ANSWER_SECS", "VOTE_SECS", "CHOOSE_SECS", "ROUNDS", "REVOTE_SECS", "GUESS_SECS", "LOBBY_SECS", "EDIT_GAP", "COOLDOWN_SECS")
     old = {n: getattr(S, n) for n in names}
-    S.NEXT_SECS = S.ASK_SECS = S.ANSWER_SECS = S.VOTE_SECS = S.REVOTE_SECS = S.GUESS_SECS = 6
+    S.NEXT_SECS = S.ASK_SECS = S.ANSWER_SECS = S.VOTE_SECS = S.CHOOSE_SECS = S.REVOTE_SECS = S.GUESS_SECS = 6
     S.LOBBY_SECS, S.EDIT_GAP, S.COOLDOWN_SECS = 4, 0.2, 0
     S.games.clear()
     yield
@@ -320,4 +320,32 @@ def test_stop_command_ends_a_running_spy_game_for_its_host():
         assert GROUP.id in S.games and g.state == "play"
         await gcmd(h, host, "/stop", 802)                      # المضيف: يوقف اللعبة
         assert await wait_until(lambda: GROUP.id not in S.games, 5)
+    run(go())
+
+
+def test_players_who_do_not_choose_count_as_voting():
+    async def go():
+        S.ROUNDS, S.CHOOSE_SECS = 1, 2
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 5)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/spy", 12)
+        g = S.games[GROUP.id]
+        for u in users[1:]:
+            await gtap(h, u, f"sp:j:{g.gid}")
+        await gtap(h, users[0], f"sp:s:{g.gid}")
+        assert await wait_until(lambda: g.round == 1)
+        await asyncio.sleep(0.3)
+        by_id = {u.id: u for u in users}
+        assert await wait_until(lambda: g.cur is not None and g.question is None)
+        asker, target = g.cur
+        await gsay(h, by_id[asker], "سؤال؟")
+        assert await wait_until(lambda: g.question is not None)
+        await gsay(h, by_id[target], "جواب")
+        assert await wait_until(lambda: g.state == "choose", 10)
+        await gtap(h, users[0], f"sp:c:{g.gid}:vote")
+        await gtap(h, users[1], f"sp:c:{g.gid}:more")           # الاثنان الآخران لا يختاران
+        assert await wait_until(lambda: g.state == "vote", 10)   # بعد المهلة: الصامتون = تصويت (3 من 4)
+        assert g.extra == 0
     run(go())

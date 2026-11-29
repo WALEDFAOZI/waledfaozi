@@ -50,6 +50,7 @@ NEXT_SECS = 60
 ASK_SECS = 60
 ANSWER_SECS = 60
 VOTE_SECS = 90
+CHOOSE_SECS = 60          # اختيار «تصويت أم جولة إضافية»: من لم يختر يُحسب صوته على التصويت
 REVOTE_SECS = 60
 GUESS_SECS = 60
 COOLDOWN_SECS = 60
@@ -326,9 +327,11 @@ def build_spy_router(ctx: Ctx) -> Router:
         def decided() -> bool:                                     # الأغلبية حسمت: لا ننتظر الباقين
             votes = sum(1 for c in g.choices.values() if c == "vote")
             return votes * 2 > n or (len(g.choices) - votes) * 2 >= n
-        end = time.monotonic() + VOTE_SECS
+        end = time.monotonic() + CHOOSE_SECS
         while time.monotonic() < end and not decided() and len(g.choices) < n:
             await asyncio.sleep(0.5)
+        for u in g.players:                                        # من لم يختر شيئًا: يُعتبر اختار التصويت
+            g.choices.setdefault(u, "vote")
         votes = sum(1 for c in g.choices.values() if c == "vote")
         return votes * 2 > n
 
