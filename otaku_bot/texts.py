@@ -1776,3 +1776,6 @@ T["ar"]["mf_invite_btn"] = "📨 ادعُ صديقًا"
 T["en"]["mf_invite_btn"] = "📨 Invite a friend"
 T["ar"]["mf_invite_text"] = "🔪 تعال العب معنا مافيا! اللوبي مفتوح، اضغط الرابط وانضم."
 T["en"]["mf_invite_text"] = "🔪 Come play Mafia with us! The lobby is open, tap the link to join."
+
+T["ar"]["mf_not_mafia"] = "✅ <b>لم يكن من المافيا.</b>"
+T["en"]["mf_not_mafia"] = "✅ <b>He was not Mafia.</b>"

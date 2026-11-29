@@ -956,6 +956,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     g.last_out = out
                     last = g.players[out].role
                     text = t(L, "mf_executed", name=esc(g.players[out].name))
+                    if last not in ("killer", "joker") and not g.reveal_death:
+                        text += "\n" + t(L, "mf_not_mafia")       # الدور سرّ، لكن نوضح أنه ليس من المافيا
                     public = text                                 # بدون دور: التعليقات لا تكشف الأدوار
                     if last == "joker":                           # المجنون طُرد: يُكشف دوره في الأخبار، ويسحب معه أحدًا
                         text = t(L, "mf_executed_joker", name=esc(g.players[out].name))
