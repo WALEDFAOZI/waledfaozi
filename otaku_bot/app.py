@@ -227,6 +227,8 @@ async def run(settings: Settings) -> None:
     await start_chess_web(bot, ctx)                                 # خادم صفحة الشطرنج (Mini App)
     ctx.tasks.append(asyncio.create_task(growth_loop(bot, ctx)))   # لقطة يومية لعدد مشتركي القناة
     ctx.tasks.append(asyncio.create_task(reminder_loop(bot, ctx)))   # تذكير يومي اختياري
+    from .weekly import weekly_loop
+    ctx.tasks.append(asyncio.create_task(weekly_loop(bot, ctx)))   # أسبوعيات المجموعات (كل أحد)
     ctx.tasks.append(asyncio.create_task(backup_loop(bot, ctx)))   # نسخة احتياطية أسبوعية تلقائية
     dp = build_dispatcher(ctx)
     await dp.start_polling(

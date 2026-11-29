@@ -441,12 +441,18 @@ class DB:
             self.conn.execute("INSERT INTO group_results(chat_id,tg_id,points,kind,won,at) VALUES(?,?,?,?,?,?)",
                               (chat_id, tg_id, points, kind, int(won), time.time()))
 
-    def group_top(self, chat_id: int, since: float = 0.0, limit: int = 10) -> list[sqlite3.Row]:
+    def group_top(self, chat_id: int, since: float = 0.0, limit: int = 10, until: float = 1e18) -> list[sqlite3.Row]:
         return self.conn.execute(
             """SELECT u.name, SUM(r.points) pts, COUNT(*) games, SUM(r.won) wins FROM group_results r
-               JOIN users u ON u.tg_id=r.tg_id WHERE r.chat_id=? AND r.at>=?
+               JOIN users u ON u.tg_id=r.tg_id WHERE r.chat_id=? AND r.at>=? AND r.at<?
                AND r.tg_id NOT IN (SELECT tg_id FROM admins) AND u.lb_hidden=0
-               GROUP BY r.tg_id ORDER BY pts DESC LIMIT ?""", (chat_id, since, limit)).fetchall()
+               GROUP BY r.tg_id ORDER BY pts DESC LIMIT ?""", (chat_id, since, until, limit)).fetchall()
+
+    def groups_played_between(self, since: float, until: float) -> list[int]:
+        """المجموعات (بدون القنوات) التي جرت فيها ألعاب في الفترة."""
+        return [r["chat_id"] for r in self.conn.execute(
+            "SELECT DISTINCT chat_id FROM group_results WHERE at>=? AND at<? "
+            "AND chat_id NOT IN (SELECT chat_id FROM channel_links)", (since, until))]
 
     # ── التحدي اليومي والسلسلة والتذكير ─────────────────────
     @staticmethod

@@ -1764,3 +1764,10 @@ T["ar"]["gp_rematch_notice"] = "🎮 <b>بدأت لعبة جديدة</b> في ن
 T["en"]["gp_rematch_notice"] = "🎮 <b>A new game started</b> in the same channel post! Tap «Join» to play."
 T["ar"]["gp_rematch_go"] = "🎮 افتح اللعبة"
 T["en"]["gp_rematch_go"] = "🎮 Open the game"
+
+T["ar"]["wk_title"] = "📅 <b>أبطال الأسبوع الماضي</b>"
+T["en"]["wk_title"] = "📅 <b>Last week's champions</b>"
+T["ar"]["wk_crown"] = "👑 تاج الأسبوع: {name}"
+T["en"]["wk_crown"] = "👑 Crown of the week: {name}"
+T["ar"]["wk_foot"] = "<i>أسبوع جديد، ترتيب جديد! ابدأوا لعبة: /play</i>"
+T["en"]["wk_foot"] = "<i>New week, fresh ranking! Start a game: /play</i>"
