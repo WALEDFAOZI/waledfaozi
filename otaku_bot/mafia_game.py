@@ -590,6 +590,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for voter_uid, tgt in g.votes.items():
             if voter_uid not in {p.uid for p in alive_players(g)}:
                 continue
+            if tgt == voter_uid:
+                continue                                    # صوت الشخص على نفسه لا يُحسب (نفس قاعدة الحسم)
             if tgt:
                 tally[tgt] = tally.get(tgt, 0) + weights.get(voter_uid, 1)
             else:
