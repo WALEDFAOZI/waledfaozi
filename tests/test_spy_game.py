@@ -108,10 +108,22 @@ def test_full_game_rounds_vote_and_guess():
         idx = next(i for i, o in enumerate(g.guess_opts) if o["en"] == char_en)
         await gtap(h, by_id[out], f"sp:g:{g.gid}:{idx}")
         assert await wait_until(lambda: g.state == "done")
-        assert any("فاز <b>برا السالفة</b>" in x for x in group_texts(h))     # التخمين الصحيح = فوز البرا
+        res = [x for x in group_texts(h) if "انتهت برا السالفة" in x][-1]
+        assert "خمّن الشخصية صح" in res and "المواطنون" not in res          # لا فريق: كل لاعب لنفسه
+        assert res.count("+100") == len(ins) + 1                             # كل من صوّت صح + برا السالفة (خمّن صح)
         assert any(type(c).__name__ == "DeleteMessage" and c.chat_id == GROUP.id for c in h.session.calls)   # الحالات المؤقتة (التصويت/التخمين) تُحذف
         assert len(h.db.conn.execute("SELECT 1 FROM group_results WHERE chat_id=? AND kind='spy'", (GROUP.id,)).fetchall()) == 4
         assert GROUP.id not in S.games
+        # «لعب جولة أخرى»: نفس اللاعبين فورًا، والنقاط تتراكم
+        final = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == GROUP.id
+                 and "انتهت برا السالفة" in (c.text or "")][-1]
+        assert f"sp:re:{g.gid}" in [b.callback_data for row in final.reply_markup.inline_keyboard for b in row]
+        await gtap(h, by_id[out], f"sp:re:{g.gid}")
+        assert await wait_until(lambda: GROUP.id in S.games and S.games[GROUP.id].state == "play")
+        g2 = S.games[GROUP.id]
+        assert g2.gid != g.gid and set(g2.players) == set(g.players) and g2.session_round == 2
+        assert g2.scores == g.scores and sum(g2.scores.values()) == 100 * (len(ins) + 1)
+        g2.task.cancel()
     run(go())
 
 

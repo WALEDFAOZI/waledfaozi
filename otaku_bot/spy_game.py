@@ -55,7 +55,8 @@ GUESS_SECS = 60
 COOLDOWN_SECS = 60
 EDIT_GAP = 3.0
 GUESS_CHOICES = 7                  # الخيارات كلها (الصحيح + 6 بدائل قريبة)
-PTS_WIN = 100
+PTS_VOTE = 100                     # من صوّت صح على برا السالفة
+PTS_OUT = 100                      # برا السالفة: نجا ولم ينكشف، أو انكشف وخمّن الشخصية صح
 
 
 @dataclass
@@ -102,9 +103,13 @@ class Game:
     dirty: bool = True
     start_now: bool = False
     task: asyncio.Task | None = None
+    scores: dict = field(default_factory=dict)      # مجموع نقاط اللاعبين عبر الجولات (جولة أخرى بنفس اللاعبين)
+    session_round: int = 1                          # رقم الجولة في هذه الجلسة
+    replay: bool = False                            # جولة أخرى: تبدأ مباشرة بلا لوبي
 
 
 games: dict[int, Game] = {}
+REPLAY: dict[int, dict] = {}                        # رقم اللعبة المنتهية -> بيانات «جولة أخرى»
 cooldown: dict[int, float] = {}
 counter = [0]
 
@@ -358,7 +363,8 @@ def build_spy_router(ctx: Ctx) -> Router:
     async def run(bot: Bot, g: Game) -> None:
         L = g.lang
         try:
-            await lobby_phase(bot, g)
+            if not g.replay:
+                await lobby_phase(bot, g)
             if g.state != "lobby":
                 return
             if len(g.players) < MIN_PLAYERS:
@@ -450,29 +456,43 @@ def build_spy_router(ctx: Ctx) -> Router:
         await finish(bot, g, winner="outsider" if g.guessed == g.char["en"] else "team", guessed=g.guessed)
 
     async def finish(bot: Bot, g: Game, winner: str, guessed: str | None) -> None:
+        """كل لاعب يلعب لنفسه: من صوّت صح على برا السالفة يأخذ نقاطًا، وبرا السالفة يأخذها إن نجا أو خمّن الشخصية صح."""
         L = g.lang
         g.state = "done"
         out = next(p for p in g.players.values() if p.outsider)
         real = loc(g.char["en"], L)
-        if winner == "outsider":
-            head = t(L, "sp_end_out_win")
-            won = {out.uid}
+        pts: dict[int, int] = {u: PTS_VOTE for u in g.players if u != out.uid and g.votes.get(u) == out.uid}
+        if g.caught is None:
+            outcome = t(L, "sp_o_escape")
+            pts[out.uid] = PTS_OUT
+        elif guessed == g.char["en"]:
+            outcome = t(L, "sp_o_caught_right")
+            pts[out.uid] = PTS_OUT
         else:
-            head = t(L, "sp_end_team_win")
-            won = {u for u in g.players if u != out.uid and g.votes.get(u) == out.uid}
-        lines = [
-            t(L, "sp_end", head=head, char=esc(real), out=esc(out.name)),
-        ]
-        if guessed:
+            outcome = t(L, "sp_o_caught_wrong")
+        for u, v in pts.items():
+            g.scores[u] = g.scores.get(u, 0) + v
+        gain = "\n".join(f"• {esc(g.players[u].name)} +{v}" for u, v in sorted(pts.items(), key=lambda kv: -kv[1]))
+        lines = [t(L, "sp_end", out=esc(out.name), char=esc(real), outcome=outcome)]
+        if guessed and g.caught is not None:
             lines.append(t(L, "sp_guessed", g=esc(loc(guessed, L))))
-        result_mid = await post(bot, g, "\n".join(lines), kb(*chan_row(L, bot_link=True)) or None, keep=True)
+        lines.append("\n" + t(L, "sp_pts_round", n=g.session_round, rows=gain or t(L, "sp_pts_none")))
+        if g.session_round > 1:                                  # مجموع الجلسة
+            top = sorted(g.scores.items(), key=lambda kv: -kv[1])
+            lines.append("\n" + t(L, "sp_pts_total", rows="\n".join(
+                f"• {esc(g.players[u].name)}: {v}" for u, v in top if u in g.players)))
+        again = [btn(t(L, "sp_again_btn"), f"sp:re:{g.gid}", style="success")]
+        result_mid = await post(bot, g, "\n".join(lines), kb(again, *chan_row(L, bot_link=True)), keep=True)
+        REPLAY[g.gid] = {"chat_id": g.chat_id, "host_id": g.host_id, "host_name": g.host_name, "lang": g.lang,
+                         "reply_to": g.reply_to, "thread": g.thread, "scores": dict(g.scores),
+                         "round": g.session_round, "players": {u: p.name for u, p in g.players.items()}}
         schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)   # الجولات تنحذف بعد ساعة
         for p in g.players.values():
             if db.is_admin(p.uid):
                 continue
-            pts = PTS_WIN if p.uid in won else 0
-            db.add_group_result(g.chat_id, p.uid, pts, "spy", p.uid in won)
-            progress.record(db, p.uid, "group", correct=g.round, won=p.uid in won)
+            got = pts.get(p.uid, 0)
+            db.add_group_result(g.chat_id, p.uid, got, "spy", got > 0)
+            progress.record(db, p.uid, "group", correct=g.round, won=got > 0)
 
     def new_game(chat_id: int, host_id: int, host_name: str, reply_to: int, thread, lang: str) -> Game:
         counter[0] += 1
@@ -556,6 +576,32 @@ def build_spy_router(ctx: Ctx) -> Router:
         elif uid == target and g.question is not None and g.answer is None:
             g.answer = m.text.strip()[:200]
             touch(g)
+
+    @cbs.callback_query(F.data.regexp(r"^sp:re:\d+$"))
+    async def cb_again(c: CallbackQuery):
+        """جولة أخرى: تبدأ فورًا لنفس اللاعبين، وتتراكم النقاط. لمن لعب الجولة السابقة أو أدمن."""
+        L = db.group_lang(c.message.chat.id)
+        gid = int(c.data.split(":")[2])
+        info = REPLAY.get(gid)
+        if not info or info["chat_id"] != c.message.chat.id:
+            await c.answer(t(L, "sp_gone"), show_alert=True)
+            return
+        uid = c.from_user.id
+        if uid not in info["players"] and not ctx.is_admin(uid) and uid != info["host_id"]:
+            await c.answer(t(L, "sp_host_only"), show_alert=True)
+            return
+        cur = games.get(info["chat_id"])
+        if cur and cur.state != "done":
+            await c.answer(t(L, "sp_busy"), show_alert=True)
+            return
+        REPLAY.pop(gid, None)
+        await c.answer()
+        g = new_game(info["chat_id"], info["host_id"], info["host_name"], info["reply_to"], info["thread"], info["lang"])
+        g.players = {u: Player(u, n) for u, n in info["players"].items()}
+        g.scores, g.session_round, g.replay = dict(info["scores"]), info["round"] + 1, True
+        games[g.chat_id] = g
+        touch(g)
+        g.task = asyncio.create_task(run(c.bot, g))
 
     @cbs.callback_query(F.data.regexp(r"^sp:j:\d+$"))
     async def cb_join(c: CallbackQuery):
