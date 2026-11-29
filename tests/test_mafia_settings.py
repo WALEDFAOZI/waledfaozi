@@ -306,7 +306,8 @@ def test_too_few_players_deletes_the_lobby_message_after_the_expiry():
 def test_nine_players_get_two_killers_not_three():
     assert M.auto_config(9)[0] == 2
     assert M.auto_config(10)[0] == 2
-    assert M.auto_config(11)[0] == 3
+    assert M.auto_config(12)[0] == 2
+    assert M.auto_config(13)[0] == 3
 
 
 def test_five_to_eight_players_get_one_killer():

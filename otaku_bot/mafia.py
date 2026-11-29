@@ -65,7 +65,7 @@ class Config:
 def auto_config(n_players: int) -> tuple[int, list[str]]:
     """إعداد تلقائي حسب عدد اللاعبين: عدد القتلة والأدوار الخاصة، ويمرّ دائمًا من التحقق."""
     n = max(MIN_PLAYERS, min(MAX_PLAYERS, n_players))
-    killers = min(MAX_KILLERS, 1 if n <= 8 else 2 if n <= 10 else 3)     # 5-8: واحد؛ 9-10: اثنان؛ 11+: ثلاثة (بحد أقصى 3)
+    killers = min(MAX_KILLERS, 1 if n <= 8 else 2 if n <= 12 else 3)     # 5-8: واحد؛ 9-12: اثنان؛ 13+: ثلاثة (بحد أقصى 3)
     specials = ["detective"] if n >= 6 else []
     if n >= 7:
         specials.append("doctor")
