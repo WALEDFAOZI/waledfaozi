@@ -169,3 +169,12 @@ def test_doctor_full_group_game_saves_the_victim_and_morning_says_so():
         assert g.players[victim.uid].alive is True                     # الطبيب أنقذه
         assert any("ضربة القاتل ارتدت" in x for x in group_texts(h))  # الصباح يعلن النجاة
     run(go())
+
+
+def test_long_names_are_shortened_when_many_players_so_the_list_fits():
+    assert MG.short_name("اسم قصير", 15) == "اسم قصير"
+    long = "𝙼𝚒𝚛𝚘 ୨୧ " + "مستخدم باسم طويل جدا " * 4
+    for count, limit in ((8, 40), (11, 26), (15, 20)):
+        out = MG.short_name(long, count)
+        assert len(out) <= limit and out.endswith("…")
+    assert MG.short_name("   ", 15) == "👤"                   # اسم فارغ: لا يترك السطر فاضي

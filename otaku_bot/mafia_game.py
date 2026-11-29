@@ -178,6 +178,13 @@ def night_complete(g: Game) -> bool:
 
 REMATCH: dict[int, dict] = {}   # رقم اللعبة المنتهية -> بياناتها لإعادة لعبة جديدة في نفس الرسالة (لمن بدأها فقط)
 
+def short_name(name: str, count: int) -> str:
+    """اسم للعرض في القوائم: مع كثرة اللاعبين نقصّ الاسم، عشان قائمة الأحياء تدخل كاملة في حد تيليجرام (1024 حرفًا)."""
+    limit = 40 if count <= 9 else 26 if count <= 12 else 20
+    name = name.strip() or "👤"
+    return name if len(name) <= limit else name[: limit - 1] + "…"
+
+
 MUTED: set[tuple[int, int]] = set()   # (رقم اللعبة، المستخدم) الذين أوقفوا إشعارات أحداث اللعبة في الخاص (بعد موتهم)
 
 BOT_ANCHOR: dict[tuple[int, int], tuple[int, int]] = {}   # (القناة، المنشور) -> (مجموعة التعليقات، أول رسالة أرسلها البوت تحت المنشور): ترد عليها التحديثات
@@ -366,7 +373,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def names(g: Game, alive_only: bool = False) -> str:
         ps = [p for p in g.players.values() if p.alive or not alive_only]
         # بعد أن يكشف العمدة نفسه تظهر أيقونته في قائمة اللاعبين (اللوبي/الحالة الحيّة)
-        return "\n".join(f"{ICON['mayor'] + ' ' if (g.mayor_revealed and p.role == 'mayor') else '• '}{esc(p.name)}" for p in ps) or "—"
+        return "\n".join(f"{ICON['mayor'] + ' ' if (g.mayor_revealed and p.role == 'mayor') else '• '}{esc(short_name(p.name, len(ps)))}"
+                         for p in ps) or "—"
 
     def lobby_text(g: Game, left: int) -> str:
         """رسالة البدء: مرتبة ومختصرة. الشرح الكامل في الخاص (زر «شرح اللعبة»)."""
@@ -1321,7 +1329,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer(t(L, "mf_voted"))
         if g.day_mid and g.day_text:
             alive = alive_players(g)
-            rows = [f"{'✅' if p.uid in g.votes else '⏳'} {esc(p.name)}" for p in alive]   # الأحياء المتبقون مع حالة التصويت
+            rows = [f"{'✅' if p.uid in g.votes else '⏳'} {esc(short_name(p.name, len(alive)))}" for p in alive]   # الأحياء مع حالة التصويت
             status = t(L, "mf_alive_vote", n=len(alive), names="\n" + "\n".join(rows))
             if all(p.uid in g.votes for p in alive):
                 status += "\n" + t(L, "mf_vote_all")
