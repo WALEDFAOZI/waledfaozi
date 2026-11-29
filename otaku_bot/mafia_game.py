@@ -703,8 +703,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # ── إعلانات ───────────────────────────────────────────
     def vote_place_link(g: Game) -> str:
         """رابط رسالة التصويت الحيّة في القناة (أو القروب). القناة العامة: رابط يفتح للجميع."""
-        # القناة: يفتح المنشور الأصلي الذي تُلعب تحته اللعبة. المجموعة: رسالة التصويت نفسها
-        mid = (g.discuss_post if g.scope == "channel" and g.discuss_post else None) or g.day_mid or 1
+        mid = g.day_mid or 1                     # رسالة اللعبة الحيّة فيها أزرار التصويت
         if g.chat_username:
             return f"https://t.me/{g.chat_username}/{mid}"
         cid = str(g.chat_id)[4:] if str(g.chat_id).startswith("-100") else str(abs(g.chat_id))
