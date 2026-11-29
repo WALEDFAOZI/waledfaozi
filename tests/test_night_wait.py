@@ -39,3 +39,4 @@ def test_night_ends_once_the_first_killer_picked_even_with_other_killers_alive()
     assert MG.night_complete(g) is False                              # لا أحد من القتلة اختار
     g.night_picks = {1: 4}                                            # الأول اختار: الثاني ما يختار (الأسبقية)
     assert MG.night_complete(g) is True
+
