@@ -567,9 +567,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if missed:                                          # من لم يصوّت: صوته يُحسب على نفسه (لا يطرد أحدًا)
             for p in missed:
                 g.votes[p.uid] = p.uid                      # يُسجَّل فعلًا قبل الحساب، فيظهر له الصوت في النتيجة
-            names_missed = "، ".join(esc(p.name) for p in missed)
-            await show(bot, g, t(L, "mf_self_votes", names=names_missed), None)
-            await post_discuss(bot, g, t(L, "mf_self_votes", names=names_missed))
+            names_missed = "\n" + "\n".join(f"• {esc(p.name)}" for p in missed)   # كل اسم في سطر
+            link_kb = kb([btn(t(L, "btn_vote_place"), vote_place_link(g), style="success")])   # رابط يودي لرسالة التصويت
+            await show(bot, g, t(L, "mf_self_votes", names=names_missed), link_kb)
+            await post_discuss(bot, g, t(L, "mf_self_votes", names=names_missed), link_kb)
         tally: dict[int, int] = {}
         skips = 0
         weights = vote_weights(g)
