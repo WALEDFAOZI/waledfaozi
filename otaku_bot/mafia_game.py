@@ -924,8 +924,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             roles_map = {p.uid: p.role for p in g.players.values()}
             owners = {g.host_id} | {u for u in g.players}
             for uid in [u for u in owners if u and ctx.is_admin(u)]:     # مالك البوت: زر يكشف له الأدوار في الخاص
-                await dm(bot, uid, t(db.get_lang(uid), "mf_owner_roles_msg"),
-                         kb([btn(t(db.get_lang(uid), "mf_owner_roles_btn"), f"mf:ar:{g.gid}", style="primary")]))
+                Lo = db.get_lang(uid)
+                lines = [f"{ICON[p.role]} {esc(p.name)} — {t(Lo, 'mf_r_' + p.role)}" for p in g.players.values()]
+                await dm(bot, uid, t(Lo, "mf_owner_roles_list", lines="\n".join(lines)))   # مرة واحدة عند البدء
             while True:
                 await night_phase(bot, g)
                 res = resolve_night(g)

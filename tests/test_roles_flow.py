@@ -181,7 +181,7 @@ def test_long_names_are_shortened_when_many_players_so_the_list_fits():
     assert MG.short_name("   ", 15) == "👤"                   # اسم فارغ: لا يترك السطر فاضي
 
 
-def test_bot_owner_who_starts_a_game_gets_a_button_that_shows_all_roles():
+def test_bot_owner_who_starts_a_game_gets_the_roles_list_once_at_start():
     async def go():
         MG.games.clear()
         h = Harness(admin_ids=(1,))
@@ -195,16 +195,9 @@ def test_bot_owner_who_starts_a_game_gets_a_button_that_shows_all_roles():
             await h.say(u, f"/start mf_{g.gid}")
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night", 20)
-        btns = [b for c in dms(h, 1) if c.reply_markup for row in c.reply_markup.inline_keyboard for b in row
-                if b.callback_data == f"mf:ar:{g.gid}"]
-        assert btns                                           # المالك يستلم الزر
+        lists = [c.text for c in dms(h, 1) if "أدوار اللاعبين" in (c.text or "")]
+        assert len(lists) == 1                                # مرة واحدة عند البدء
+        assert all(p.name in lists[0] for p in g.players.values())
+        assert "القاتل" in lists[0] and "مواطن" in lists[0]
         assert not [c for c in dms(h, 2) if "أدوار اللاعبين" in (c.text or "")]     # غيره لا
-        n = len(dms(h, 1))
-        await h.tap(users[0], f"mf:ar:{g.gid}")
-        shown = dms(h, 1)[n:][-1].text
-        assert all(p.name in shown for p in g.players.values())
-        assert "القاتل" in shown and "مواطن" in shown
-        n2 = len(dms(h, 2))
-        await h.tap(users[1], f"mf:ar:{g.gid}")               # غير المالك: لا قائمة له
-        assert len(dms(h, 2)) == n2
     run(go())
