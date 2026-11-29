@@ -726,8 +726,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         return f"https://t.me/c/{cid}/{mid}"
 
     def vote_kb(g: Game, L: str):
-        """زر أخضر يودي لرسالة التصويت."""
-        return kb([btn(t(L, "btn_vote_place"), vote_place_link(g), style="success")])
+        """زر رابط يودي لرسالة التصويت."""
+        return kb([btn(t(L, "btn_vote_place"), url=vote_place_link(g))])   # بلا لون: يظهر كزر رابط بسهم
 
     async def send_in_place(bot: Bot, g: Game, text: str, markup=None) -> None:
         """رسالة في مكان النقاش: في المجموعة ترد على اللعبة (نسخة المنشور في التعليقات) إن كانت مرتبطة بمنشور."""
