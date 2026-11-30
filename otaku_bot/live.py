@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from pathlib import Path
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramRetryAfter
@@ -68,10 +69,22 @@ def fit(text: str, limit: int = CAPTION_MAX) -> str:
     return cut + "…" + "".join(f"</{n}>" for n in reversed(stack))
 
 
+ASSET_DIR = Path(__file__).resolve().parent.parent / "assets" / "banners"
+
+
+def asset_banner(lang: str, kind: str) -> bytes | None:
+    """لافتة جاهزة (مرسومة خارجيًا) تُفضَّل على المرسومة بالكود: assets/banners/<النوع>_<اللغة>.jpg."""
+    f = ASSET_DIR / f"{kind}_{lang}.jpg"
+    return f.read_bytes() if f.is_file() else None
+
+
 async def banner(lang: str, kind: str = "quiz") -> bytes:
     key = (lang, kind if kind in TITLES else "quiz")
     if key not in _BANNER:
-        if key[1] == "mafia":
+        ready = asset_banner(key[0], key[1])
+        if ready:
+            _BANNER[key] = ready
+        elif key[1] == "mafia":
             _BANNER[key] = await asyncio.to_thread(card.make_mafia_banner, lang)
         elif key[1] == "spy":
             _BANNER[key] = await asyncio.to_thread(card.make_spy_banner, lang)
@@ -149,7 +162,7 @@ async def edit(bot: Bot, chat_id: int, mid: int, text: str, markup=None, media=N
 
 async def inline_photo_id(bot: Bot, db, upload_chat: int | None, lang: str, kind: str) -> str | None:
     """معرّف صورة اللافتة لنتائج الوضع الداخلي (بدون رابط عام). يُرفع مرة واحدة لمحادثة الأدمن ثم يُحذف الرسالة، ويُحفظ المعرّف."""
-    key = f"inl_photo:{kind}:{lang}"
+    key = f"inl_photo:{kind}:{lang}" + (":asset" if asset_banner(lang, kind) else "")    # لافتة جاهزة: لا نستعمل المعرّف القديم المحفوظ
     saved = db.get_setting(key)
     if saved:
         return saved

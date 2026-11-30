@@ -37,3 +37,12 @@ def test_games_and_anime_lists_grew_and_stay_safe():
     assert not [x["en"] for x in anime if any(b in x["en"].lower() for b in banned)]
     for x in anime:
         assert not any(w in (x["en"] + x["syn_en"]).lower() for w in ("ecchi", "hentai", "harem", "erotic"))
+
+
+def test_arabic_quiz_banner_uses_the_ready_made_image():
+    import asyncio
+    from otaku_bot import live
+    live._BANNER.clear()
+    data = asyncio.run(live.banner("ar", "quiz"))
+    assert data == (ROOT / "assets" / "banners" / "quiz_ar.jpg").read_bytes()          # صورة اختبار الأوتاكو العربية
+    assert asyncio.run(live.banner("en", "quiz")) != data                              # الإنجليزية والباقي كما هي
