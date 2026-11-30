@@ -276,7 +276,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def channel_body(g: Game) -> str:
         """رسالة القناة: الحالة الحالية فقط (وسطر النقاش)، بلا سجل قديم. أثناء اللعب: عدد المافيا المتبقين."""
         killers = sum(1 for p in g.players.values() if p.alive and p.role == "killer")
-        left = [t(g.lang, "mf_killers_left", n=killers)] if g.state not in ("lobby", "done") else []
+        shown = "المافيا المتبقون" in g.status_text or "Mafia left" in g.status_text      # الحالة نفسها تعرضه (ليل/نقاش/تصويت): لا نكرره
+        left = [t(g.lang, "mf_killers_left", n=killers)] if g.state not in ("lobby", "done") and not shown else []
         return "\n\n".join(([g.discuss_line] if g.discuss_line else []) + [g.status_text] + left)
 
     async def flush_news(bot: Bot, g: Game) -> None:

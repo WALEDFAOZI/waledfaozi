@@ -207,6 +207,7 @@ def test_full_channel_game_from_start_to_result_with_real_button_votes():
                 and c.chat_id == CH.id]
         assert any("انتهت الحكاية" in x for x in chan), ("النتيجة لازم تظهر في القناة", chan[-2:])
         assert any("فاز المواطنون" in x for x in chan)
+        assert all(x.count("المافيا المتبقون") <= 1 for x in chan), "عدد المافيا المتبقين لا يتكرر في رسالة القناة"
         assert await wu(lambda: CH.id not in MG.games, 10)
     run(go())
 
