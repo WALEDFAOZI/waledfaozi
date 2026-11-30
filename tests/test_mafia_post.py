@@ -326,6 +326,65 @@ def test_rematch_starts_a_new_lobby_in_the_same_message_for_the_host_only():
     run(go())
 
 
+def test_host_private_result_has_a_rematch_button_that_restarts_the_game():
+    from aiogram.types import CallbackQuery as CQ
+    from test_mafia_game import wait_until as wu
+
+    async def go():
+        MG.games.clear()
+        MG.cooldown.clear()
+        MG.REMATCH.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        owner = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        h.db.link_channel(CH.id, 5, "قناتي")
+        users = [h.user(i, f"P{i}") for i in range(11, 17)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await h.dp.feed_update(h.bot, Update(update_id=50, callback_query=CQ(
+            id="cc", from_user=owner, chat_instance="p", data=f"mf:cc:{CH.id}",
+            message=Message(message_id=3, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
+        g = MG.games[CH.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.dp.feed_update(h.bot, Update(update_id=51, callback_query=CQ(
+            id="st", from_user=owner, chat_instance="p", data=f"mf:s:{g.gid}",
+            message=Message(message_id=4, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
+        assert await wu(lambda: g.state == "night", 15)
+        by = {u.id: u for u in users}
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        victim = next(p for p in g.players.values() if p.role == "citizen")
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid + 500, callback_query=CQ(
+            id="kk", from_user=by[killer.uid], chat_instance="p", data=f"mf:n:{g.gid}:killer:{victim.uid}",
+            message=Message(message_id=5, date=dt.datetime.now(), chat=Chat(id=killer.uid, type="private"), text="."))))
+        assert await wu(lambda: g.voting, 20)
+        for p in [p for p in g.players.values() if p.alive]:
+            h.uid += 1
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid + 900, callback_query=CQ(
+                id=f"v{p.uid}", from_user=by[p.uid], chat_instance="c", data=f"mf:v:{g.gid}:{killer.uid}",
+                message=Message(message_id=g.day_mid or 1, date=dt.datetime.now(), chat=CH, text="."))))
+        assert await wu(lambda: CH.id not in MG.games, 30)
+        assert g.gid in MG.REMATCH, "النتيجة لازم تحفظ بيانات الإعادة"
+        result_mid = MG.REMATCH[g.gid]["mid"]
+        host_msgs = [c for c in h.session.calls if type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == owner.id
+                     and "انتهت الحكاية" in ((getattr(c, "text", None) or getattr(c, "caption", None)) or "")]
+        assert host_msgs and any(b.callback_data == f"mf:re:{g.gid}" for row in host_msgs[-1].reply_markup.inline_keyboard for b in row)
+        player_msgs = [c for c in h.session.calls if type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == users[0].id
+                       and "انتهت الحكاية" in ((getattr(c, "text", None) or getattr(c, "caption", None)) or "")]
+        assert player_msgs and not any(b.callback_data == f"mf:re:{g.gid}" for row in player_msgs[-1].reply_markup.inline_keyboard for b in row)   # غير المضيف بلا زر
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid + 820, callback_query=CQ(                 # المضيف يضغط الزر من الخاص
+            id="rpv", from_user=owner, chat_instance="p", data=f"mf:re:{g.gid}",
+            message=Message(message_id=900, date=dt.datetime.now(), chat=Chat(id=owner.id, type="private"), text="."))))
+        assert await wu(lambda: CH.id in MG.games and MG.games[CH.id].gid != g.gid, 10)
+        nxt = MG.games[CH.id]
+        assert nxt.live == result_mid and nxt.state == "lobby"
+        nxt.task.cancel()
+    run(go())
+
+
 def test_auto_repeat_starts_a_new_game_in_the_same_message_after_the_delay():
     from aiogram.types import CallbackQuery as CQ
     from test_mafia_game import wait_until as wu

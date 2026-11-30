@@ -1859,3 +1859,6 @@ T["en"]["mf_vote_self_line"] = "↩️ <i>Did not vote (counts for no one): {nam
 
 T["ar"]["mf_unreachable"] = "🚫 <b>لم يفتح البوت بالخاص أو حظره، فاستُبعد كأنه مات:</b>\n{names}"
 T["en"]["mf_unreachable"] = "🚫 <b>Did not open the bot in private or blocked it, so they are out as if dead:</b>\n{names}"
+
+T["ar"]["mf_rematch_started"] = "🔄 بدأت لعبة جديدة في نفس الرسالة! سيصل المشاركين إشعار للانضمام."
+T["en"]["mf_rematch_started"] = "🔄 A new game started in the same message! Previous players get a join notice."

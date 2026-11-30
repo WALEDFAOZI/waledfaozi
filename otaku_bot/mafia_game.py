@@ -972,15 +972,19 @@ def build_mafia_router(ctx: Ctx) -> Router:
             recipients.append(g.host_id)
         play_kb = kb([btn(t(L, "mf_card_btn"), url=f"https://t.me/{g.me}?startgroup=mafia&admin=delete_messages+invite_users",
                           style="success")])
+        host_kb = play_kb
+        if g.repeat <= 0 and g.gid in REMATCH:               # المضيف بلا تكرار تلقائي: زر «إعادة اللعبة» في نتيجته الخاصة
+            host_kb = kb([btn(t(db.get_lang(g.host_id), "mf_rematch_btn"), f"mf:re:{g.gid}", style="success")], *play_kb.inline_keyboard)
         for uid in recipients:                              # كل لاعب (وصاحب اللعبة) يستلمها في الخاص، ومعها بطاقة تُشارَك
+            ukb = host_kb if uid == g.host_id else play_kb
             if card and len(result) <= 1000:
                 try:
                     await bot.send_photo(uid, BufferedInputFile(card, "mafia.jpg"), caption=result, parse_mode="HTML",
-                                         protect_content=False, reply_markup=play_kb)
+                                         protect_content=False, reply_markup=ukb)
                     continue
                 except TelegramAPIError:
                     pass
-            await dm(bot, uid, result, play_kb)
+            await dm(bot, uid, result, ukb)
 
     # ── الحلقة الرئيسية ───────────────────────────────────
     async def end_too_few(bot: Bot, g: Game) -> None:
@@ -1511,6 +1515,32 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         info["by_host"] = True
         await c.answer()
+        await start_rematch(c.bot, gid)
+
+    @pm.callback_query(F.data.regexp(r"^mf:re:\d+$"))
+    async def cb_rematch_private(c: CallbackQuery):
+        """إعادة اللعبة من نتيجة المضيف في الخاص: نفس لوبي النتيجة في القروب/القناة يتحول للعبة جديدة."""
+        L = db.get_lang(c.from_user.id)
+        gid = int(c.data.split(":")[2])
+        info = REMATCH.get(gid)
+        if not info:
+            await c.answer(t(L, "mf_late"), show_alert=True)
+            return
+        if c.from_user.id != info["host_id"]:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        cur = games.get(info["chat_id"])
+        if cur and cur.state != "done":
+            await c.answer(t(L, "mf_busy"), show_alert=True)
+            return
+        info["by_host"] = True
+        await c.answer(t(L, "mf_rematch_started"), show_alert=True)
+        try:                                                # يزول الزر بعد الضغط
+            rows = [r for r in (c.message.reply_markup.inline_keyboard if c.message.reply_markup else [])
+                    if not any(b.callback_data == c.data for b in r)]
+            await c.message.edit_reply_markup(reply_markup=kb(*rows) if rows else None)
+        except TelegramAPIError:
+            pass
         await start_rematch(c.bot, gid)
 
     @pm.callback_query(F.data.regexp(r"^mf:rp:\d+$"))
