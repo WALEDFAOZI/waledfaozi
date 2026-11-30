@@ -71,17 +71,61 @@ def make_match_card(kind: str, board, names: list[str], title: str, result: str,
         return None
 
 
+def _has_glyph(f, ch: str) -> bool:
+    """هل الخط يرسم هذا الحرف فعلًا (لا مربع «غير موجود»)؟"""
+    if ch.isspace():
+        return True
+    try:
+        m, nd = f.getmask(ch), f.getmask("\uFFFF")
+        return m.getbbox() is not None and (m.size, bytes(m)) != (nd.size, bytes(nd))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _safe_name(name: str, i: int, limit: int = 20) -> str:
-    """اسم صالح للرسم: الزخارف (𝐙𝐄𝐑𝟎) تتحول لحروف عادية، وما لا يدعمه الخط يُحذف؛ ولو لم يبقَ شيء: «لاعب n»."""
-    import re
+    """الاسم كما هو قدر الإمكان: الزخارف الرياضية (𝐙𝐄𝐑𝟎) تتحول لحروف عادية (NFKC)، ويُقصّ الطويل بـ«…».
+    الرموز التي لا يدعمها أي خط تُحذف عند الرسم (في _draw_name)، ولو فرغ الاسم يظهر رمز بدل «لاعب n»."""
     import unicodedata
-    n = unicodedata.normalize("NFKC", name or "")
-    n = re.sub(r"[^A-Za-z0-9\u0600-\u06FF \-_.]", "", n)          # لاتيني + أرقام + عربي فقط
-    n = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", n)             # التشكيل والتطويل
-    n = " ".join(n.split())
+    n = " ".join(unicodedata.normalize("NFKC", name or "").split())
     if not n:
-        return f"لاعب {i + 1}"
+        return "★"
     return n if len(n) <= limit else n[: limit - 1].rstrip() + "…"
+
+
+def _draw_name(c: Canvas, center: tuple[float, float], name: str, size: float, max_w: float, fill, stroke: int = 3) -> None:
+    """يرسم الاسم بتسلسل خطوط: العربي/اللاتيني أولًا ثم الياباني للرموز. ما لا يدعمه أي خط يُحذف؛ وإن لم يبقَ شيء يُرسم «★»."""
+    from .art import font as _font, has_jp, shape
+    kinds = ["ar"] + (["jp"] if has_jp() else [])
+    sz = size
+    while True:
+        fonts = {k: _font(k, sz) for k in kinds}
+        runs: list[tuple[str, str]] = []                      # (خط، نص)
+        for ch in name:
+            k = next((k for k in kinds if _has_glyph(fonts[k], ch)), None)
+            if k is None:
+                continue
+            if runs and runs[-1][0] == k:
+                runs[-1] = (k, runs[-1][1] + ch)
+            else:
+                runs.append((k, ch))
+        if not runs:
+            runs = [("ar", "★" if _has_glyph(fonts["ar"], "★") else "•")]
+        rtl = any("\u0600" <= ch <= "\u06FF" for ch in name)
+        texts = [(k, shape(t) if k == "ar" else t) for k, t in runs]
+        widths = [fonts[k].getlength(t) / S for k, t in texts]
+        total = sum(widths)
+        if total <= max_w or sz <= 14:
+            break
+        sz -= 2
+    order = list(range(len(texts)))
+    if rtl:
+        order.reverse()                                       # الاسم العربي: يبدأ من اليمين
+    x = center[0] - total / 2
+    for idx in order:
+        k, t = texts[idx]
+        c.d.text((x * S, center[1] * S), t, font=fonts[k], fill=fill, anchor="lm", stroke_width=int(stroke * S),
+                 stroke_fill=BLACK)
+        x += widths[idx]
 
 
 # ألوان البطاقة حسب الفائز: المواطنون أزرق هادئ بلمسة ذهبية، المافيا أحمر داكن، وغير ذلك بنفسجي
@@ -125,7 +169,7 @@ def make_mafia_card(title: str, rows: list[tuple[str, str, str]], footer: str = 
             nm = _safe_name(name, i)
             pill_w = 132
             name_cx = x0 + 18 + (colw - pill_w - 56) / 2 + 4
-            c.text((name_cx, y), nm, "ar", c.fit(nm, "ar", 30, colw - pill_w - 70), fill=PAPER, stroke=3, stroke_fill=BLACK)
+            _draw_name(c, (name_cx, y), nm, 30, colw - pill_w - 70, PAPER)
             px = x0 + colw - 20 - pill_w / 2
             c.d.rounded_rectangle(c.B((px - pill_w / 2, y - 19, px + pill_w / 2, y + 19)), radius=19 * S,
                                   fill=ROLE_FILL.get(kind, ROLE_FILL["citizen"]), outline=BLACK, width=2 * S)
@@ -181,8 +225,7 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
                                                                       fill=(255, 255, 255, 22)))
             nm = _safe_name(name, i)
             pill_w = 150
-            c.text((cx0 + 16 + (colw - pill_w - 60) / 2, y), nm, "ar", c.fit(nm, "ar", 34 * k, colw - pill_w - 80),
-                   fill=PAPER, stroke=3, stroke_fill=BLACK)
+            _draw_name(c, (cx0 + 16 + (colw - pill_w - 60) / 2, y), nm, 34 * k, colw - pill_w - 80, PAPER)
             px = cx0 + colw - 20 - pill_w / 2
             c.d.rounded_rectangle(c.B((px - pill_w / 2, y - 22 * k, px + pill_w / 2, y + 22 * k)), radius=int(22 * k) * S,
                                   fill=ROLE_FILL.get(kind, ROLE_FILL["citizen"]), outline=BLACK, width=2 * S)
