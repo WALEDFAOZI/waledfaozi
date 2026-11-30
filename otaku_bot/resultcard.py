@@ -102,8 +102,7 @@ def make_mafia_card(title: str, rows: list[tuple[str, str, str]], footer: str = 
         row_h = 56
         top = 170                                           # بداية اللوحة
         panel_h = per * row_h + 28
-        cta_y = top + panel_h + 62                          # زر الدعوة
-        h = cta_y + 100
+        h = top + panel_h + 74                              # الحقوق في آخر الصورة
         c = Canvas(W, h, "mafia-result")
         top_c, bot_c = THEMES.get(winner, THEMES["draw"])
         c.gradient(top_c, bot_c)
@@ -132,12 +131,7 @@ def make_mafia_card(title: str, rows: list[tuple[str, str, str]], footer: str = 
                                   fill=ROLE_FILL.get(kind, ROLE_FILL["citizen"]), outline=BLACK, width=2 * S)
             rl = strip_emoji(role)[:10]
             c.text((px, y), rl, "ar", c.fit(rl, "ar", 25, pill_w - 20), fill=(255, 255, 255))
-        # زر الدعوة وتحته اسم البوت بمسافة واضحة
-        bw = 520
-        c.d.rounded_rectangle(c.B((W / 2 - bw / 2, cta_y - 32, W / 2 + bw / 2, cta_y + 32)), radius=32 * S,
-                              fill=(255, 215, 90), outline=BLACK, width=3 * S)
-        c.text((W / 2, cta_y), strip_emoji(cta), "ar", 38, fill=(40, 22, 10))
-        c.text((W / 2, cta_y + 66), handle, "display", 22, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
+        c.text((W / 2, h - 32), handle, "display", 24, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
         return c.jpeg(grain=0.03, quality=90)
     except Exception:  # noqa: BLE001 - البطاقة ميزة إضافية؛ لا تكسر اللعبة
         return None
@@ -173,9 +167,8 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
                 c.text((cx0 + cw / 2, chip_y + 25), strip_emoji(value), "ar", 40, fill=(40, 22, 10))
                 c.text((cx0 + cw / 2, chip_y + 56), strip_emoji(label), "ar", 23, fill=(70, 42, 12))
         list_top = chip_y + (chip_h + 16 if stats else 0)
-        cta_h, foot_h = 64, 46                              # زر الدعوة، ثم اسم البوت تحته
-        avail = y1 - 14 - foot_h - cta_h - 14 - list_top
-        row_h = min(60.0, avail / per)                       # صفوف أصغر عند كثرة اللاعبين حتى لا تتداخل مع الزر
+        avail = y1 - 24 - list_top
+        row_h = min(64.0, avail / per)                       # صفوف أصغر عند كثرة اللاعبين حتى تتسع كلها داخل اللوحة
         k = row_h / 60
         top = list_top + max(0, (avail - per * row_h) / 2)
         colw = (x1 - x0 - 60) / cols
@@ -195,12 +188,7 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
                                   fill=ROLE_FILL.get(kind, ROLE_FILL["citizen"]), outline=BLACK, width=2 * S)
             rl = strip_emoji(role)[:10]
             c.text((px, y), rl, "ar", c.fit(rl, "ar", 28 * k, pill_w - 24), fill=(255, 255, 255))
-        by = y1 - 14 - foot_h - cta_h / 2
-        bw = 560
-        c.d.rounded_rectangle(c.B(((x0 + x1) / 2 - bw / 2, by - cta_h / 2, (x0 + x1) / 2 + bw / 2, by + cta_h / 2)),
-                              radius=36 * S, fill=(255, 215, 90), outline=BLACK, width=3 * S)
-        c.text(((x0 + x1) / 2, by), strip_emoji(cta), "ar", 40, fill=(40, 22, 10))
-        c.text(((x0 + x1) / 2, by + cta_h / 2 + 24), handle, "display", 26, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
+        c.text((w / 2, h - 30), handle, "display", 28, fill=PAPER, stroke=4, stroke_fill=BLACK, arabic=False)   # الحقوق في آخر الصورة
         return c.jpeg(grain=0.0, quality=90)
     except Exception:  # noqa: BLE001
         return None
