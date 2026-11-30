@@ -1222,9 +1222,9 @@ T["en"]["mf_gone_stop"] = "⚠️ The mafia game stopped because its live messag
 
 T["ar"]["mf_mayor_warn"] = '🎖 <b>「 تحذير… العمدة بيننا 」</b>\nالعمدة <b>{name}</b> كشف نفسه! تقدرون تقتلونه، لكن الطبيب قد يحميه. أو اكسبوه إلى صفكم… فصوته إذا صوّت عليكم يُحسب مرتين.'
 T["en"]["mf_mayor_warn"] = "🎖 The Mayor <b>{name}</b> revealed! Be careful: you can kill them, but the doctor may protect them. Or win them over, since their vote counts twice against you."
-T["ar"]["mf_joker_out"] = '🃏 <b>「 الضحكة الأخيرة… 」</b>\n<b>{name}</b> هو المجنون! قبل أن يُسحب إلى الظلام، يختار من يرافقه. ({s} ثانية، وإن لم يختر اختار القدر.)'
+T["ar"]["mf_joker_out"] = '🃏 <b>「 الضحكة الأخيرة… 」</b>\n\n<b>{name}</b>\nهو المجنون! قبل أن يُسحب إلى الظلام، يختار من يرافقه.\n⏳ {s} ثانية، وإن لم يختر اختار القدر.'
 T["en"]["mf_joker_out"] = "🃏 <b>{name}</b> was the Joker! Choose who they take with them ({s} seconds; if no one chooses, the bot does)."
-T["ar"]["mf_joker_took"] = '🃏 <b>「 لن يخرج وحده… 」</b>\n<b>{joker}</b> سحب معه <b>{victim}</b> إلى الظلام!'
+T["ar"]["mf_joker_took"] = '🃏 <b>「 لن يخرج وحده… 」</b>\n\n<b>{joker}</b>\nسحب معه\n<b>{victim}</b>\nإلى الظلام!'
 T["en"]["mf_joker_took"] = "🃏 <b>{joker}</b> took <b>{victim}</b> with them!"
 
 T["ar"]["mf_desc_joker"] = "🃏 أنت المجنون، من المواطنين. لا قدرة لك ليلًا. إن طُردت بالتصويت يُكشف دورك، ويختار أحد الأحياء يسحبه معك خلال 60 ثانية، وإلا يختار البوت."
@@ -1432,11 +1432,11 @@ T["ar"]["mo_already_revealed"] = "كشفت نفسك من قبل."
 T["en"]["mo_already_revealed"] = "You already revealed yourself."
 T["ar"]["mo_mayor_revealed"] = "🎖 <b>كشف العمدة عن نفسه: {name}</b>\nصوته يُحسب مرتين من الآن."
 T["en"]["mo_mayor_revealed"] = "🎖 <b>The Mayor revealed: {name}</b>\nTheir vote counts twice from now on."
-T["ar"]["mo_joker_out"] = "🃏 <b>{name} كان المجنون!</b>\nاختاروا من يسحبه معه خلال {s} ثانية. أول من يضغط يحسم، وإلا يختار البوت."
+T["ar"]["mo_joker_out"] = "🃏 <b>كان المجنون:</b>\n<b>{name}</b>\nاختاروا من يسحبه معه خلال {s} ثانية. أول من يضغط يحسم، وإلا يختار البوت."
 T["en"]["mo_joker_out"] = "🃏 <b>{name} was the Joker!</b>\nChoose who to take with them within {s} seconds. The first press decides; otherwise the bot picks."
 T["ar"]["mo_joker_pick"] = "🃏 اختر من تسحبه معك:"
 T["en"]["mo_joker_pick"] = "🃏 Pick who to take with you:"
-T["ar"]["mo_joker_took"] = "🃏 سحب المجنون {name} معه."
+T["ar"]["mo_joker_took"] = "🃏 سحب المجنون معه:\n<b>{name}</b>"
 T["en"]["mo_joker_took"] = "🃏 The Joker took {name} with them."
 
 T["ar"]["mo_help_btn"] = "❓ شرح المافيا"

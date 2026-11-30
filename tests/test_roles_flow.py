@@ -114,6 +114,7 @@ def test_joker_voted_out_reveals_and_only_he_takes_someone_with_him():
         assert await wait_until(lambda: g.players[victim.uid].alive is False, 5)   # الضحية تموت بعد أن تستيقظ دالة المجنون
         assert g.players[joker.uid].alive is False                 # المجنون طُرد بالتصويت
         took = [x for x in group_texts(h) if "لن يخرج وحده" in x]
+        assert "\nسحب معه\n" in took[-1] and "\nإلى الظلام!" in took[-1]          # اسم المجنون والضحية كل منهما في سطر مستقل
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "لن يخرج وحده" in (c.caption or "")
                    for c in h.session.calls)                       # سحب مواطن: الرسالة بصورة
         assert took and "لم يكن من المافيا" in took[-1] and "دوره يبقى سرًّا" in took[-1]   # الضحية مواطن: يُوضَّح أنه ليس من المافيا ودوره سرّ
