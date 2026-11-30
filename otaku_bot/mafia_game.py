@@ -626,8 +626,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.scope == "channel":
             await show(bot, g, g.day_text, g.day_markup, status=True)
         else:
-            await ledit(bot, g, g.day_mid, g.day_text, g.day_markup, media=await live.banner_media(L, "mafia"))   # التصويت: تعود لافتة المافيا
-        await post_discuss(bot, g, g.day_text, vote_kb(g, L))   # بدأ التصويت: زر يودي لمكان التصويت
+            await ledit(bot, g, g.day_mid, g.day_text, g.day_markup, media=event_photo("vote.jpg") or await live.banner_media(L, "mafia"))   # التصويت: صورة الحكم
+        await post_discuss(bot, g, g.day_text, vote_kb(g, L), photo="vote.jpg")   # بدأ التصويت: زر يودي لمكان التصويت
         await notify_vote_start(bot, g, alive)
         g.vote_deadline = time.monotonic() + g.day_secs
         reminded = False

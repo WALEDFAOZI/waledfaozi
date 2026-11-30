@@ -103,6 +103,8 @@ def test_full_game_roles_night_day_and_result():
         assert any("سقط" in x and "P" in x for x in group_texts(h))
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "ظلام القرية" in (c.caption or "")
                    for c in h.session.calls)                              # بداية الليل بصورة
+        assert any(type(c).__name__ == "EditMessageMedia" and c.chat_id == GROUP.id and "حكم الجماعة" in (c.media.caption or "")
+                   for c in h.session.calls)                              # وقت الحكم (التصويت): تتحول الرسالة لصورة الحكم
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "وقت النقاش" in (c.caption or "")
                    for c in h.session.calls)                              # رسالة النقاش بصورة
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "سقط" in (c.caption or "")
