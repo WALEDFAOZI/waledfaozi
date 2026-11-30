@@ -606,8 +606,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         # ١) النقاش: بلا أزرار تصويت، والأحياء يُنبَّهون بمكان النقاش
         g.day_text = t(L, "mf_discuss_live", r=g.round, s=g.discuss_secs, names=names(g, True), n=len(alive), k=killers_left(g))
         g.day_markup = None
-        g.day_mid = await show(bot, g, g.day_text, g.day_markup, status=True)
-        await post_discuss(bot, g, g.day_text)                # النقاش يبدأ: نفس التحديث في تعليقات المنشور
+        g.day_mid = await show(bot, g, g.day_text, g.day_markup, status=True, photo="discuss.jpg")   # النقاش بصورة
+        await post_discuss(bot, g, g.day_text, photo="discuss.jpg")                                  # ونفس التحديث في تعليقات المنشور
         await notify_discuss_start(bot, g, alive)
         await notify_mayor(bot, g)                            # العمدة يقدر يكشف نفسه من بداية النقاش
         deadline = time.monotonic() + g.discuss_secs
@@ -625,7 +625,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.scope == "channel":
             await show(bot, g, g.day_text, g.day_markup, status=True)
         else:
-            await ledit(bot, g, g.day_mid, g.day_text, g.day_markup)
+            await ledit(bot, g, g.day_mid, g.day_text, g.day_markup, media=await live.banner_media(L, "mafia"))   # التصويت: تعود لافتة المافيا
         await post_discuss(bot, g, g.day_text, vote_kb(g, L))   # بدأ التصويت: زر يودي لمكان التصويت
         await notify_vote_start(bot, g, alive)
         g.vote_deadline = time.monotonic() + g.day_secs
