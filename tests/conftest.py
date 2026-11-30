@@ -11,7 +11,7 @@ from otaku_bot import arcade, daily, group, mafia_game, spy_images
 TUNABLE = [
     (group, "LOBBY_SECONDS"), (group, "CH_LOBBY_SECONDS"), (group, "Q_SECONDS"), (group, "CH_Q_SECONDS"),
     (group, "CHAT_COOLDOWN"), (group, "START_COOLDOWN"), (group, "PAUSE"),
-    (daily, "REMIND_HOUR"), (arcade, "REMIND_SECS"),
+    (daily, "REMIND_HOUR"), (arcade, "REMIND_SECS"), (mafia_game, "AUTO_REPEAT_SECS"),
 ]
 
 

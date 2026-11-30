@@ -316,3 +316,63 @@ def test_rematch_starts_a_new_lobby_in_the_same_message_for_the_host_only():
         new = MG.games[CH.id]
         assert new.live == result_mid and new.state == "lobby"
     run(go())
+
+
+def test_auto_repeat_starts_a_new_game_in_the_same_message_after_the_delay():
+    from aiogram.types import CallbackQuery as CQ
+    from test_mafia_game import wait_until as wu
+
+    async def go():
+        MG.games.clear()
+        MG.cooldown.clear()
+        MG.REMATCH.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        owner = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        h.db.link_channel(CH.id, 5, "قناتي")
+        users = [h.user(i, f"P{i}") for i in range(11, 17)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await h.dp.feed_update(h.bot, Update(update_id=50, callback_query=CQ(
+            id="cc", from_user=owner, chat_instance="p", data=f"mf:cc:{CH.id}",
+            message=Message(message_id=3, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
+        g = MG.games[CH.id]
+        MG.AUTO_REPEAT_SECS = 1
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.dp.feed_update(h.bot, Update(update_id=51, callback_query=CQ(
+            id="st", from_user=owner, chat_instance="p", data=f"mf:s:{g.gid}",
+            message=Message(message_id=4, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid + 300, callback_query=CQ(     # المضيف: تكرار تلقائي مرة واحدة
+            id="rp", from_user=owner, chat_instance="p", data=f"mf:rp:{g.gid}",
+            message=Message(message_id=4, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
+        assert g.repeat == 1
+        cfg = [c for c in h.session.calls if type(c).__name__ in ("SendMessage", "EditMessageText") and c.chat_id == 5
+               and getattr(c, "reply_markup", None) and any(b.callback_data == f"mf:rp:{g.gid}"
+                                                            for row in c.reply_markup.inline_keyboard for b in row)]
+        assert cfg                                                        # زر التكرار موجود في رسالة المضيف
+        assert await wu(lambda: g.state == "night", 15)
+        by = {u.id: u for u in users}
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        victim = next(p for p in g.players.values() if p.role == "citizen")
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid + 500, callback_query=CQ(
+            id="kk", from_user=by[killer.uid], chat_instance="p", data=f"mf:n:{g.gid}:killer:{victim.uid}",
+            message=Message(message_id=5, date=dt.datetime.now(), chat=Chat(id=killer.uid, type="private"), text="."))))
+        assert await wu(lambda: g.voting, 20)
+        for p in [p for p in g.players.values() if p.alive]:
+            h.uid += 1
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid + 900, callback_query=CQ(
+                id=f"v{p.uid}", from_user=by[p.uid], chat_instance="c", data=f"mf:v:{g.gid}:{killer.uid}",
+                message=Message(message_id=g.day_mid or 1, date=dt.datetime.now(), chat=CH, text="."))))
+        assert await wu(lambda: CH.id not in MG.games, 30)
+        assert g.gid in MG.REMATCH, "النتيجة لازم تحفظ بيانات الإعادة"
+        result_mid = MG.REMATCH[g.gid]["mid"]
+        assert await wu(lambda: CH.id in MG.games and MG.games[CH.id].gid != g.gid, 10)   # بعد الثواني: لعبة جديدة تلقائيًا
+        nxt = MG.games[CH.id]
+        assert nxt.live == result_mid and nxt.state == "lobby" and nxt.repeat == 0
+        assert nxt.killers == g.killers and nxt.lobby_secs == g.lobby_secs                 # نفس الإعدادات
+        nxt.task.cancel()
+    run(go())

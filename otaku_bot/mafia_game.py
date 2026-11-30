@@ -113,8 +113,12 @@ class Game:
     chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
     vote_deadline: float = 0.0        # نهاية التصويت (يمدّدها المضيف بزر في رسالة اللعبة)
     day_markup: object = None
+    repeat: int = 0                   # كم مرة تتكرر اللعبة تلقائيًا بعد انتهائها (بعد AUTO_REPEAT_SECS ثانية)
 
 
+REPEAT_STEPS = (0, 1, 2, 3, 5, 10)
+AUTO_REPEAT_SECS = 15
+_BG: set = set()                      # مهام التكرار التلقائي (نحتفظ بمراجعها)
 games: dict[int, Game] = {}
 cooldown: dict[int, float] = {}
 counter = [0]
@@ -435,6 +439,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
         rows += [sp[:2], sp[2:]]
         rows += times_rows(g)
+        rows.append([btn(t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}"), f"mf:rp:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
             return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
@@ -824,6 +829,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             for p in g.players.values())
         # النتيجة: السطر الأول (العنوان) ثم الأدوار مباشرة
         result = head.split("\n")[0] + "\n\n" + reveal
+        if g.repeat > 0 and not g.gone:
+            result += "\n\n" + t(L, "mf_repeat_note", n=g.repeat)
         result_mid = await show(bot, g, result,
                                 kb(*chan_row(L, bot_link=True), [btn(t(L, "mf_rematch_btn"), f"mf:re:{g.gid}", style="success")]),
                                 status=True)
@@ -832,7 +839,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
                               "lang": g.lang, "thread": g.thread, "mid": result_mid, "discuss_url": g.discuss_url,
                               "discuss_post": g.discuss_post, "discuss_group": g.discuss_group,
                               "chat_username": g.chat_username, "discuss_line": g.discuss_line,
-                              "players": list(g.players)}
+                              "players": list(g.players), "repeat": g.repeat,
+                              "cfg": {"auto": g.auto, "killers": g.killers, "specials": list(g.specials),
+                                      "lobby_secs": g.lobby_secs, "night_secs": g.night_secs,
+                                      "day_secs": g.day_secs, "discuss_secs": g.discuss_secs,
+                                      "reveal_death": g.reveal_death}}
+            if g.repeat > 0 and not g.gone:                 # تكرار تلقائي: لعبة جديدة بعد 15 ثانية في نفس الرسالة
+                gid0 = g.gid
+                task = asyncio.create_task(auto_repeat(bot, gid0))
+                _BG.add(task)
+                task.add_done_callback(_BG.discard)
         if g.scope != "channel":                            # المجموعة: الأخبار والمراحل تنحذف، والنتيجة تبقى
             schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)
         result_comment = await post_discuss(bot, g, result)  # النتيجة كاملة في تعليقات المنشور (تبقى)
@@ -1304,11 +1320,50 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.vote_deadline += 60
         await c.answer(t(L, "mf_extended"))
 
+    async def start_rematch(bot: Bot, gid: int) -> bool:
+        """لعبة جديدة في نفس رسالة النتيجة (بنفس الإعدادات). تُستعمل من زر «إعادة اللعبة» ومن التكرار التلقائي."""
+        info = REMATCH.pop(gid, None)
+        if not info:
+            return False
+        cur = games.get(info["chat_id"])
+        if cur and cur.state != "done":
+            return False
+        g = new_game(info["chat_id"], info["scope"], info["host_id"], info["host_name"], None, info["thread"], info["lang"])
+        g.discuss_url, g.discuss_post, g.discuss_group = info["discuss_url"], info["discuss_post"], info["discuss_group"]
+        g.chat_username, g.discuss_line = info["chat_username"], info["discuss_line"]
+        for k, v in info.get("cfg", {}).items():              # نفس إعدادات اللعبة السابقة
+            setattr(g, k, list(v) if isinstance(v, list) else v)
+        g.repeat = max(0, info.get("repeat", 0) - 1) if info.get("auto_run") else info.get("repeat", 0)
+        g.live = info["mid"]                                  # نفس الرسالة تتحول إلى اللوبي
+        await open_lobby(bot, g)
+        # من شارك في اللعبة السابقة يوصله إشعار خاص فيه زر الانضمام للعبة الجديدة
+        join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
+        for uid in info.get("players", []):
+            if uid == info["host_id"] and info.get("by_host"):
+                continue
+            try:
+                await bot.send_message(uid, t(db.get_lang(uid), "mf_rematch_notice"), parse_mode="HTML",
+                                       reply_markup=kb([btn(t(db.get_lang(uid), "mf_join"), url=join_url, style="success")]))
+            except TelegramAPIError:
+                pass
+        return True
+
+    async def auto_repeat(bot: Bot, gid: int) -> None:
+        """بعد انتهاء اللعبة بـ 15 ثانية تبدأ لعبة جديدة تلقائيًا (إن لم يضغط أحد «إعادة اللعبة» قبلها)."""
+        await asyncio.sleep(AUTO_REPEAT_SECS)
+        info = REMATCH.get(gid)
+        if not info:
+            return
+        info["auto_run"] = True
+        if not await start_rematch(bot, gid):
+            REMATCH[gid] = info                              # كانت هناك لعبة جارية: يبقى زر الإعادة اليدوي
+
     @cbs.callback_query(F.data.regexp(r"^mf:re:\d+$"))
     async def cb_rematch(c: CallbackQuery):
         """إعادة اللعبة: من بدأ اللعبة فقط، وتبدأ لعبة جديدة في نفس الرسالة."""
         L = db.group_lang(c.message.chat.id)
-        info = REMATCH.get(int(c.data.split(":")[2]))
+        gid = int(c.data.split(":")[2])
+        info = REMATCH.get(gid)
         if not info:
             await c.answer(t(L, "mf_late"), show_alert=True)
             return
@@ -1319,23 +1374,21 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if cur and cur.state != "done":
             await c.answer(t(L, "mf_busy"), show_alert=True)
             return
-        REMATCH.pop(int(c.data.split(":")[2]), None)
+        info["by_host"] = True
         await c.answer()
-        g = new_game(info["chat_id"], info["scope"], info["host_id"], info["host_name"], None, info["thread"], info["lang"])
-        g.discuss_url, g.discuss_post, g.discuss_group = info["discuss_url"], info["discuss_post"], info["discuss_group"]
-        g.chat_username, g.discuss_line = info["chat_username"], info["discuss_line"]
-        g.live = info["mid"]                                  # نفس الرسالة تتحول إلى اللوبي
-        await open_lobby(c.bot, g)
-        # من شارك في اللعبة السابقة يوصله إشعار خاص فيه زر الانضمام للعبة الجديدة
-        join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
-        for uid in info.get("players", []):
-            if uid == c.from_user.id:
-                continue
-            try:
-                await c.bot.send_message(uid, t(db.get_lang(uid), "mf_rematch_notice"), parse_mode="HTML",
-                                         reply_markup=kb([btn(t(db.get_lang(uid), "mf_join"), url=join_url, style="success")]))
-            except TelegramAPIError:
-                pass
+        await start_rematch(c.bot, gid)
+
+    @pm.callback_query(F.data.regexp(r"^mf:rp:\d+$"))
+    async def cb_repeat(c: CallbackQuery):
+        """المضيف: عدد مرات التكرار التلقائي بعد كل لعبة (يدور: بدون، 1، 2، 3، 5، 10)."""
+        L = db.get_lang(c.from_user.id)
+        g = host_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        g.repeat = REPEAT_STEPS[(REPEAT_STEPS.index(g.repeat) + 1) % len(REPEAT_STEPS)] if g.repeat in REPEAT_STEPS else 0
+        await c.answer(t(L, "mf_repeat_set", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}"))
+        await push_config(c.bot, g)
 
     @cbs.callback_query(F.data.regexp(r"^mf:v:\d+:\d+$"))
     async def cb_vote(c: CallbackQuery):
