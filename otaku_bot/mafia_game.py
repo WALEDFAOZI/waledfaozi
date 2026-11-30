@@ -542,7 +542,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         L = g.lang
         back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
         await post_discuss(bot, g, t(L, "mf_night_comment", r=g.round, n=len(alive_players(g)), k=killers_left(g)),   # إشعار في تعليقات المنشور + زر للتوجه للبوت
-                           kb(*await open_private_rows(bot, L)))
+                           kb(*await open_private_rows(bot, L)), photo="night_start.jpg")
         alive = alive_players(g)
         mayor = mayor_of(g)
         mayor_warn = t(L, "mf_mayor_warn", name=esc(mayor.name)) if (mayor and g.mayor_revealed) else ""
@@ -571,7 +571,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             else:
                 await dm(bot, p.uid, text, kb(*rows, *back))
         await show(bot, g, t(L, "mf_night_live", r=g.round, s=g.night_secs, n=len(alive), names=names(g, True), k=killers_left(g)),
-                   kb(*await open_private_rows(bot, L)), status=True)
+                   kb(*await open_private_rows(bot, L)), status=True, photo="night_start.jpg")      # الليل يبدأ: بصورة
         deadline = time.monotonic() + g.night_secs
         reminded = False
         while time.monotonic() < deadline and g.state == "night" and not night_complete(g):

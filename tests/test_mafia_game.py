@@ -101,6 +101,8 @@ def test_full_game_roles_night_day_and_result():
         assert await wait_until(lambda: g.voting), g.state
         assert not g.players[victim].alive                                  # القتيل مات في الليل
         assert any("سقط" in x and "P" in x for x in group_texts(h))
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "ظلام القرية" in (c.caption or "")
+                   for c in h.session.calls)                              # بداية الليل بصورة
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "وقت النقاش" in (c.caption or "")
                    for c in h.session.calls)                              # رسالة النقاش بصورة
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "سقط" in (c.caption or "")
