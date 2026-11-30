@@ -87,6 +87,8 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             return False
 
     async def broadcast(bot: Bot, room: Room, key: str, alive_only: bool = False, **kw) -> None:
+        kw.setdefault("alive", len(alive(room)))                                  # عدد الأحياء والمافيا المتبقين (تظهر في رسائل المراحل)
+        kw.setdefault("mafia", sum(1 for x in alive(room) if x.role == "killer"))
         for s in list(room.seats.values()):
             if alive_only and not s.alive:
                 continue
