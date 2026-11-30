@@ -84,31 +84,56 @@ def _safe_name(name: str, i: int, limit: int = 20) -> str:
     return n if len(n) <= limit else n[: limit - 1].rstrip() + "…"
 
 
-def make_mafia_card(title: str, rows: list[tuple[str, str, bool]], footer: str = "",
+ROLE_FILL = {"mafia": (200, 40, 60), "special": (55, 110, 215), "citizen": (95, 90, 120)}
+
+
+def make_mafia_card(title: str, rows: list[tuple[str, str, str]], footer: str = "", cta: str = "العبها مع رفاقك",
                     handle: str = "@Otaku1GalaxyBot") -> bytes | None:
-    """بطاقة نهاية المافيا: الفائز وأدوار اللاعبين. rows = [(الاسم، الدور، هل من المافيا؟)]. يرجع JPEG أو None."""
+    """بطاقة نهاية المافيا: الفائز وأدوار اللاعبين. rows = [(الاسم، الدور، النوع: mafia|special|citizen)]. يرجع JPEG أو None."""
     try:
         if not find_font():
             return None
-        cols = 2 if len(rows) > 6 else 1
-        per = (len(rows) + cols - 1) // cols
-        h = 190 + per * 52 + 110
+        n = len(rows)
+        cols = 2 if n > 6 else 1
+        per = (n + cols - 1) // cols
+        row_h = 56
+        top = 170                                           # بداية اللوحة
+        panel_h = per * row_h + 28
+        cta_y = top + panel_h + 62                          # زر الدعوة
+        h = cta_y + 100
         c = Canvas(W, h, "mafia-result")
-        c.gradient((20, 10, 40), (150, 30, 60))
-        c.text((W / 2, 46), strip_emoji(title), "ar", 46, fill=PAPER, stroke=5, stroke_fill=BLACK)
-        c.text((W / 2, 108), strip_emoji(footer), "ar", 30, fill=(255, 235, 140), stroke=4, stroke_fill=BLACK)
-        for i, (name, role, mafia) in enumerate(rows):
-            col, row = divmod(i, per)
-            colc = W / 2 if cols == 1 else (W * 0.25 if col == 0 else W * 0.75)
-            y = 170 + row * 52
-            color = (255, 120, 130) if mafia else PAPER
-            nm, rl = _safe_name(name, i), strip_emoji(role)[:10]
-            c.text((colc - 85, y), nm, "ar", c.fit(nm, "ar", 30, 220), fill=color, stroke=4, stroke_fill=BLACK)
-            c.text((colc + 135, y), rl, "ar", c.fit(rl, "ar", 28, 120), fill=color, stroke=4, stroke_fill=BLACK)
-        if cols == 2:                                                       # خط فاصل بين العمودين
-            c.d.line([(W / 2 * S, 150 * S), (W / 2 * S, (170 + per * 52 - 20) * S)], fill=(150, 90, 115), width=2 * S)
-        c.text((W / 2, h - 50), strip_emoji("العبها مع رفاقك"), "ar", 40, fill=(255, 235, 140), stroke=5, stroke_fill=BLACK)
-        c.text((W / 2, h - 18), handle, "display", 22, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
+        c.gradient((22, 10, 44), (140, 28, 62))
+        c.text((W / 2, 56), strip_emoji(title), "ar", 52, fill=PAPER, stroke=5, stroke_fill=BLACK)
+        if footer:                                          # شارة عدد اللاعبين
+            fw = c.text_width(strip_emoji(footer), "ar", 28) + 56
+            c.d.rounded_rectangle(c.B((W / 2 - fw / 2, 100, W / 2 + fw / 2, 144)), radius=22 * S, fill=(255, 215, 90))
+            c.text((W / 2, 122), strip_emoji(footer), "ar", 28, fill=(40, 22, 10))
+        # اللوحة خلف الأسماء
+        c.overlay(lambda d: d.rounded_rectangle(c.B((36, top, W - 36, top + panel_h)), radius=26 * S, fill=(0, 0, 0, 105),
+                                                outline=(255, 255, 255, 60), width=2 * S))
+        colw = (W - 72) / cols
+        for i, (name, role, kind) in enumerate(rows):
+            col, r = divmod(i, per)
+            x0 = 36 + col * colw
+            y = top + 14 + r * row_h + row_h / 2
+            if r % 2 == 0:                                  # خطوط متناوبة لسهولة القراءة
+                c.overlay(lambda d, x0=x0, y=y: d.rounded_rectangle(c.B((x0 + 10, y - 24, x0 + colw - 10, y + 24)), radius=14 * S,
+                                                                    fill=(255, 255, 255, 18)))
+            nm = _safe_name(name, i)
+            pill_w = 132
+            name_cx = x0 + 18 + (colw - pill_w - 56) / 2 + 4
+            c.text((name_cx, y), nm, "ar", c.fit(nm, "ar", 30, colw - pill_w - 70), fill=PAPER, stroke=3, stroke_fill=BLACK)
+            px = x0 + colw - 20 - pill_w / 2
+            c.d.rounded_rectangle(c.B((px - pill_w / 2, y - 19, px + pill_w / 2, y + 19)), radius=19 * S,
+                                  fill=ROLE_FILL.get(kind, ROLE_FILL["citizen"]), outline=BLACK, width=2 * S)
+            rl = strip_emoji(role)[:10]
+            c.text((px, y), rl, "ar", c.fit(rl, "ar", 25, pill_w - 20), fill=(255, 255, 255))
+        # زر الدعوة وتحته اسم البوت بمسافة واضحة
+        bw = 520
+        c.d.rounded_rectangle(c.B((W / 2 - bw / 2, cta_y - 32, W / 2 + bw / 2, cta_y + 32)), radius=32 * S,
+                              fill=(255, 215, 90), outline=BLACK, width=3 * S)
+        c.text((W / 2, cta_y), strip_emoji(cta), "ar", 38, fill=(40, 22, 10))
+        c.text((W / 2, cta_y + 66), handle, "display", 22, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
         return c.jpeg(grain=0.03, quality=90)
     except Exception:  # noqa: BLE001 - البطاقة ميزة إضافية؛ لا تكسر اللعبة
         return None

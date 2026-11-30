@@ -384,7 +384,7 @@ def test_mafia_result_card_renders_and_startgroup_mafia_opens_a_lobby():
     from aiogram.types import MessageEntity
     from otaku_bot.resultcard import make_mafia_card
     from otaku_bot.art import find_font
-    rows = [(f"P{i}", "القاتل" if i == 0 else "مواطن", i == 0) for i in range(8)]
+    rows = [(f"P{i}", "القاتل" if i == 0 else "مواطن", "mafia" if i == 0 else "citizen") for i in range(8)]
     card = make_mafia_card("فاز المواطنون", rows, "8 لاعبين")
     assert card is None if not find_font() else card[:2] == b"\xff\xd8"      # JPEG
 
