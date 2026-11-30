@@ -1856,3 +1856,6 @@ T["en"]["mf_stat_players"] = "Players"
 
 T["ar"]["mf_vote_self_line"] = "↩️ <i>لم يصوّتوا (لا يُحسب لهم ولا لغيرهم): {names}</i>"
 T["en"]["mf_vote_self_line"] = "↩️ <i>Did not vote (counts for no one): {names}</i>"
+
+T["ar"]["mf_unreachable"] = "🚫 <b>لم يفتح البوت بالخاص أو حظره، فاستُبعد كأنه مات:</b>\n{names}"
+T["en"]["mf_unreachable"] = "🚫 <b>Did not open the bot in private or blocked it, so they are out as if dead:</b>\n{names}"

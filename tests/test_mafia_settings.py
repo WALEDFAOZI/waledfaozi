@@ -255,12 +255,12 @@ def test_reveal_on_death_is_off_by_default_and_toggles_from_settings():
     run(go())
 
 
-def test_failed_role_dm_removes_player_and_reopens_lobby_for_90s():
+def test_player_who_blocked_the_bot_becomes_a_dead_citizen_and_the_game_goes_on():
     async def go():
         from test_mafia_game import wait_until
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        users = [h.user(i, f"P{i}") for i in range(1, 8)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 92)
@@ -269,10 +269,12 @@ def test_failed_role_dm_removes_player_and_reopens_lobby_for_90s():
             await h.say(u, f"/start mf_{g.gid}")
         h.session.blocked_chats.add(users[2].id)                   # يحظر البوت فلا يصله دوره
         await ptap(h, users[0], f"mf:s:{g.gid}")
-        assert await wait_until(lambda: users[2].id not in g.players, 15)
-        assert await wait_until(lambda: any("نفتح اللوبي" in x for x in group_texts_of(h)), 15)
-        assert g.state == "lobby"                                   # رجع للوبي ولم تنته اللعبة
-        g.start_now = True
+        assert await wait_until(lambda: g.state == "night", 15)    # اللعبة تبدأ ولا ترجع للوبي
+        blocked = g.players[users[2].id]
+        assert blocked.role == "citizen" and blocked.alive is False and blocked.absent       # دور مواطن ومستبعد كأنه مات، ولا يدخل الإحصائيات
+        assert any("استُبعد كأنه مات" in x for x in group_texts_of(h))
+        assert sum(1 for p in g.players.values() if p.alive and p.role == "killer") >= 1   # الأدوار وُزعت على الباقين
+        g.task.cancel()
     run(go())
 
 

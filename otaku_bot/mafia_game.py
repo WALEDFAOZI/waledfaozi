@@ -61,6 +61,7 @@ class Player:
     name: str
     alive: bool = True
     role: str | None = None
+    absent: bool = False             # لم يفتح البوت بالخاص (أو حظره): استُبعد قبل البدء، فلا يدخل الإحصائيات
 
 
 @dataclass
@@ -411,6 +412,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     pass
             await dm(bot, q.uid, t(db.get_lang(q.uid), "mf_mate_picked", name=esc(picker.name),
                                    target=esc(g.players[target].name)))
+
+    async def can_dm(bot: Bot, uid: int) -> bool:
+        """هل يستقبل اللاعب رسائل البوت في الخاص؟ (إشارة «يكتب» بلا رسالة ظاهرة؛ تفشل إن لم يفتح البوت أو حظره)."""
+        try:
+            await bot.send_chat_action(uid, "typing")
+            return True
+        except TelegramAPIError:
+            return False
 
     async def dm(bot: Bot, uid: int, text: str, markup=None, photo: str | None = None) -> bool:
         pic = event_photo(photo)
@@ -884,6 +893,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         else:
             won = set()
         for p in g.players.values():                        # إحصائيات المافيا الشخصية
+            if p.absent:
+                continue
             db.record_outcome(p.uid, "mafia", "draw" if not w else ("win" if p.uid in won else "lose"))
         head = t(L, f"mf_end_{w}") if w else t(L, "mf_end_draw")
         if g.last_out is not None and g.last_out in g.players:     # يوضح آخر طرد بالتصويت ودوره
@@ -896,7 +907,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}{' ✅' if p.uid in won else ''}"
             for p in g.players.values())
         for p in g.players.values():
-            if db.is_admin(p.uid):
+            if db.is_admin(p.uid) or p.absent:
                 continue
             db.add_group_result(g.chat_id, p.uid, 100 if p.uid in won else 30, "mafia", p.uid in won)
             progress.record(db, p.uid, "group", correct=g.round, won=p.uid in won)
@@ -1000,19 +1011,31 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 if len(g.players) < M.MIN_PLAYERS:
                     await end_too_few(bot, g)
                     return
+                # من لم يفتح البوت بالخاص أو حظره: يأخذ دور مواطن ويُستبعد فورًا كأنه مات (لا يعطّل اللعبة)
+                reach = [u for u in g.players if await can_dm(bot, u)]
+                unreachable = [u for u in g.players if u not in reach]
+                if len(reach) < M.MIN_PLAYERS:
+                    await end_too_few(bot, g)
+                    return
                 if g.auto:
-                    g.killers, g.specials = M.auto_config(len(g.players))
+                    g.killers, g.specials = M.auto_config(len(reach))
                 cfg = M.Config(killers=g.killers, specials=list(g.specials))
                 try:
-                    roles = M.assign(list(g.players), cfg, rng)
+                    roles = M.assign(reach, cfg, rng)
                 except M.ConfigError as e:
                     await show(bot, g, t(L, "mf_config_err", e=esc(str(e))), None)
                     return
                 for uid, role in roles.items():
                     g.players[uid].role = role
+                for uid in unreachable:
+                    g.players[uid].role, g.players[uid].alive, g.players[uid].absent = "citizen", False, True
+                if unreachable:
+                    await show(bot, g, t(L, "mf_unreachable", names="، ".join(esc(g.players[u].name) for u in unreachable)), None)
                 failed = []
                 killer_count = sum(1 for q in g.players.values() if q.role == "killer")
                 for p in g.players.values():
+                    if p.uid in unreachable:
+                        continue                                              # لا يستلم دورًا: استُبعد
                     text = t(L, "mf_role_dm", icon=ICON[p.role], role=t(L, "mf_r_" + p.role),
                              desc=t(L, "mf_desc_" + p.role), team=t(L, "mf_team_" + M.ROLES[p.role][1]))
                     if p.role == "killer" and killer_count > 1:            # القتلة يعرفون بعض
