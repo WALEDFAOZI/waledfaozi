@@ -885,7 +885,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if g.reveal_death:
                 text += "".join("\n" + role_line(g, v) for v in res.victims)
             for v in res.victims:                           # كل قتيل يتلقى رسالته الدرامية في الخاص
-                await dm(bot, g.players[v].uid, t(db.get_lang(g.players[v].uid), "mf_you_died"), mute_kb(g, g.players[v].uid))
+                Lv = db.get_lang(g.players[v].uid)
+                await dm(bot, g.players[v].uid, t(Lv, "mf_you_died"), mute_kb(g, g.players[v].uid),
+                         photo="you_died.jpg" if Lv == "ar" else None)                          # «تم قتلك»: بصورة
         elif res.saved:
             text = t(L, "mf_morning_saved")
         else:
