@@ -79,7 +79,7 @@ def test_inline_games_use_banner_photos_when_a_file_id_is_known():
     from aiogram.types import InlineQueryResultCachedPhoto
     async def go():
         h = Harness()
-        h.db.set_setting("inl_photo:mafia:ar", "FILE_MAFIA")
+        h.db.set_setting("inl_photo:mafia:ar:asset", "FILE_MAFIA")
         await h.dp.feed_update(h.bot, Update(update_id=911, inline_query=_inline(33)))
         res = [c for c in h.session.calls if type(c).__name__ == "AnswerInlineQuery"][-1].results
         photos = {r.id: r for r in res if isinstance(r, InlineQueryResultCachedPhoto)}

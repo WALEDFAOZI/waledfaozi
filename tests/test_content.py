@@ -46,3 +46,11 @@ def test_arabic_quiz_banner_uses_the_ready_made_image():
     data = asyncio.run(live.banner("ar", "quiz"))
     assert data == (ROOT / "assets" / "banners" / "quiz_ar.jpg").read_bytes()          # صورة اختبار الأوتاكو العربية
     assert asyncio.run(live.banner("en", "quiz")) != data                              # الإنجليزية والباقي كما هي
+
+
+def test_arabic_mafia_banner_uses_the_ready_made_image():
+    import asyncio
+    from otaku_bot import live
+    live._BANNER.clear()
+    assert asyncio.run(live.banner("ar", "mafia")) == (ROOT / "assets" / "banners" / "mafia_ar.jpg").read_bytes()
+    assert asyncio.run(live.banner("en", "mafia")) != (ROOT / "assets" / "banners" / "mafia_ar.jpg").read_bytes()
