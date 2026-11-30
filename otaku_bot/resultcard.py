@@ -141,3 +141,66 @@ def make_mafia_card(title: str, rows: list[tuple[str, str, str]], footer: str = 
         return c.jpeg(grain=0.03, quality=90)
     except Exception:  # noqa: BLE001 - البطاقة ميزة إضافية؛ لا تكسر اللعبة
         return None
+
+
+def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: list[tuple[str, str]],
+                       panel: tuple[int, int, int, int] = (60, 450, 1194, 1110), cta: str = "العبها مع رفاقك",
+                       handle: str = "@Otaku1GalaxyBot") -> bytes | None:
+    """بطاقة نهاية بخلفية جاهزة (إطار فيه لوحة فارغة): إحصاءات اللعبة ثم اللاعبون وأدوارهم وزر الدعوة داخل اللوحة.
+    stats = [(العنوان، القيمة)] تظهر كشارات في أعلى اللوحة. يرجع JPEG أو None عند الفشل."""
+    try:
+        from PIL import Image
+        if not find_font():
+            return None
+        bg = Image.open(bg_path).convert("RGB")
+        w, h = bg.size
+        c = Canvas(w, h, "template-result")
+        c.img.paste(bg.resize((w * S, h * S)).convert("RGBA"))
+        c.d = __import__("PIL.ImageDraw", fromlist=["ImageDraw"]).Draw(c.img)
+        x0, y0, x1, y1 = panel
+        n = len(rows)
+        cols = 2 if n > 6 else 1
+        per = (n + cols - 1) // cols
+        # الإحصاءات: شارات متساوية العرض في أعلى اللوحة
+        chip_h, chip_y = 76, y0 + 22
+        if stats:
+            gap = 18
+            cw = (x1 - x0 - 60 - gap * (len(stats) - 1)) / len(stats)
+            for i, (label, value) in enumerate(stats):
+                cx0 = x0 + 30 + i * (cw + gap)
+                c.d.rounded_rectangle(c.B((cx0, chip_y, cx0 + cw, chip_y + chip_h)), radius=22 * S,
+                                      fill=(255, 215, 90), outline=BLACK, width=3 * S)
+                c.text((cx0 + cw / 2, chip_y + 25), strip_emoji(value), "ar", 40, fill=(40, 22, 10))
+                c.text((cx0 + cw / 2, chip_y + 56), strip_emoji(label), "ar", 23, fill=(70, 42, 12))
+        list_top = chip_y + (chip_h + 16 if stats else 0)
+        cta_h, foot_h = 64, 46                              # زر الدعوة، ثم اسم البوت تحته
+        avail = y1 - 14 - foot_h - cta_h - 14 - list_top
+        row_h = min(60.0, avail / per)                       # صفوف أصغر عند كثرة اللاعبين حتى لا تتداخل مع الزر
+        k = row_h / 60
+        top = list_top + max(0, (avail - per * row_h) / 2)
+        colw = (x1 - x0 - 60) / cols
+        for i, (name, role, kind) in enumerate(rows):
+            col, r = divmod(i, per)
+            cx0 = x0 + 30 + col * colw
+            y = top + r * row_h + row_h / 2
+            if r % 2 == 0:
+                c.overlay(lambda d, cx0=cx0, y=y: d.rounded_rectangle(c.B((cx0 + 6, y - row_h / 2 + 2, cx0 + colw - 6, y + row_h / 2 - 2)), radius=int(16 * k) * S,
+                                                                      fill=(255, 255, 255, 22)))
+            nm = _safe_name(name, i)
+            pill_w = 150
+            c.text((cx0 + 16 + (colw - pill_w - 60) / 2, y), nm, "ar", c.fit(nm, "ar", 34 * k, colw - pill_w - 80),
+                   fill=PAPER, stroke=3, stroke_fill=BLACK)
+            px = cx0 + colw - 20 - pill_w / 2
+            c.d.rounded_rectangle(c.B((px - pill_w / 2, y - 22 * k, px + pill_w / 2, y + 22 * k)), radius=int(22 * k) * S,
+                                  fill=ROLE_FILL.get(kind, ROLE_FILL["citizen"]), outline=BLACK, width=2 * S)
+            rl = strip_emoji(role)[:10]
+            c.text((px, y), rl, "ar", c.fit(rl, "ar", 28 * k, pill_w - 24), fill=(255, 255, 255))
+        by = y1 - 14 - foot_h - cta_h / 2
+        bw = 560
+        c.d.rounded_rectangle(c.B(((x0 + x1) / 2 - bw / 2, by - cta_h / 2, (x0 + x1) / 2 + bw / 2, by + cta_h / 2)),
+                              radius=36 * S, fill=(255, 215, 90), outline=BLACK, width=3 * S)
+        c.text(((x0 + x1) / 2, by), strip_emoji(cta), "ar", 40, fill=(40, 22, 10))
+        c.text(((x0 + x1) / 2, by + cta_h / 2 + 24), handle, "display", 26, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
+        return c.jpeg(grain=0.0, quality=90)
+    except Exception:  # noqa: BLE001
+        return None
