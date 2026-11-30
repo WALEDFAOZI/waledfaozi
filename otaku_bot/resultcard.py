@@ -71,6 +71,19 @@ def make_match_card(kind: str, board, names: list[str], title: str, result: str,
         return None
 
 
+def _safe_name(name: str, i: int, limit: int = 20) -> str:
+    """اسم صالح للرسم: الزخارف (𝐙𝐄𝐑𝟎) تتحول لحروف عادية، وما لا يدعمه الخط يُحذف؛ ولو لم يبقَ شيء: «لاعب n»."""
+    import re
+    import unicodedata
+    n = unicodedata.normalize("NFKC", name or "")
+    n = re.sub(r"[^A-Za-z0-9\u0600-\u06FF \-_.]", "", n)          # لاتيني + أرقام + عربي فقط
+    n = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", n)             # التشكيل والتطويل
+    n = " ".join(n.split())
+    if not n:
+        return f"لاعب {i + 1}"
+    return n if len(n) <= limit else n[: limit - 1].rstrip() + "…"
+
+
 def make_mafia_card(title: str, rows: list[tuple[str, str, bool]], footer: str = "",
                     handle: str = "@Otaku1GalaxyBot") -> bytes | None:
     """بطاقة نهاية المافيا: الفائز وأدوار اللاعبين. rows = [(الاسم، الدور، هل من المافيا؟)]. يرجع JPEG أو None."""
@@ -89,9 +102,11 @@ def make_mafia_card(title: str, rows: list[tuple[str, str, bool]], footer: str =
             colc = W / 2 if cols == 1 else (W * 0.25 if col == 0 else W * 0.75)
             y = 170 + row * 52
             color = (255, 120, 130) if mafia else PAPER
-            nm, rl = strip_emoji(name)[:18], strip_emoji(role)[:10]
+            nm, rl = _safe_name(name, i), strip_emoji(role)[:10]
             c.text((colc - 85, y), nm, "ar", c.fit(nm, "ar", 30, 220), fill=color, stroke=4, stroke_fill=BLACK)
             c.text((colc + 135, y), rl, "ar", c.fit(rl, "ar", 28, 120), fill=color, stroke=4, stroke_fill=BLACK)
+        if cols == 2:                                                       # خط فاصل بين العمودين
+            c.d.line([(W / 2 * S, 150 * S), (W / 2 * S, (170 + per * 52 - 20) * S)], fill=(150, 90, 115), width=2 * S)
         c.text((W / 2, h - 50), strip_emoji("العبها مع رفاقك"), "ar", 40, fill=(255, 235, 140), stroke=5, stroke_fill=BLACK)
         c.text((W / 2, h - 18), handle, "display", 22, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
         return c.jpeg(grain=0.03, quality=90)
