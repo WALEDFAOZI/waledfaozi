@@ -859,7 +859,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             text = t(L, "mf_morning_saved")
         else:
             text = t(L, "mf_morning_quiet")
-        pic = "night_kill.jpg" if res.victims else None          # إعلان القتل: بصورة
+        pic = "night_kill.jpg" if res.victims else "night_saved.jpg" if res.saved else None   # قتل / إنقاذ الطبيب: بصورة
         await show(bot, g, text, None, photo=pic)
         await post_discuss(bot, g, text, photo=pic)
 
