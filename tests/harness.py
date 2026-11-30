@@ -73,6 +73,12 @@ class FakeSession(BaseSession):
                 raise TelegramBadRequest(method=method, message="Bad Request: not enough rights to pin a message")
             self.pinned = self.messages.get(method.message_id)
             return True
+        if isinstance(method, GetChat) and method.chat_id in getattr(self, "user_names", {}):     # اسم مستخدم حالي (للاختبارات)
+            first, last = self.user_names[method.chat_id]
+            return ChatFullInfo(id=method.chat_id, type="private", first_name=first, last_name=last, accent_color_id=0,
+                                max_reaction_count=0, accepted_gift_types=AcceptedGiftTypes(
+                                    unlimited_gifts=False, limited_gifts=False, unique_gifts=False,
+                                    premium_subscription=False, gifts_from_channels=False)).as_(bot)
         if isinstance(method, GetChat):
             if self.chat_error:
                 raise TelegramBadRequest(method=method, message="Bad Request: chat not found")

@@ -321,3 +321,23 @@ def test_role_cards_arrive_as_photos_for_roles_that_have_one():
         assert photos(detective.uid) and "المحقق" in photos(detective.uid)[0].caption            # بطاقة المحقق
         g.task.cancel()
     run(go())
+
+
+def test_player_name_changes_are_picked_up_at_the_start_of_each_night():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 100)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        h.session.user_names = {3: ("Moayad", "Ali")}               # اللاعب 3 عدّل اسمه قبل الليلة الأولى
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 20)
+        assert g.players[3].name == "Moayad Ali" and g.players[2].name == "P2"   # المعدَّل يتحدث، وغيره كما هو
+        g.task.cancel()
+    run(go())

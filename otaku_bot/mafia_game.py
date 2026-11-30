@@ -558,9 +558,22 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await asyncio.sleep(0.5)
 
     # ── الليل ─────────────────────────────────────────────
+    async def refresh_names(bot: Bot, g: Game) -> None:
+        """كل ليلة: يقرأ البوت اسم كل لاعب الحالي (لو عدّله في تيليجرام) ويحدّثه في اللعبة."""
+        async def one(p: Player) -> None:
+            try:
+                chat = await bot.get_chat(p.uid)
+            except (TelegramAPIError, ValueError):
+                return
+            name = " ".join(x for x in (chat.first_name, chat.last_name) if x).strip()
+            if name and name != p.name:
+                p.name = name
+        await asyncio.gather(*(one(p) for p in list(g.players.values())), return_exceptions=True)
+
     async def night_phase(bot: Bot, g: Game) -> None:
         g.state = "night"
         g.round += 1
+        await refresh_names(bot, g)                         # الأسماء المعدّلة تظهر من هذه الليلة
         g.night_picks, g.night_actions, g.acted = {}, {}, set()
         g.killer_msgs = {}
         L = g.lang
