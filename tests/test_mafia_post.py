@@ -321,6 +321,8 @@ def test_rematch_starts_a_new_lobby_in_the_same_message_for_the_host_only():
         assert await wu(lambda: CH.id in MG.games and MG.games[CH.id].gid != g.gid, 10)
         new = MG.games[CH.id]
         assert new.live == result_mid and new.state == "lobby"
+        assert any(type(c).__name__ == "EditMessageMedia" and c.chat_id == CH.id and c.message_id == result_mid
+                   and "تبدأ" in (c.media.caption or "") for c in h.session.calls)   # الصورة ترجع للافتة اللوبي
     run(go())
 
 
