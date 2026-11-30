@@ -780,7 +780,7 @@ T["ar"]['mf_dm_fail'] = '❌ ما قدرت أرسل الأدوار لبعض ال
 T["ar"]['mf_n_killer'] = '🔪 اختر ضحية الليلة (زملاؤك يختارون معك، والأكثر أصواتًا يُقتل):'
 T["ar"]['mf_n_doctor'] = '🩺 اختر من تحميه الليلة:'
 T["ar"]['mf_n_detective'] = '🔍 اختر من تكشف فريقه:'
-T["ar"]["mf_night_live"] = '🌙 <b>「 الليلة {r} · ظلام القرية 」</b>\n━━━━━━━━━━━━━━━━\n⏳ {s} ثانية\n👥 الأحياء ({n}):\n{names}\n━━━━━━━━━━━━━━━━\n<i>القتلة يتهامسون في الظلام… والطبيب يترقب، والمحقق يبحث عن الحقيقة. الباقون ينتظرون الفجر.</i>'
+T["ar"]["mf_night_live"] = '🌙 <b>「 الليلة {r} · ظلام القرية 」</b>\n━━━━━━━━━━━━━━━━\n⏳ {s} ثانية\n👥 الأحياء ({n}):\n{names}\n🔪 المافيا المتبقون: <b>{k}</b>\n━━━━━━━━━━━━━━━━\n<i>القتلة يتهامسون في الظلام… والطبيب يترقب، والمحقق يبحث عن الحقيقة. الباقون ينتظرون الفجر.</i>'
 T["ar"]["mf_day_live"] = '☀️ <b>「 النهار {r} · حكم الجماعة 」</b>\n━━━━━━━━━━━━━━━━\n⏳ {s} ثانية\n👥 الأحياء: <b>{n}</b>\n🔪 المافيا المتبقون: <b>{k}</b>\n━━━━━━━━━━━━━━━━\n⚖️ <i>من تشك فيه؟ اضغط اسمه… أو «تخطّي» إن كنت ما تزال تتردد. يُطرد الأكثر أصواتًا، والتعادل على الأعلى = لا طرد.</i>'
 T["ar"]["mf_morning_dead"] = '💀 <b>「 سقط {name} في الظلام… 」</b>\nضربة القاتل لم تُرحم، والقرية تستيقظ على الفاجعة.'
 T["ar"]["mf_morning_saved"] = '🛡 <b>「 ضربة القاتل ارتدت… 」</b>\nالطبيب سبق السكين في اللحظة الأخيرة، ونجا الضحية من الموت.'
@@ -847,7 +847,7 @@ T["en"]['mf_dm_fail'] = "❌ I couldn't send roles to some players ({names}). Th
 T["en"]['mf_n_killer'] = "🔪 Pick tonight's victim (your fellow killers choose too; the most-voted dies):"
 T["en"]['mf_n_doctor'] = '🩺 Pick who to protect tonight:'
 T["en"]['mf_n_detective'] = '🔍 Pick whose team to check:'
-T["en"]["mf_night_live"] = '🌙 <b>Night {r}</b>\n⏳ {s}s\n👥 Alive ({n}): {names}\n\n<i>Killers, doctor and detective act in private. Everyone else waits for morning.</i>'
+T["en"]["mf_night_live"] = '🌙 <b>Night {r}</b>\n⏳ {s}s\n👥 Alive ({n}): {names}\n🔪 Mafia left: <b>{k}</b>\n\n<i>Killers, doctor and detective act in private. Everyone else waits for morning.</i>'
 T["en"]["mf_day_live"] = '☀️ <b>Day {r}</b>\n⏳ {s}s\n👥 Alive: <b>{n}</b>\n🔪 Mafia left: <b>{k}</b>\n\n🗳 Tap the name of your suspect, or «Skip» if you have none. The player with the most votes is eliminated; a tie for first means nobody is.'
 T["en"]['mf_morning_dead'] = '🔪 <b>{name}</b> was killed by the mafia 💀'
 T["en"]['mf_morning_saved'] = '🛡 The mafia tried to kill someone tonight, but the target was protected!'
@@ -1736,8 +1736,8 @@ T["en"]["mf_morning_dead_many"] = "💀 <b>{names} fell in the dark…</b>\nThe 
 T["ar"]["mf_killers_left"] = "🔪 <b>المافيا المتبقون: {n}</b>"
 T["en"]["mf_killers_left"] = "🔪 <b>Mafia left: {n}</b>"
 
-T["ar"]["mf_night_comment"] = "🌙 <b>بدأت الليلة {r}…</b>\nالمافيا يتهامسون في الظلام، والباقون ينتظرون الفجر."
-T["en"]["mf_night_comment"] = "🌙 <b>Night {r} has begun…</b>\nThe mafia are whispering in the dark, and everyone else waits for dawn."
+T["ar"]["mf_night_comment"] = "🌙 <b>بدأت الليلة {r}…</b>\nالمافيا يتهامسون في الظلام، والباقون ينتظرون الفجر.\n👥 الأحياء: <b>{n}</b> · 🔪 المافيا المتبقون: <b>{k}</b>"
+T["en"]["mf_night_comment"] = "🌙 <b>Night {r} has begun…</b>\nThe mafia are whispering in the dark, and everyone else waits for dawn.\n👥 Alive: <b>{n}</b> · 🔪 Mafia left: <b>{k}</b>"
 T["ar"]["mf_no_exec"] = '⚖️ <b>「 لم يُحسم الحكم 」</b>\nالتعادل على الأعلى أصواتًا = لا طرد، فلم يُطرد أحد اليوم.'
 T["en"]["mf_no_exec"] = '⚖️ <b>No verdict</b>\nA tie for the most votes means no elimination, so nobody was voted out today.'
 

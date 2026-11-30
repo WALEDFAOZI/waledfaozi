@@ -496,7 +496,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.killer_msgs = {}
         L = g.lang
         back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
-        await post_discuss(bot, g, t(L, "mf_night_comment", r=g.round),   # إشعار في تعليقات المنشور + زر للتوجه للبوت
+        await post_discuss(bot, g, t(L, "mf_night_comment", r=g.round, n=len(alive_players(g)), k=killers_left(g)),   # إشعار في تعليقات المنشور + زر للتوجه للبوت
                            kb(*await open_private_rows(bot, L)))
         alive = alive_players(g)
         mayor = mayor_of(g)
@@ -525,7 +525,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     pass
             else:
                 await dm(bot, p.uid, text, kb(*rows, *back))
-        await show(bot, g, t(L, "mf_night_live", r=g.round, s=g.night_secs, n=len(alive), names=names(g, True)),
+        await show(bot, g, t(L, "mf_night_live", r=g.round, s=g.night_secs, n=len(alive), names=names(g, True), k=killers_left(g)),
                    kb(*await open_private_rows(bot, L)), status=True)
         deadline = time.monotonic() + g.night_secs
         reminded = False
