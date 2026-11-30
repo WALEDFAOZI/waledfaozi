@@ -317,6 +317,6 @@ def test_role_cards_arrive_as_photos_for_roles_that_have_one():
         assert photos(doctor.uid) and "الطبيب" in photos(doctor.uid)[0].caption                  # بطاقة الطبيب
         assert photos(citizen.uid) and "المواطن" in photos(citizen.uid)[0].caption or "مواطن" in photos(citizen.uid)[0].caption   # بطاقة المواطن
         detective = next(p for p in g.players.values() if p.role == "detective")
-        assert not photos(detective.uid)                                                        # المحقق بلا بطاقة حتى الآن
+        assert photos(detective.uid) and "المحقق" in photos(detective.uid)[0].caption            # بطاقة المحقق
         g.task.cancel()
     run(go())
