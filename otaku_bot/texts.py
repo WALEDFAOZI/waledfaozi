@@ -1818,3 +1818,8 @@ T["ar"]["mf_repeat_set"] = "🔁 التكرار التلقائي: {n} (بعد ك
 T["en"]["mf_repeat_set"] = "🔁 Auto-repeat: {n} (a new game starts in the same message 15s after each game)"
 T["ar"]["mf_repeat_note"] = "🔁 لعبة جديدة بعد 15 ثانية (باقي {n})"
 T["en"]["mf_repeat_note"] = "🔁 New game in 15s ({n} left)"
+
+T["ar"]["mf_joker_victim_mafia"] = "🔪 <b>وكان من المافيا!</b>"
+T["en"]["mf_joker_victim_mafia"] = "🔪 <b>They were Mafia!</b>"
+T["ar"]["mf_joker_victim_secret"] = "💔 <b>لم يكن من المافيا.</b>\n<i>دوره يبقى سرًّا حتى النهاية.</i>"
+T["en"]["mf_joker_victim_secret"] = "💔 <b>They were not Mafia.</b>\n<i>Their role stays secret until the end.</i>"

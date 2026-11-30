@@ -307,6 +307,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.joker_pick = victim
         g.state = "day"
         took = t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name))
+        if g.players[victim].role == "killer":                  # من المافيا: يُكشف
+            took += "\n" + t(L, "mf_joker_victim_mafia")
+        elif g.reveal_death:
+            took += "\n" + role_line(g, victim)
+        else:                                                   # مواطن/دور خاص: الدور سرّ، ويُوضَّح أنه ليس من المافيا
+            took += "\n" + t(L, "mf_joker_victim_secret")
         await show(bot, g, took, None)
         await post_discuss(bot, g, took)
 
