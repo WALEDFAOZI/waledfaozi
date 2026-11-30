@@ -549,6 +549,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         return M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective")))
 
     # ── النهار ────────────────────────────────────────────
+    def killers_left(g: Game) -> int:
+        return sum(1 for p in alive_players(g) if p.role == "killer")
+
     async def day_phase(bot: Bot, g: Game) -> int | None:
         g.state = "day"
         g.votes = {}
@@ -556,7 +559,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         L = g.lang
         alive = alive_players(g)
         # ١) النقاش: بلا أزرار تصويت، والأحياء يُنبَّهون بمكان النقاش
-        g.day_text = t(L, "mf_discuss_live", r=g.round, s=g.discuss_secs, names=names(g, True), n=len(alive))
+        g.day_text = t(L, "mf_discuss_live", r=g.round, s=g.discuss_secs, names=names(g, True), n=len(alive), k=killers_left(g))
         g.day_markup = None
         g.day_mid = await show(bot, g, g.day_text, g.day_markup, status=True)
         await post_discuss(bot, g, g.day_text)                # النقاش يبدأ: نفس التحديث في تعليقات المنشور
@@ -571,7 +574,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         btns = [[btn(f"🗳 {p.name[:22]}", f"mf:v:{g.gid}:{p.uid}")] for p in alive]
         btns.append([btn(t(L, "mf_skip"), f"mf:v:{g.gid}:0")])
         btns.append([btn(t(L, "mf_extend_btn"), f"mf:xt:{g.gid}")])          # المضيف يمدّد التصويت دقيقة
-        g.day_text = t(L, "mf_day_live", r=g.round, s=g.day_secs, names=names(g, True), n=len(alive))
+        g.day_text = t(L, "mf_day_live", r=g.round, s=g.day_secs, names=names(g, True), n=len(alive), k=killers_left(g))
         g.day_markup = kb(*btns)
         g.voting = True
         if g.scope == "channel":
