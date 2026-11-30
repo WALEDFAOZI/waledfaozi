@@ -773,6 +773,12 @@ def build_group_router(ctx: Ctx) -> Router:
     @r.message(Command("start", "help", "ghelp"))
     async def cmd_help(m: Message, command: CommandObject):
         L = db.group_lang(m.chat.id)
+        hook = ctx.start_hooks.get((command.args or "").strip()) if command.command == "start" else None
+        if hook:                                                                         # جاء من بطاقة «العبها مع رفاقك»
+            db.touch_group(m.chat.id, m.chat.title)
+            if enabled():
+                await hook(m)
+                return
         if command.command == "start" and (command.args or "").strip() == "play":      # جاء من زر «تحدٍّ في مجموعة»
             db.touch_group(m.chat.id, m.chat.title)
             if enabled():

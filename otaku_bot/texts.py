@@ -1826,3 +1826,8 @@ T["en"]["mf_joker_victim_secret"] = "💔 <b>They were not Mafia.</b>\n<i>Their 
 
 T["ar"]["mf_vote_self_tag"] = " (صوّت لنفسه)"
 T["en"]["mf_vote_self_tag"] = " (voted for self)"
+
+T["ar"]["mf_card_btn"] = "🎮 العبها مع رفاقك"
+T["en"]["mf_card_btn"] = "🎮 Play it with your friends"
+T["ar"]["mf_card_sub"] = "{n} لاعبين"
+T["en"]["mf_card_sub"] = "{n} players"

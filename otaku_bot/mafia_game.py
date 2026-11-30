@@ -18,13 +18,14 @@ from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, Message, ReplyParameters
+from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParameters
 
 from . import mafia as M
 from . import progress
 from . import ui
 from .bot import btn, chan_row, esc, kb
 from .ctx import Ctx
+from .resultcard import make_mafia_card
 from . import live
 from .links import back_rows, msg_rows, open_private_rows, with_rows
 from aiogram.fsm.context import FSMContext
@@ -871,8 +872,19 @@ def build_mafia_router(ctx: Ctx) -> Router:
         recipients = [p.uid for p in g.players.values() if (g.gid, p.uid) not in MUTED]
         if g.host_id and g.host_id not in g.players:         # من بدأ اللعبة يستلم النتيجة حتى لو ما شارك
             recipients.append(g.host_id)
-        for uid in recipients:                              # كل لاعب (وصاحب اللعبة) يستلمها في الخاص
-            await dm(bot, uid, result)
+        card = make_mafia_card(head.split("\n")[0], [(p.name, t(L, "mf_r_" + p.role), p.role == "killer")
+                                                       for p in g.players.values()], t(L, "mf_card_sub", n=len(g.players)))
+        play_kb = kb([btn(t(L, "mf_card_btn"), url=f"https://t.me/{g.me}?startgroup=mafia&admin=delete_messages+invite_users",
+                          style="success")])
+        for uid in recipients:                              # كل لاعب (وصاحب اللعبة) يستلمها في الخاص، ومعها بطاقة تُشارَك
+            if card and len(result) <= 1000:
+                try:
+                    await bot.send_photo(uid, BufferedInputFile(card, "mafia.jpg"), caption=result, parse_mode="HTML",
+                                         protect_content=False, reply_markup=play_kb)
+                    continue
+                except TelegramAPIError:
+                    pass
+            await dm(bot, uid, result, play_kb)
         for p in g.players.values():
             if db.is_admin(p.uid):
                 continue
@@ -1076,6 +1088,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # ── الأوامر ───────────────────────────────────────────
     @msgs.message(Command("mafia"))
     async def cmd_mafia(m: Message):
+        await start_from_message(m)
+
+    async def start_from_message(m: Message) -> None:
         L = db.group_lang(m.chat.id)
         if not m.from_user or m.sender_chat is not None:
             return
@@ -1088,6 +1103,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         thread = m.message_thread_id if getattr(m, "is_topic_message", False) else None
         g = new_game(m.chat.id, "group", m.from_user.id, m.from_user.full_name, anchor_id(m), thread, L)
         await open_lobby(m.bot, g)
+
+    ctx.start_hooks["mafia"] = start_from_message      # رابط «أضف البوت لمجموعتك» من بطاقة النهاية يبدأ لعبة مافيا مباشرة
 
     @cbs.callback_query(F.data == "mf:new")
     async def cb_new_from_menu(c: CallbackQuery):

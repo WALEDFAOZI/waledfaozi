@@ -69,3 +69,31 @@ def make_match_card(kind: str, board, names: list[str], title: str, result: str,
         return c.jpeg(grain=0.03, quality=90)
     except Exception:  # noqa: BLE001 - البطاقة ميزة إضافية؛ لا تكسر اللعبة
         return None
+
+
+def make_mafia_card(title: str, rows: list[tuple[str, str, bool]], footer: str = "",
+                    handle: str = "@Otaku1GalaxyBot") -> bytes | None:
+    """بطاقة نهاية المافيا: الفائز وأدوار اللاعبين. rows = [(الاسم، الدور، هل من المافيا؟)]. يرجع JPEG أو None."""
+    try:
+        if not find_font():
+            return None
+        cols = 2 if len(rows) > 6 else 1
+        per = (len(rows) + cols - 1) // cols
+        h = 190 + per * 52 + 110
+        c = Canvas(W, h, "mafia-result")
+        c.gradient((20, 10, 40), (150, 30, 60))
+        c.text((W / 2, 46), strip_emoji(title), "ar", 46, fill=PAPER, stroke=5, stroke_fill=BLACK)
+        c.text((W / 2, 108), strip_emoji(footer), "ar", 30, fill=(255, 235, 140), stroke=4, stroke_fill=BLACK)
+        for i, (name, role, mafia) in enumerate(rows):
+            col, row = divmod(i, per)
+            colc = W / 2 if cols == 1 else (W * 0.25 if col == 0 else W * 0.75)
+            y = 170 + row * 52
+            color = (255, 120, 130) if mafia else PAPER
+            nm, rl = strip_emoji(name)[:18], strip_emoji(role)[:10]
+            c.text((colc - 85, y), nm, "ar", c.fit(nm, "ar", 30, 220), fill=color, stroke=4, stroke_fill=BLACK)
+            c.text((colc + 135, y), rl, "ar", c.fit(rl, "ar", 28, 120), fill=color, stroke=4, stroke_fill=BLACK)
+        c.text((W / 2, h - 50), strip_emoji("العبها مع رفاقك"), "ar", 40, fill=(255, 235, 140), stroke=5, stroke_fill=BLACK)
+        c.text((W / 2, h - 18), handle, "display", 22, fill=PAPER, stroke=3, stroke_fill=BLACK, arabic=False)
+        return c.jpeg(grain=0.03, quality=90)
+    except Exception:  # noqa: BLE001 - البطاقة ميزة إضافية؛ لا تكسر اللعبة
+        return None

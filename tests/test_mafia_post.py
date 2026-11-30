@@ -253,8 +253,10 @@ def test_host_who_did_not_play_still_gets_the_final_result_privately():
                 message=Message(message_id=g.day_mid or 1, date=dt.datetime.now(), chat=CH, text="."))))
         assert await wu(lambda: CH.id not in MG.games, 30)
         assert owner.id not in g.players                                  # المضيف ما لعب
-        got = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == owner.id
-               and "انتهت الحكاية" in (c.text or "")]
+        got = [c for c in h.session.calls if type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == owner.id
+               and "انتهت الحكاية" in ((getattr(c, "text", None) or getattr(c, "caption", None)) or "")]
+        btn_urls = [b.url for c in got for row in c.reply_markup.inline_keyboard for b in row if b.url]
+        assert any("startgroup=mafia" in u for u in btn_urls)             # «العبها مع رفاقك»: إضافة البوت لمجموعة وبدء مافيا
         assert got, "صاحب اللعبة لازم يستلم النتيجة النهائية في الخاص"
     run(go())
 
@@ -375,4 +377,27 @@ def test_auto_repeat_starts_a_new_game_in_the_same_message_after_the_delay():
         assert nxt.live == result_mid and nxt.state == "lobby" and nxt.repeat == 0
         assert nxt.killers == g.killers and nxt.lobby_secs == g.lobby_secs                 # نفس الإعدادات
         nxt.task.cancel()
+    run(go())
+
+
+def test_mafia_result_card_renders_and_startgroup_mafia_opens_a_lobby():
+    from aiogram.types import MessageEntity
+    from otaku_bot.resultcard import make_mafia_card
+    from otaku_bot.art import find_font
+    rows = [(f"P{i}", "القاتل" if i == 0 else "مواطن", i == 0) for i in range(8)]
+    card = make_mafia_card("فاز المواطنون", rows, "8 لاعبين")
+    assert card is None if not find_font() else card[:2] == b"\xff\xd8"      # JPEG
+
+    async def go():
+        MG.games.clear()
+        MG.cooldown.clear()
+        h = Harness()
+        g_chat = Chat(id=-4401, type="supergroup", title="مجموعة")
+        user = h.user(9, "Z")
+        h.uid += 1
+        m = Message(message_id=5, date=dt.datetime.now(), chat=g_chat, from_user=user, text="/start@otaku_test_bot mafia",
+                    entities=[MessageEntity(type="bot_command", offset=0, length=len("/start@otaku_test_bot"))])
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+        assert g_chat.id in MG.games and MG.games[g_chat.id].state == "lobby"   # أُضيف البوت من البطاقة: لوبي مافيا مباشرة
+        MG.games[g_chat.id].task.cancel()
     run(go())
