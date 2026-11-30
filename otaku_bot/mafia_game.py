@@ -357,8 +357,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             took += "\n" + role_line(g, victim)
         else:                                                   # مواطن/دور خاص: الدور سرّ، ويُوضَّح أنه ليس من المافيا
             took += "\n" + t(L, "mf_joker_victim_secret")
-        await show(bot, g, took, None)
-        await post_discuss(bot, g, took)
+        pic = None if g.players[victim].role == "killer" else "joker_took.jpg"     # الضحية من المواطنين: صورة السحب
+        await show(bot, g, took, None, photo=pic)
+        await post_discuss(bot, g, took, photo=pic)
 
     def mark_gone(g: Game) -> None:
         g.gone = True
