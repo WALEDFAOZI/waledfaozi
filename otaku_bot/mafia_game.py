@@ -859,8 +859,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             text = t(L, "mf_morning_saved")
         else:
             text = t(L, "mf_morning_quiet")
-        await show(bot, g, text, None)
-        await post_discuss(bot, g, text)
+        pic = "night_kill.jpg" if res.victims else None          # إعلان القتل: بصورة
+        await show(bot, g, text, None, photo=pic)
+        await post_discuss(bot, g, text, photo=pic)
 
     async def finish(bot: Bot, g: Game, w: str | None) -> None:
         L = g.lang
