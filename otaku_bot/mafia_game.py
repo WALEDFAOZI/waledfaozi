@@ -645,8 +645,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.votes[p.uid] = p.uid                      # يُسجَّل فعلًا قبل الحساب، فيظهر له الصوت في النتيجة
             names_missed = "\n" + "\n".join(f"• {esc(p.name)}" for p in missed)   # كل اسم في سطر
             self_text = t(L, "mf_self_votes", names=names_missed)
-            await show(bot, g, self_text, vote_kb(g, L))
-            await post_discuss(bot, g, self_text, vote_kb(g, L))
+            await show(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")          # من بقي صامتًا: بصورة
+            await post_discuss(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")
         tally: dict[int, int] = {}
         selfs: set[int] = set()                             # من صوّت لنفسه (أو لم يصوّت): يظهر بجانب اسمه ولا يُحسب
         skips = 0
