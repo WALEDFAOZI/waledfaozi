@@ -19,7 +19,8 @@ from aiogram.types import CallbackQuery, Message
 
 from . import mafia as M
 from . import online_notify
-from .bot import btn, esc, kb
+from .bot import btn, kb
+from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .ctx import Ctx
 from .texts import t
 

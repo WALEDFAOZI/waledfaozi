@@ -22,7 +22,8 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message, ReplyParameters
 
 from . import progress
-from .bot import btn, chan_row, esc, kb
+from .bot import btn, chan_row, kb
+from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .config import ROOT
 from .ctx import Ctx
 from .names import loc

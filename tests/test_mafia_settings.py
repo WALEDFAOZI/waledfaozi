@@ -171,7 +171,8 @@ def test_vote_results_show_counts_without_naming_voters():
         assert await wu(lambda: any("حصيلة الأصوات" in x for x in group_texts(h)), 15)
         res = [x for x in group_texts(h) if "حصيلة الأصوات" in x][-1]
         # a[2] لم يصوّت: صوته على نفسه لا يُحسب، فيظهر بصوتين فقط (كما في الحسم)
-        assert f"{a[2].first_name}: 3" in res                      # صوتان من الآخرين + صوته على نفسه (1) لأنه لم يصوّت and "تخطّي: 1" in res          # العدد يظهر
+        res = res.replace("\u2068", "").replace("\u2069", "")        # عزل الاتجاه لا يظهر في القراءة
+        assert f"{a[2].first_name}: 3" in res and "تخطّي: 1" in res   # صوتان من الآخرين + صوته على نفسه (1) لأنه لم يصوّت
         for voter in a[:2] + [a[3]]:
             assert voter.first_name not in res                              # لا أسماء المصوتين
     run(go())

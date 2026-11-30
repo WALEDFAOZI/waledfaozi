@@ -23,7 +23,8 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParame
 from . import mafia as M
 from . import progress
 from . import ui
-from .bot import btn, chan_row, esc, kb
+from .bot import btn, chan_row, kb
+from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .ctx import Ctx
 from pathlib import Path
 
@@ -347,7 +348,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await show(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60), kb(*rows), status=True,
                    photo="joker_out.jpg")
         await post_discuss(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60),   # رسالة منفصلة في التعليقات
-                           photo="joker_out.jpg")
+                           vote_kb(g, L), photo="joker_out.jpg")                                      # + زر «مكان التصويت»: يودي لرسالة اختيار المجنون
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline and g.joker_pick is None and not g.gone:
             await asyncio.sleep(0.5)

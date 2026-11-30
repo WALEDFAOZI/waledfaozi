@@ -54,3 +54,9 @@ def test_arabic_mafia_banner_uses_the_ready_made_image():
     live._BANNER.clear()
     assert asyncio.run(live.banner("ar", "mafia")) == (ROOT / "assets" / "banners" / "mafia_ar.jpg").read_bytes()
     assert asyncio.run(live.banner("en", "mafia")) != (ROOT / "assets" / "banners" / "mafia_ar.jpg").read_bytes()
+
+
+def test_player_names_are_direction_isolated_inside_sentences():
+    from otaku_bot.html_util import esc_name
+    s = esc_name("Moayad <b>")
+    assert s == "⁨Moayad &lt;b&gt;⁩"          # معزول الاتجاه ومهروب HTML
