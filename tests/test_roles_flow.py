@@ -113,6 +113,8 @@ def test_joker_voted_out_reveals_and_only_he_takes_someone_with_him():
         assert await wait_until(lambda: g.joker_pick == victim.uid, 10)
         assert await wait_until(lambda: g.players[victim.uid].alive is False, 5)   # الضحية تموت بعد أن تستيقظ دالة المجنون
         assert g.players[joker.uid].alive is False                 # المجنون طُرد بالتصويت
+        took = [x for x in group_texts(h) if "لن يخرج وحده" in x]
+        assert took and "لم يكن من المافيا" in took[-1] and "دوره يبقى سرًّا" in took[-1]   # الضحية مواطن: يُوضَّح أنه ليس من المافيا ودوره سرّ
     run(go())
 
 
