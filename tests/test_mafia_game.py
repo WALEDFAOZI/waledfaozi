@@ -112,6 +112,8 @@ def test_full_game_roles_night_day_and_result():
         assert await wait_until(lambda: g.state == "done"), g.state
         texts = group_texts(h)
         assert any("فاز المواطنون" in x for x in texts)
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "انكشف القاتل" in (c.caption or "")
+                   for c in h.session.calls)                              # طرد القاتل: الخبر بصورة
         assert any("🔪" in x and "🧑" in x for x in texts)   # النتيجة: العنوان ثم الأدوار مباشرة
         assert len(h.db.conn.execute("SELECT 1 FROM group_results WHERE chat_id=?", (GROUP.id,)).fetchall()) >= 5
         assert await wait_until(lambda: GROUP.id not in MG.games, 10)     # الإنهاء يشمل رسم البطاقة وإرسالها

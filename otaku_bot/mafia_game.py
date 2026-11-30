@@ -246,6 +246,31 @@ def build_mafia_router(ctx: Ctx) -> Router:
                                reply_to=g.reply_to if g.scope == "group" else None,
                                thread=g.thread if g.scope == "group" else None, kind="mafia")
 
+    EVENT_DIR = Path(__file__).resolve().parent.parent / "assets" / "events"
+    _EVENT_FID: dict[str, str] = {}                           # معرّف الصورة في تليجرام بعد أول رفع
+
+    def event_photo(name: str | None):
+        """صورة حدث جاهزة (طرد قاتل/مواطن): المعرّف المحفوظ إن وُجد، وإلا الملف. None إن لم توجد."""
+        if not name:
+            return None
+        if name in _EVENT_FID:
+            return _EVENT_FID[name]
+        f = EVENT_DIR / name
+        return BufferedInputFile(f.read_bytes(), name) if f.is_file() else None
+
+    async def deliver(bot: Bot, chat_id: int, text: str, markup=None, photo_name: str | None = None, **kw):
+        """رسالة نصية، أو صورة بتعليق إن كان للحدث صورة (وعند فشل الصورة تُرسل نصًا). يرجع الرسالة المُرسلة."""
+        photo = event_photo(photo_name)
+        if photo is not None:
+            try:
+                sent = await bot.send_photo(chat_id, photo, caption=live.fit(text), parse_mode="HTML", reply_markup=markup, **kw)
+                if sent.photo:
+                    _EVENT_FID[photo_name] = sent.photo[-1].file_id
+                return sent
+            except TelegramAPIError:
+                pass
+        return await bot.send_message(chat_id, text, parse_mode="HTML", reply_markup=markup, **kw)
+
     CHANNEL_CAP = 1000
 
     def channel_body(g: Game) -> str:
@@ -278,7 +303,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             except TelegramAPIError:
                 pass                                       # لم يبدأ البوت بالخاص
 
-    async def show(bot: Bot, g: Game, text: str, markup=None, status: bool = False) -> int | None:
+    async def show(bot: Bot, g: Game, text: str, markup=None, status: bool = False, photo: str | None = None) -> int | None:
         """المجموعات: كل رسالة جديدة. القناة: رسالة واحدة تحمل آخر الإعلانات والحالة الحالية."""
         if g.scope == "channel" and g.live is not None:
             if status:
@@ -288,7 +313,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.news.append((g.round, "night" if g.state == "night" else "day", text))   # الأخبار تروح خاصةً
             await ledit(bot, g, g.live, channel_body(g), g.status_markup)
             return g.live
-        mid = await send(bot, g, text, markup)
+        if photo and event_photo(photo) is not None:           # حدث بصورة (طرد): رسالة جديدة بالصورة في المجموعة
+            kw = {}
+            if g.reply_to and g.scope == "group":
+                kw["reply_parameters"] = ReplyParameters(message_id=g.reply_to, allow_sending_without_reply=True)
+            if g.thread and g.scope == "group":
+                kw["message_thread_id"] = g.thread
+            try:
+                mid = (await deliver(bot, g.chat_id, text, markup, photo, **kw)).message_id
+            except TelegramAPIError:
+                mid = None
+        else:
+            mid = await send(bot, g, text, markup)
         if g.live is None:
             g.live = mid
         elif mid:
@@ -768,7 +804,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             pass
 
-    async def post_discuss(bot: Bot, g: Game, text: str, markup=None) -> int | None:
+    async def post_discuss(bot: Bot, g: Game, text: str, markup=None, photo: str | None = None) -> int | None:
         """تحديث في تعليقات المنشور نفسه (رد على نسخة المنشور في مجموعة التعليقات، بدون أدوار).
         إن لم يكن البوت رأى نسخة المنشور (مثلًا لم يكن عضوًا وقت نشره) فلا يُرسل شيء."""
         if not g.discuss_post:
@@ -779,15 +815,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
             anchor = BOT_ANCHOR.get(key)
             if anchor:
                 try:
-                    sent = await bot.send_message(anchor[0], text, parse_mode="HTML", reply_markup=markup,
-                                                  reply_parameters=ReplyParameters(message_id=anchor[1], allow_sending_without_reply=False))
+                    sent = await deliver(bot, anchor[0], text, markup, photo,
+                                         reply_parameters=ReplyParameters(message_id=anchor[1], allow_sending_without_reply=False))
                     g.temp_discuss.append((anchor[0], sent.message_id))
                     return sent.message_id
                 except TelegramAPIError:
                     pass
             if g.discuss_group:                            # أول رسالة: في مجموعة التعليقات، وتصير نقطة الرد للباقي
                 try:
-                    sent = await bot.send_message(g.discuss_group, text, parse_mode="HTML", reply_markup=markup)
+                    sent = await deliver(bot, g.discuss_group, text, markup, photo)
                     BOT_ANCHOR[key] = (g.discuss_group, sent.message_id)
                     memory.remember(ctx.db, memory.ANCHOR_KEY, memory.key_of(*key), BOT_ANCHOR[key])
                     g.temp_discuss.append((g.discuss_group, sent.message_id))
@@ -797,8 +833,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return None
         chat_id, root_mid = root
         try:
-            sent = await bot.send_message(chat_id, text, parse_mode="HTML", reply_markup=markup,
-                                          reply_parameters=ReplyParameters(message_id=root_mid, allow_sending_without_reply=False))
+            sent = await deliver(bot, chat_id, text, markup, photo,
+                                 reply_parameters=ReplyParameters(message_id=root_mid, allow_sending_without_reply=False))
             g.temp_discuss.append((chat_id, sent.message_id))
             return sent.message_id
         except TelegramAPIError:
@@ -1025,12 +1061,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         text = t(L, "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
                         text += "\n" + role_line(g, out)
+                    pic = "exec_killer.jpg" if last == "killer" else None if last == "joker" else "exec_citizen.jpg"
                     if g.scope == "channel":
                         await show(bot, g, public, None)                        # الخبر للمشاركين خاصةً
-                        await post_discuss(bot, g, text)                        # الكشف (للقاتل/المجنون) في التعليقات
+                        await post_discuss(bot, g, text, photo=pic)             # الكشف (للقاتل/المجنون) في التعليقات، مع الصورة
                     else:
-                        await show(bot, g, text, None)
-                        await post_discuss(bot, g, public)
+                        await show(bot, g, text, None, photo=pic)
+                        await post_discuss(bot, g, public, photo=pic)
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
                 else:
