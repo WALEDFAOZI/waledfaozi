@@ -154,10 +154,10 @@ def strike_targets(picks: dict[int, int], alive: set[int], rng: random.Random, k
 
 def vote(alive: set[int], ballots: dict[int, int], weights: dict[int, int] | None = None) -> int | None:
     """ballots = {voter: target}. weights = أصوات إضافية للصوت (مثل العمدة بعد الكشف).
-    يُطرد صاحب الأصوات الأكثر (أغلبية نسبية). إن تعادل اثنان أو أكثر على الأعلى فلا طرد."""
+    يُطرد صاحب الأصوات الأكثر (أغلبية نسبية)، وصوت من لم يصوّت يُحسب على نفسه. إن تعادل اثنان أو أكثر على الأعلى فلا طرد."""
     counts: dict[int, int] = {}
     for voter, target in ballots.items():
-        if voter in alive and target in alive and target != voter:
+        if voter in alive and target in alive:                  # صوت من لم يصوّت يُحسب على نفسه (1)
             counts[target] = counts.get(target, 0) + (weights or {}).get(voter, 1)
     if not counts:
         return None

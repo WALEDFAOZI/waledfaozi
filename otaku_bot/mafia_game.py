@@ -661,23 +661,17 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await show(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")          # من بقي صامتًا: بصورة
             await post_discuss(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")
         tally: dict[int, int] = {}
-        selfs: set[int] = set()                             # من صوّت لنفسه (أو لم يصوّت): يظهر بجانب اسمه ولا يُحسب
         skips = 0
         weights = vote_weights(g)
         for voter_uid, tgt in g.votes.items():
             if voter_uid not in {p.uid for p in alive_players(g)}:
                 continue
-            if tgt == voter_uid:
-                selfs.add(voter_uid)
-                continue                                    # صوت الشخص على نفسه لا يُحسب (نفس قاعدة الحسم)
-            if tgt:
+            if tgt:                                         # من لم يصوّت صوته على نفسه ويُحسب 1 (يظهر في الحصيلة ويدخل الحسم)
                 tally[tgt] = tally.get(tgt, 0) + weights.get(voter_uid, 1)
             else:
                 skips += weights.get(voter_uid, 1)
-        if tally or skips or selfs:
+        if tally or skips:
             lines = [f"• {esc(g.players[u].name)}: {n}" for u, n in sorted(tally.items(), key=lambda kv: -kv[1])]
-            if selfs:                                      # من لم يصوّت: سطر مستقل (لا يُحسب لأحد)، حتى لا يُظن أنه "حصل" على صوت
-                lines.append(t(L, "mf_vote_self_line", names="، ".join(esc(g.players[u].name) for u in selfs if u in g.players)))
             if skips:
                 lines.append(t(L, "mf_vote_skip", n=skips))
             await show(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)), None)

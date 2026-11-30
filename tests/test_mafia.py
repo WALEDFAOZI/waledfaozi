@@ -125,3 +125,12 @@ def test_silent_voters_count_for_themselves_in_the_tally():
     ballots.update({4: 4, 5: 5})
     assert M.vote(alive, ballots) == 2         # الأكثر أصواتًا (صوتان) يُطرد، والصامتون يُحسبون لأنفسهم
     assert M.vote(alive, {1: 2, 3: 2, 4: 2, 5: 2}) == 2
+
+
+def test_a_player_who_did_not_vote_counts_one_vote_for_themselves():
+    alive = {1, 2, 3, 4, 5}
+    # 1 و2 يصوّتان على 3، وبقية الأحياء لم يصوّتوا (أصواتهم على أنفسهم): 3 له صوتان + صوته الذاتي = 3
+    ballots = {1: 3, 2: 3, 3: 3, 4: 4, 5: 5}
+    assert M.vote(alive, ballots) == 3
+    # الكل لم يصوّت: كل واحد صوت واحد، تعادل => لا طرد
+    assert M.vote(alive, {u: u for u in alive}) is None
