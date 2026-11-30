@@ -293,3 +293,30 @@ def test_players_who_stay_silent_are_announced_with_a_photo():
                                             and "من بقي صامتًا" in (c.caption or "") for c in h.session.calls), 40)
         g.task.cancel()
     run(go())
+
+
+def test_role_cards_arrive_as_photos_for_roles_that_have_one():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 8)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 99)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night", 20)
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        doctor = next(p for p in g.players.values() if p.role == "doctor")
+        citizen = next(p for p in g.players.values() if p.role == "citizen")
+        photos = lambda uid: [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == uid]   # noqa: E731
+        assert photos(killer.uid) and "القاتل" in photos(killer.uid)[0].caption                  # بطاقة القاتل
+        assert photos(doctor.uid) and "الطبيب" in photos(doctor.uid)[0].caption                  # بطاقة الطبيب
+        assert photos(citizen.uid) and "المواطن" in photos(citizen.uid)[0].caption or "مواطن" in photos(citizen.uid)[0].caption   # بطاقة المواطن
+        detective = next(p for p in g.players.values() if p.role == "detective")
+        assert not photos(detective.uid)                                                        # المحقق بلا بطاقة حتى الآن
+        g.task.cancel()
+    run(go())

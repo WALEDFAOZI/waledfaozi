@@ -258,8 +258,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return BufferedInputFile(name, "card.jpg")
         if name in _EVENT_FID:
             return _EVENT_FID[name]
-        f = EVENT_DIR / name
-        return BufferedInputFile(f.read_bytes(), name) if f.is_file() else None
+        f = (EVENT_DIR.parent / name) if name.startswith("roles/") else (EVENT_DIR / name)    # roles/<role>.jpg = بطاقات الأدوار
+        return BufferedInputFile(f.read_bytes(), name.replace("/", "_")) if f.is_file() else None
 
     async def deliver(bot: Bot, chat_id: int, text: str, markup=None, photo_name=None, **kw):
         """رسالة نصية، أو صورة بتعليق إن كان للحدث صورة (وعند فشل الصورة تُرسل نصًا). يرجع الرسالة المُرسلة."""
@@ -411,7 +411,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await dm(bot, q.uid, t(db.get_lang(q.uid), "mf_mate_picked", name=esc(picker.name),
                                    target=esc(g.players[target].name)))
 
-    async def dm(bot: Bot, uid: int, text: str, markup=None) -> bool:
+    async def dm(bot: Bot, uid: int, text: str, markup=None, photo: str | None = None) -> bool:
+        pic = event_photo(photo)
+        if pic is not None and len(text) <= 1000:               # بطاقة بصورة (مثل بطاقة الدور)، وعند فشلها يصل النص
+            try:
+                sent = await bot.send_photo(uid, pic, caption=text, parse_mode="HTML", protect_content=True, reply_markup=markup)
+                if sent.photo:
+                    _EVENT_FID[photo] = sent.photo[-1].file_id
+                return True
+            except TelegramAPIError:
+                pass
         try:
             await bot.send_message(uid, text, parse_mode="HTML", protect_content=True, reply_markup=markup)
             return True
@@ -1014,7 +1023,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     if p.role == "killer" and killer_count > 1:            # القتلة يعرفون بعض
                         mates = [esc(q.name) for q in g.players.values() if q.role == "killer" and q.uid != p.uid]
                         text += "\n" + t(L, "mo_killer_mates", names="، ".join(mates))
-                    ok = await dm(bot, p.uid, text)
+                    ok = await dm(bot, p.uid, text, photo=f"roles/{p.role}.jpg" if L == "ar" else None)   # بطاقة الدور (عربي)
                     if not ok:
                         failed.append(p.uid)
                 if not failed:

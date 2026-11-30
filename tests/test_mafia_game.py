@@ -44,8 +44,19 @@ async def wait_until(cond, timeout=15.0):
     return False
 
 
+class _Msg:
+    """غلاف لرسالة الخاص: .text يعيد النص أو تعليق الصورة، وباقي الخصائص (reply_markup...) من الرسالة نفسها."""
+    def __init__(self, call):
+        self._c = call
+        self.text = getattr(call, "text", None) or getattr(call, "caption", None) or ""
+
+    def __getattr__(self, name):
+        return getattr(self._c, name)
+
+
 def dms_to(h, uid):
-    return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == uid]
+    """رسائل الخاص للاعب: النص، أو تعليق الصورة (بطاقة الدور تصل صورة بتعليق)."""
+    return [_Msg(c) for c in h.session.calls if type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == uid]
 
 
 def group_texts(h):
