@@ -675,9 +675,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             else:
                 skips += weights.get(voter_uid, 1)
         if tally or skips or selfs:
-            counts = {**{u: 0 for u in selfs}, **tally}
-            lines = [f"• {esc(g.players[u].name)}: {n}" + (t(L, "mf_vote_self_tag") if u in selfs else "")
-                     for u, n in sorted(counts.items(), key=lambda kv: -kv[1])]
+            lines = [f"• {esc(g.players[u].name)}: {n}" for u, n in sorted(tally.items(), key=lambda kv: -kv[1])]
+            if selfs:                                      # من لم يصوّت: سطر مستقل (لا يُحسب لأحد)، حتى لا يُظن أنه "حصل" على صوت
+                lines.append(t(L, "mf_vote_self_line", names="، ".join(esc(g.players[u].name) for u in selfs if u in g.players)))
             if skips:
                 lines.append(t(L, "mf_vote_skip", n=skips))
             await show(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)), None)

@@ -1853,3 +1853,6 @@ T["ar"]["mf_stat_mafia"] = "المافيا"
 T["en"]["mf_stat_mafia"] = "Mafia"
 T["ar"]["mf_stat_players"] = "اللاعبون"
 T["en"]["mf_stat_players"] = "Players"
+
+T["ar"]["mf_vote_self_line"] = "↩️ <i>لم يصوّتوا (لا يُحسب لهم ولا لغيرهم): {names}</i>"
+T["en"]["mf_vote_self_line"] = "↩️ <i>Did not vote (counts for no one): {names}</i>"
