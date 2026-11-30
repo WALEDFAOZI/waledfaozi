@@ -1075,8 +1075,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
                 else:
-                    await show(bot, g, t(L, "mf_no_exec"), None)
-                    await post_discuss(bot, g, t(L, "mf_no_exec"))
+                    await show(bot, g, t(L, "mf_no_exec"), None, photo="no_exec.jpg")        # تعادل أو تخطي: بصورة
+                    await post_discuss(bot, g, t(L, "mf_no_exec"), photo="no_exec.jpg")
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
                     return

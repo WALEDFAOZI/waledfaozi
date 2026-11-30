@@ -240,3 +240,31 @@ def test_doctor_save_is_announced_with_a_photo():
         assert g.players[target.uid].alive
         g.task.cancel()
     run(go())
+
+
+def test_all_skip_vote_means_no_execution_announced_with_a_photo():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 97)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 20)
+        by = {u.id: u for u in users}
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        safe = next(p for p in g.players.values() if p.alive and p.role == "citizen")
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{safe.uid}")
+        assert await wait_until(lambda: g.voting, 25)
+        for p in g.players.values():
+            if p.alive:
+                g.votes[p.uid] = 0                                  # الكل يتخطى
+        assert await wait_until(lambda: any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id
+                                            and "لم يُحسم الحكم" in (c.caption or "") for c in h.session.calls), 20)
+        g.task.cancel()
+    run(go())
