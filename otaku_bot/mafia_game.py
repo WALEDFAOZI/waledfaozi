@@ -249,22 +249,25 @@ def build_mafia_router(ctx: Ctx) -> Router:
     EVENT_DIR = Path(__file__).resolve().parent.parent / "assets" / "events"
     _EVENT_FID: dict[str, str] = {}                           # معرّف الصورة في تليجرام بعد أول رفع
 
-    def event_photo(name: str | None):
-        """صورة حدث جاهزة (طرد قاتل/مواطن): المعرّف المحفوظ إن وُجد، وإلا الملف. None إن لم توجد."""
+    def event_photo(name):
+        """صورة حدث جاهزة (طرد قاتل/مواطن): المعرّف المحفوظ إن وُجد، وإلا الملف. None إن لم توجد.
+        يقبل أيضًا بايتات صورة مولَّدة (بطاقة النهاية)."""
         if not name:
             return None
+        if isinstance(name, bytes):
+            return BufferedInputFile(name, "card.jpg")
         if name in _EVENT_FID:
             return _EVENT_FID[name]
         f = EVENT_DIR / name
         return BufferedInputFile(f.read_bytes(), name) if f.is_file() else None
 
-    async def deliver(bot: Bot, chat_id: int, text: str, markup=None, photo_name: str | None = None, **kw):
+    async def deliver(bot: Bot, chat_id: int, text: str, markup=None, photo_name=None, **kw):
         """رسالة نصية، أو صورة بتعليق إن كان للحدث صورة (وعند فشل الصورة تُرسل نصًا). يرجع الرسالة المُرسلة."""
         photo = event_photo(photo_name)
         if photo is not None:
             try:
                 sent = await bot.send_photo(chat_id, photo, caption=live.fit(text), parse_mode="HTML", reply_markup=markup, **kw)
-                if sent.photo:
+                if sent.photo and isinstance(photo_name, str):
                     _EVENT_FID[photo_name] = sent.photo[-1].file_id
                 return sent
             except TelegramAPIError:
@@ -304,7 +307,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             except TelegramAPIError:
                 pass                                       # لم يبدأ البوت بالخاص
 
-    async def show(bot: Bot, g: Game, text: str, markup=None, status: bool = False, photo: str | None = None) -> int | None:
+    async def show(bot: Bot, g: Game, text: str, markup=None, status: bool = False, photo=None) -> int | None:
         """المجموعات: كل رسالة جديدة. القناة: رسالة واحدة تحمل آخر الإعلانات والحالة الحالية."""
         if g.scope == "channel" and g.live is not None:
             if status:
@@ -312,7 +315,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.status_text, g.status_markup = text, with_discuss(g, markup)
             else:
                 g.news.append((g.round, "night" if g.state == "night" else "day", text))   # الأخبار تروح خاصةً
-            await ledit(bot, g, g.live, channel_body(g), g.status_markup)
+            await ledit(bot, g, g.live, channel_body(g), g.status_markup,
+                        media=event_photo(photo) if (status and isinstance(photo, bytes)) else None)   # بطاقة النهاية تحلّ محل صورة الرسالة الحيّة
             return g.live
         if photo and event_photo(photo) is not None:           # حدث بصورة (طرد): رسالة جديدة بالصورة في المجموعة
             kw = {}
@@ -896,9 +900,24 @@ def build_mafia_router(ctx: Ctx) -> Router:
         result = head.split("\n")[0] + "\n\n" + reveal
         if g.repeat > 0 and not g.gone:
             result += "\n\n" + t(L, "mf_repeat_note", n=g.repeat)
+        kind = lambda p: "mafia" if p.role == "killer" else "citizen" if p.role == "citizen" else "special"   # noqa: E731
+        rows = [(p.name, t(L, "mf_r_" + p.role), kind(p)) for p in g.players.values()]
+        card = None
+        if L == "ar" and w in CARD_TEMPLATES:                  # قوالب جاهزة (عنوانها عربي): فوز المواطنين / فوز المافيا
+            path, panel = CARD_TEMPLATES[w]
+            stats = [(t(L, "mf_stat_rounds"), str(g.round)),
+                     (t(L, "mf_stat_alive"), str(sum(1 for p in g.players.values() if p.alive))),
+                     (t(L, "mf_stat_mafia"), str(sum(1 for p in g.players.values() if p.role == "killer"))),
+                     (t(L, "mf_stat_players"), str(len(g.players)))]
+            card = await asyncio.to_thread(make_template_card, str(path), rows, stats, panel)
+        if card is None:
+            sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
+            card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
+                                   t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
+                                   winner=w if w in ("town", "mafia", "solo") else "draw")
         result_mid = await show(bot, g, result,
                                 kb(*chan_row(L, bot_link=True), [btn(t(L, "mf_rematch_btn"), f"mf:re:{g.gid}", style="success")]),
-                                status=True)
+                                status=True, photo=card)                    # النتيجة بصورة النهاية (بطاقة فوز المواطنين/المافيا)
         if result_mid:
             REMATCH[g.gid] = {"chat_id": g.chat_id, "scope": g.scope, "host_id": g.host_id, "host_name": g.host_name,
                               "lang": g.lang, "thread": g.thread, "mid": result_mid, "discuss_url": g.discuss_url,
@@ -916,28 +935,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 task.add_done_callback(_BG.discard)
         if g.scope != "channel":                            # المجموعة: الأخبار والمراحل تنحذف، والنتيجة تبقى
             schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)
-        result_comment = await post_discuss(bot, g, result)  # النتيجة كاملة في تعليقات المنشور (تبقى)
+        result_comment = await post_discuss(bot, g, result, photo=card)  # النتيجة كاملة في تعليقات المنشور (تبقى)
         for chat_id, mid in g.temp_discuss:                  # رسائل المراحل في التعليقات: تنحذف بعد ساعة
             if mid != result_comment:
                 schedule_delete(bot, chat_id, [mid], AFTER_GAME_SECS)
         recipients = [p.uid for p in g.players.values() if (g.gid, p.uid) not in MUTED]
         if g.host_id and g.host_id not in g.players:         # من بدأ اللعبة يستلم النتيجة حتى لو ما شارك
             recipients.append(g.host_id)
-        kind = lambda p: "mafia" if p.role == "killer" else "citizen" if p.role == "citizen" else "special"   # noqa: E731
-        rows = [(p.name, t(L, "mf_r_" + p.role), kind(p)) for p in g.players.values()]
-        card = None
-        if L == "ar" and w in CARD_TEMPLATES:                  # قوالب جاهزة (عنوانها عربي): فوز المواطنين / فوز المافيا
-            path, panel = CARD_TEMPLATES[w]
-            stats = [(t(L, "mf_stat_rounds"), str(g.round)),
-                     (t(L, "mf_stat_alive"), str(sum(1 for p in g.players.values() if p.alive))),
-                     (t(L, "mf_stat_mafia"), str(sum(1 for p in g.players.values() if p.role == "killer"))),
-                     (t(L, "mf_stat_players"), str(len(g.players)))]
-            card = await asyncio.to_thread(make_template_card, str(path), rows, stats, panel)
-        if card is None:
-            sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
-            card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
-                                   t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
-                                   winner=w if w in ("town", "mafia", "solo") else "draw")
         play_kb = kb([btn(t(L, "mf_card_btn"), url=f"https://t.me/{g.me}?startgroup=mafia&admin=delete_messages+invite_users",
                           style="success")])
         for uid in recipients:                              # كل لاعب (وصاحب اللعبة) يستلمها في الخاص، ومعها بطاقة تُشارَك
@@ -1122,7 +1126,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def open_lobby(bot: Bot, g: Game) -> bool:
         games[g.chat_id] = g
         g.me = (await bot.get_me()).username
-        if g.live is not None and await ledit(bot, g, g.live, lobby_text(g, g.lobby_secs), lobby_markup(g)):
+        if g.live is not None and await ledit(bot, g, g.live, lobby_text(g, g.lobby_secs), lobby_markup(g),
+                                              media=await live.banner_media(g.lang, "mafia")):   # الصورة ترجع للافتة اللوبي
             pass                                             # إعادة اللعبة: الرسالة نفسها تتحول إلى اللوبي
         else:
             g.live = await send(bot, g, lobby_text(g, g.lobby_secs), lobby_markup(g))

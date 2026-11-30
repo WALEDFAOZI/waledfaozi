@@ -201,8 +201,11 @@ def test_full_channel_game_from_start_to_result_with_real_button_votes():
                 id=f"v{p.uid}", from_user=by[p.uid], chat_instance="c", data=f"mf:v:{g.gid}:{killer.uid}",
                 message=Message(message_id=g.day_mid or 1, date=dt.datetime.now(), chat=CH, text="."))))
         assert await wu(lambda: g.state == "done" or CH.id not in MG.games, 30)
+        assert await wu(lambda: any(type(c).__name__ == "EditMessageMedia" and c.chat_id == CH.id
+                                    and "انتهت الحكاية" in (c.media.caption or "") for c in h.session.calls), 10)   # بطاقة النهاية تحلّ محل صورة الرسالة الحيّة
         # النتيجة النهائية تظهر في القناة (رسالة واحدة محدّثة)، والمافيا خسرت
-        chan = [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls
+        chan = [(getattr(c, "text", None) or getattr(c, "caption", None) or (c.media.caption if hasattr(c, "media") else "") or "")
+                for c in h.session.calls
                 if type(c).__name__ in ("SendMessage", "SendPhoto", "EditMessageText", "EditMessageCaption", "EditMessageMedia")
                 and c.chat_id == CH.id]
         assert any("انتهت الحكاية" in x for x in chan), ("النتيجة لازم تظهر في القناة", chan[-2:])

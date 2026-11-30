@@ -118,6 +118,7 @@ def test_full_game_roles_night_day_and_result():
                 if u is users[0]:
                     assert any("الأحياء المتبقون" in x and "⏳" in x for x in group_texts(h))   # الرسالة تعرض الأحياء وحالة تصويت كل واحد
         assert await wait_until(lambda: g.state == "done"), g.state
+        assert await wait_until(lambda: any("فاز المواطنون" in x for x in group_texts(h)), 10)   # رسم بطاقة النهاية يسبق الرسالة
         texts = group_texts(h)
         assert any("فاز المواطنون" in x for x in texts)
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "انكشف القاتل" in (c.caption or "")
