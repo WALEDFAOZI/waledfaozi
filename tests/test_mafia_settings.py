@@ -205,6 +205,8 @@ def test_mayor_reveals_once_during_the_day_and_is_announced():
         await ptap(h, mayor_user, f"mf:rv:{g.gid}")              # يكشف نفسه في النهار
         assert g.mayor_revealed
         assert any(mayor.name in x and "يكشف عن نفسه" in x for x in group_texts(h))   # يُعلن الاسم
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "يكشف عن نفسه" in (c.caption or "")
+                   for c in h.session.calls)                      # إعلان العمدة بصورة
         await ptap(h, mayor_user, f"mf:rv:{g.gid}")              # مرة واحدة فقط
         assert sum(1 for x in group_texts(h) if "يكشف عن نفسه" in x) == 1
         MGm.DAY_SECS = 3

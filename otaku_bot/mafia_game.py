@@ -748,8 +748,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         text = t(g.lang, "mf_mayor_revealed", name=esc(m.name))
         # إعلان منفصل: في مكان النقاش فقط (القروب نفسه، أو تعليقات القناة)، وفي الخاص لكل لاعب
         if g.scope == "group":
-            await send_in_place(c.bot, g, text)
-        await post_discuss(c.bot, g, text)
+            await send_in_place(c.bot, g, text, photo="mayor_reveal.jpg")
+        await post_discuss(c.bot, g, text, photo="mayor_reveal.jpg")
         for p in g.players.values():
             if (g.gid, p.uid) not in MUTED:                # الإعلان في الخاص: إلا من أوقف الإشعارات
                 await dm(c.bot, p.uid, text)
@@ -795,7 +795,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """زر رابط يودي لرسالة التصويت."""
         return kb([btn(t(L, "btn_vote_place"), url=vote_place_link(g))])   # بلا لون: يظهر كزر رابط بسهم
 
-    async def send_in_place(bot: Bot, g: Game, text: str, markup=None) -> None:
+    async def send_in_place(bot: Bot, g: Game, text: str, markup=None, photo: str | None = None) -> None:
         """رسالة في مكان النقاش: في المجموعة ترد على اللعبة (نسخة المنشور في التعليقات) إن كانت مرتبطة بمنشور."""
         kw = {}
         if g.reply_to:
@@ -803,7 +803,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.thread:
             kw["message_thread_id"] = g.thread
         try:
-            await bot.send_message(g.chat_id, text, parse_mode="HTML", reply_markup=markup, **kw)
+            await deliver(bot, g.chat_id, text, markup, photo, **kw)
         except TelegramAPIError:
             pass
 
