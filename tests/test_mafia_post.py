@@ -207,7 +207,7 @@ def test_full_channel_game_from_start_to_result_with_real_button_votes():
                 and c.chat_id == CH.id]
         assert any("انتهت الحكاية" in x for x in chan), ("النتيجة لازم تظهر في القناة", chan[-2:])
         assert any("فاز المواطنون" in x for x in chan)
-        assert CH.id not in MG.games
+        assert await wu(lambda: CH.id not in MG.games, 10)
     run(go())
 
 
@@ -401,3 +401,14 @@ def test_mafia_result_card_renders_and_startgroup_mafia_opens_a_lobby():
         assert g_chat.id in MG.games and MG.games[g_chat.id].state == "lobby"   # أُضيف البوت من البطاقة: لوبي مافيا مباشرة
         MG.games[g_chat.id].task.cancel()
     run(go())
+
+
+def test_ready_made_end_cards_render_for_both_winners():
+    from otaku_bot.art import find_font
+    rows = [(f"P{i}", "القاتل" if i < 3 else "مواطن", "mafia" if i < 3 else "citizen") for i in range(15)]
+    stats = [("الجولات", "4"), ("الناجون", "6"), ("المافيا", "3"), ("اللاعبون", "15")]
+    for key, (path, panel) in MG.CARD_TEMPLATES.items():
+        assert path.is_file(), key
+        from otaku_bot.resultcard import make_template_card
+        img = make_template_card(str(path), rows, stats, panel)
+        assert (img is None) if not find_font() else img[:2] == b"\xff\xd8"

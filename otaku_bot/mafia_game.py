@@ -25,7 +25,9 @@ from . import progress
 from . import ui
 from .bot import btn, chan_row, esc, kb
 from .ctx import Ctx
-from .resultcard import make_mafia_card
+from pathlib import Path
+
+from .resultcard import make_mafia_card, make_template_card
 from . import live
 from .links import back_rows, msg_rows, open_private_rows, with_rows
 from aiogram.fsm.context import FSMContext
@@ -117,6 +119,9 @@ class Game:
     repeat: int = 0                   # كم مرة تتكرر اللعبة تلقائيًا بعد انتهائها (بعد AUTO_REPEAT_SECS ثانية)
 
 
+_TPL = Path(__file__).resolve().parent.parent / "assets" / "templates"
+CARD_TEMPLATES = {"town": (_TPL / "town_win.png", (60, 450, 1194, 1110)),
+                  "mafia": (_TPL / "mafia_win.png", (60, 480, 1194, 1112))}
 REPEAT_STEPS = (0, 1, 2, 3, 5, 10)
 AUTO_REPEAT_SECS = 15
 _BG: set = set()                      # مهام التكرار التلقائي (نحتفظ بمراجعها)
@@ -841,6 +846,11 @@ def build_mafia_router(ctx: Ctx) -> Router:
         reveal = "\n".join(
             f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}{' ✅' if p.uid in won else ''}"
             for p in g.players.values())
+        for p in g.players.values():
+            if db.is_admin(p.uid):
+                continue
+            db.add_group_result(g.chat_id, p.uid, 100 if p.uid in won else 30, "mafia", p.uid in won)
+            progress.record(db, p.uid, "group", correct=g.round, won=p.uid in won)
         # النتيجة: السطر الأول (العنوان) ثم الأدوار مباشرة
         result = head.split("\n")[0] + "\n\n" + reveal
         if g.repeat > 0 and not g.gone:
@@ -873,11 +883,20 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.host_id and g.host_id not in g.players:         # من بدأ اللعبة يستلم النتيجة حتى لو ما شارك
             recipients.append(g.host_id)
         kind = lambda p: "mafia" if p.role == "killer" else "citizen" if p.role == "citizen" else "special"   # noqa: E731
-        sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
-        card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")),
-                               [(p.name, t(L, "mf_r_" + p.role), kind(p)) for p in g.players.values()],
-                               t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
-                               winner=w if w in ("town", "mafia", "solo") else "draw")
+        rows = [(p.name, t(L, "mf_r_" + p.role), kind(p)) for p in g.players.values()]
+        card = None
+        if L == "ar" and w in CARD_TEMPLATES:                  # قوالب جاهزة (عنوانها عربي): فوز المواطنين / فوز المافيا
+            path, panel = CARD_TEMPLATES[w]
+            stats = [(t(L, "mf_stat_rounds"), str(g.round)),
+                     (t(L, "mf_stat_alive"), str(sum(1 for p in g.players.values() if p.alive))),
+                     (t(L, "mf_stat_mafia"), str(sum(1 for p in g.players.values() if p.role == "killer"))),
+                     (t(L, "mf_stat_players"), str(len(g.players)))]
+            card = await asyncio.to_thread(make_template_card, str(path), rows, stats, panel)
+        if card is None:
+            sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
+            card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
+                                   t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
+                                   winner=w if w in ("town", "mafia", "solo") else "draw")
         play_kb = kb([btn(t(L, "mf_card_btn"), url=f"https://t.me/{g.me}?startgroup=mafia&admin=delete_messages+invite_users",
                           style="success")])
         for uid in recipients:                              # كل لاعب (وصاحب اللعبة) يستلمها في الخاص، ومعها بطاقة تُشارَك
@@ -889,11 +908,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 except TelegramAPIError:
                     pass
             await dm(bot, uid, result, play_kb)
-        for p in g.players.values():
-            if db.is_admin(p.uid):
-                continue
-            db.add_group_result(g.chat_id, p.uid, 100 if p.uid in won else 30, "mafia", p.uid in won)
-            progress.record(db, p.uid, "group", correct=g.round, won=p.uid in won)
 
     # ── الحلقة الرئيسية ───────────────────────────────────
     async def end_too_few(bot: Bot, g: Game) -> None:
