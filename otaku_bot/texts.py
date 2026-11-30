@@ -1823,3 +1823,6 @@ T["ar"]["mf_joker_victim_mafia"] = "🔪 <b>وكان من المافيا!</b>"
 T["en"]["mf_joker_victim_mafia"] = "🔪 <b>They were Mafia!</b>"
 T["ar"]["mf_joker_victim_secret"] = "💔 <b>لم يكن من المافيا.</b>\n<i>دوره يبقى سرًّا حتى النهاية.</i>"
 T["en"]["mf_joker_victim_secret"] = "💔 <b>They were not Mafia.</b>\n<i>Their role stays secret until the end.</i>"
+
+T["ar"]["mf_vote_self_tag"] = " (صوّت لنفسه)"
+T["en"]["mf_vote_self_tag"] = " (voted for self)"
