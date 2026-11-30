@@ -339,8 +339,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.state, g.joker_pick, g.joker_uid = "joker", None, joker_uid
         rows = [[btn(p.name[:24], f"mf:jk:{g.gid}:{p.uid}")] for p in others]
-        await show(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60), kb(*rows), status=True)
-        await post_discuss(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60))   # رسالة منفصلة في التعليقات
+        await show(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60), kb(*rows), status=True,
+                   photo="joker_out.jpg")
+        await post_discuss(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60),   # رسالة منفصلة في التعليقات
+                           photo="joker_out.jpg")
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline and g.joker_pick is None and not g.gone:
             await asyncio.sleep(0.5)

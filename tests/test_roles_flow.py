@@ -95,6 +95,8 @@ def test_joker_voted_out_reveals_and_only_he_takes_someone_with_him():
                 g.votes[p.uid] = joker.uid
         ok = await wait_until(lambda: g.state == "joker", 25)
         assert ok, (g.state, g.round, g.last_out, [(p.name, p.role, p.alive) for p in g.players.values()])
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "الضحكة الأخيرة" in (c.caption or "")
+                   for c in h.session.calls)                       # رسالة المجنون تأتي بصورته
         # غير المجنون ما يقدر يختار الضحية
         other = next(p for p in g.players.values() if p.alive and p.uid != joker.uid)
         victim = next(p for p in g.players.values() if p.alive and p.uid not in (joker.uid, other.uid) and p.role == "citizen")
