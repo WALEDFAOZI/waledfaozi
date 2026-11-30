@@ -1091,7 +1091,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         if p.role == "detective":
                             Lp = db.get_lang(p.uid)
                             await dm(bot, p.uid, t(Lp, "mf_detect_res", name=esc(g.players[tid].name),
-                                                   team=t(Lp, "mf_team_" + team_key)))
+                                                   team=t(Lp, "mf_team_" + team_key)),
+                                     photo="detect_town.jpg" if (team_key == M.TOWN and Lp == "ar") else None)   # نتيجة «مواطن»: بصورة
                 w = M.winner(roles_map, {p.uid for p in alive_players(g)})
                 if w:
                     await finish(bot, g, w)

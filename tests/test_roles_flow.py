@@ -57,7 +57,13 @@ def test_detective_gets_the_result_and_cannot_repeat_the_same_person_in_the_next
         assert not [c.text for c in dms(h, det.uid) if "🔍 النتيجة" in (c.text or "")]     # لا نتيجة قبل الصباح
         # ينتهي الليل: النتيجة تصل في الصباح، وفي الليلة التالية ما يقدر يحقق مع نفس الشخص
         assert await wait_until(lambda: g.state == "night" and g.round == 2, 25)
-        result = [c.text for c in dms(h, det.uid) if target.name in (c.text or "") and "🔍 النتيجة" in (c.text or "")]
+        result = [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls
+                  if type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == det.uid
+                  and target.name in ((getattr(c, "text", None) or getattr(c, "caption", None)) or "")
+                  and "🔍 النتيجة" in ((getattr(c, "text", None) or getattr(c, "caption", None)) or "")]
+        if g.players[target.uid].role != "killer":                         # نتيجة «مواطن»: تصل بصورة
+            assert any(type(c).__name__ == "SendPhoto" and c.chat_id == det.uid and "🔍 النتيجة" in (c.caption or "")
+                       for c in h.session.calls)
         expected_team = "المافيا" if g.players[target.uid].role == "killer" else "المواطنون"
         assert result and any(expected_team in (x or "") for x in result)
         n_alerts = len(alerts(h))
