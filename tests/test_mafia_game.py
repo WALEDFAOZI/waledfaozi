@@ -136,6 +136,10 @@ def test_full_game_roles_night_day_and_result():
         assert any("فاز المواطنون" in x for x in texts)
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "انكشف القاتل" in (c.caption or "")
                    for c in h.session.calls)                              # طرد القاتل: الخبر بصورة
+        assert all("\n\n" not in (c.caption or "") for c in h.session.calls if type(c).__name__ == "SendPhoto"
+                   and c.chat_id == GROUP.id and "انكشف القاتل" in (c.caption or ""))                 # بلا سطور فارغة
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id == killer and "تم إقصاؤك" in (c.caption or "")
+                   for c in h.session.calls)                              # رسالة المطرود في الخاص بصورة
         assert any("🔪" in x and "🧑" in x for x in texts)   # النتيجة: العنوان ثم الأدوار مباشرة
         assert len(h.db.conn.execute("SELECT 1 FROM group_results WHERE chat_id=?", (GROUP.id,)).fetchall()) >= 5
         assert await wait_until(lambda: GROUP.id not in MG.games, 10)     # الإنهاء يشمل رسم البطاقة وإرسالها

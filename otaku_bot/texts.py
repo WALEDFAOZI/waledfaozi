@@ -785,7 +785,7 @@ T["ar"]["mf_day_live"] = '☀️ <b>「 النهار {r} · حكم الجماع�
 T["ar"]["mf_morning_dead"] = '💀 <b>「 سقط {name} في الظلام… 」</b>\nضربة القاتل لم تُرحم، والقرية تستيقظ على الفاجعة.'
 T["ar"]["mf_morning_saved"] = '🛡 <b>「 ضربة القاتل ارتدت… 」</b>\nالطبيب سبق السكين في اللحظة الأخيرة، ونجا الضحية من الموت.'
 T["ar"]["mf_morning_quiet"] = '🌅 <b>「 فجر هادئ… أو هذا ما يبدو 」</b>\nلم يسقط أحد الليلة، لكن الخوف يتسلل بين الجميع.'
-T["ar"]["mf_executed"] = '⚖️ <b>「 حُكم عليه بالتصويت 」</b>\n\n<b>{name}</b>\nسقط في ساحة الحكم.\n\n<i>دوره يبقى سرًّا حتى النهاية.</i>'
+T["ar"]["mf_executed"] = '⚖️ <b>「 حُكم عليه بالتصويت 」</b>\n<b>{name}</b>\nسقط في ساحة الحكم.\n<i>دوره يبقى سرًّا حتى النهاية.</i>'
 T["ar"]["mf_no_exec"] = '⚖️ <b>「 لم يُحسم الحكم 」</b>\nالأصوات تفرّقت، ولم يُطرد أحد اليوم.'
 T["ar"]['mf_detect_res'] = '🔍 النتيجة: <b>{name}</b> من فريق {team}.'
 T["ar"]["mf_end_town"] = '🎉 <b>「 انتهت الحكاية… فاز المواطنون 」</b>\nتم القضاء على كل القتلة، ونجت القرية.'
@@ -852,7 +852,7 @@ T["en"]["mf_day_live"] = '☀️ <b>Day {r}</b>\n⏳ {s}s\n👥 Alive: <b>{n}</b
 T["en"]['mf_morning_dead'] = '🔪 <b>{name}</b> was killed by the mafia 💀'
 T["en"]['mf_morning_saved'] = '🛡 The mafia tried to kill someone tonight, but the target was protected!'
 T["en"]['mf_morning_quiet'] = '☀️ A quiet night… nobody died.'
-T["en"]['mf_executed'] = '⚖️ <b>Voted out</b>\n\n<b>{name}</b>\nFell at the place of judgment.\n\n<i>Their role stays secret until the end.</i>'
+T["en"]['mf_executed'] = '⚖️ <b>Voted out</b>\n<b>{name}</b>\nFell at the place of judgment.\n<i>Their role stays secret until the end.</i>'
 T["en"]['mf_no_exec'] = '⚖️ No majority, nobody was eliminated today.'
 T["en"]['mf_detect_res'] = '🔍 Result: <b>{name}</b> is on the {team} side.'
 T["en"]['mf_end_town'] = '🎉 Citizens win! All killers are gone.'
@@ -1222,9 +1222,9 @@ T["en"]["mf_gone_stop"] = "⚠️ The mafia game stopped because its live messag
 
 T["ar"]["mf_mayor_warn"] = '🎖 <b>「 تحذير… العمدة بيننا 」</b>\nالعمدة <b>{name}</b> كشف نفسه! تقدرون تقتلونه، لكن الطبيب قد يحميه. أو اكسبوه إلى صفكم… فصوته إذا صوّت عليكم يُحسب مرتين.'
 T["en"]["mf_mayor_warn"] = "🎖 The Mayor <b>{name}</b> revealed! Be careful: you can kill them, but the doctor may protect them. Or win them over, since their vote counts twice against you."
-T["ar"]["mf_joker_out"] = '🃏 <b>「 الضحكة الأخيرة… 」</b>\n\n<b>{name}</b>\nهو المجنون! قبل أن يُسحب إلى الظلام، يختار من يرافقه.\n⏳ {s} ثانية، وإن لم يختر اختار القدر.'
+T["ar"]["mf_joker_out"] = '🃏 <b>「 الضحكة الأخيرة… 」</b>\n<b>{name}</b>\nهو المجنون! قبل أن يُسحب إلى الظلام، يختار من يرافقه.\n⏳ {s} ثانية، وإن لم يختر اختار القدر.'
 T["en"]["mf_joker_out"] = "🃏 <b>{name}</b> was the Joker! Choose who they take with them ({s} seconds; if no one chooses, the bot does)."
-T["ar"]["mf_joker_took"] = '🃏 <b>「 لن يخرج وحده… 」</b>\n\n<b>{joker}</b>\nسحب معه\n<b>{victim}</b>\nإلى الظلام!'
+T["ar"]["mf_joker_took"] = '🃏 <b>「 لن يخرج وحده… 」</b>\n<b>{joker}</b>\nسحب معه\n<b>{victim}</b>\nإلى الظلام!'
 T["en"]["mf_joker_took"] = "🃏 <b>{joker}</b> took <b>{victim}</b> with them!"
 
 T["ar"]["mf_desc_joker"] = "🃏 أنت المجنون، من المواطنين. لا قدرة لك ليلًا. إن طُردت بالتصويت يُكشف دورك، ويختار أحد الأحياء يسحبه معك خلال 60 ثانية، وإلا يختار البوت."
@@ -1531,10 +1531,10 @@ T["ar"]["mf_muted"] = "🔕 تم إيقاف الإشعارات الخاصة عن
 T["en"]["mf_muted"] = "🔕 Private game notifications are off."
 T["ar"]["grp_welcome"] = "👋 <b>أهلاً! أنا بوت الأنمي.</b>\n▶️ <b>/play</b> تبدأ لعبة في المجموعة\n⏹ <b>/stop</b> توقف أي لعبة شغالة\n🏆 <b>/gtop</b> ترتيب المجموعة"
 T["en"]["grp_welcome"] = "👋 <b>Hi! I'm the Anime bot.</b>\n▶️ <b>/play</b> start a game in the group\n⏹ <b>/stop</b> stop any running game\n🏆 <b>/gtop</b> group ranking"
-T["ar"]["mf_executed_killer"] = ('🔪 <b>「 انكشف القاتل! 」</b>\n\n<b>{name}</b>\n'
-    'سقط بالتصويت… وكان من المافيا!\n\n<i>المافيا المتبقون: {left}</i>')
-T["en"]["mf_executed_killer"] = ('🔪 <b>The killer is exposed!</b>\n\n<b>{name}</b>\n'
-    'Voted out… and they were Mafia!\n\n<i>Mafia left: {left}</i>')
+T["ar"]["mf_executed_killer"] = ('🔪 <b>「 انكشف القاتل! 」</b>\n<b>{name}</b>\n'
+    'سقط بالتصويت… وكان من المافيا!\n<i>المافيا المتبقون: {left}</i>')
+T["en"]["mf_executed_killer"] = ('🔪 <b>The killer is exposed!</b>\n<b>{name}</b>\n'
+    'Voted out… and they were Mafia!\n<i>Mafia left: {left}</i>')
 T["ar"]["chess_off"] = "🔧 لعبة الشطرنج متوقفة مؤقتاً."
 T["en"]["chess_off"] = "🔧 Chess is paused for now."
 T["ar"]["chess_not_ready"] = "⏳ الشطرنج يحتاج تجهيز الرابط، جرّب بعد قليل."
@@ -1557,10 +1557,10 @@ T["ar"]["mf_alive_vote"] = '👥 <b>الأحياء المتبقون ({n}):</b>{n
 T["en"]["mf_alive_vote"] = '👥 <b>Alive ({n}):</b>{names}'
 T["ar"]["btn_vote_place"] = "🗳 مكان التصويت"
 T["en"]["btn_vote_place"] = "🗳 Go to the vote"
-T["ar"]["mf_executed_joker"] = ('🃏 <b>「 انكشف المجنون! 」</b>\n\n<b>{name}</b>\n'
-    'كان المجنون… وسيسحب معه أحداً إلى الموت!\n\n<i>يختار من يرافقه خلال 60 ثانية، وإن لم يختر اختار القدر.</i>')
-T["en"]["mf_executed_joker"] = ('🃏 <b>The Joker is exposed!</b>\n\n<b>{name}</b>\n'
-    'was the Joker… and will take someone down with them!\n\n<i>They choose within 60 seconds; if not, fate chooses.</i>')
+T["ar"]["mf_executed_joker"] = ('🃏 <b>「 انكشف المجنون! 」</b>\n<b>{name}</b>\n'
+    'كان المجنون… وسيسحب معه أحداً إلى الموت!\n<i>يختار من يرافقه خلال 60 ثانية، وإن لم يختر اختار القدر.</i>')
+T["en"]["mf_executed_joker"] = ('🃏 <b>The Joker is exposed!</b>\n<b>{name}</b>\n'
+    'was the Joker… and will take someone down with them!\n<i>They choose within 60 seconds; if not, fate chooses.</i>')
 T["ar"]["mf_mate_picked"] = "🔪 صديقك <b>{name}</b> اختار <b>{target}</b> لقتله. الأسبقية لمن اختار أولاً، فهذا هو الهدف."
 T["en"]["mf_mate_picked"] = "🔪 Your fellow killer <b>{name}</b> picked <b>{target}</b>. The first pick decides."
 T["ar"]["mf_mate_picked_alert"] = "🔪 صديقك {name} اختار {target} لقتله، والأسبقية له."
