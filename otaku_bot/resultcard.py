@@ -84,11 +84,14 @@ def _safe_name(name: str, i: int, limit: int = 20) -> str:
     return n if len(n) <= limit else n[: limit - 1].rstrip() + "…"
 
 
+# ألوان البطاقة حسب الفائز: المواطنون أزرق هادئ بلمسة ذهبية، المافيا أحمر داكن، وغير ذلك بنفسجي
+THEMES = {"town": ((14, 38, 92), (30, 150, 175)), "mafia": ((14, 8, 18), (150, 24, 44)),
+          "solo": ((30, 12, 60), (120, 50, 160)), "draw": ((30, 30, 48), (95, 95, 125))}
 ROLE_FILL = {"mafia": (200, 40, 60), "special": (55, 110, 215), "citizen": (95, 90, 120)}
 
 
 def make_mafia_card(title: str, rows: list[tuple[str, str, str]], footer: str = "", cta: str = "العبها مع رفاقك",
-                    handle: str = "@Otaku1GalaxyBot") -> bytes | None:
+                    handle: str = "@Otaku1GalaxyBot", winner: str = "mafia") -> bytes | None:
     """بطاقة نهاية المافيا: الفائز وأدوار اللاعبين. rows = [(الاسم، الدور، النوع: mafia|special|citizen)]. يرجع JPEG أو None."""
     try:
         if not find_font():
@@ -102,7 +105,8 @@ def make_mafia_card(title: str, rows: list[tuple[str, str, str]], footer: str = 
         cta_y = top + panel_h + 62                          # زر الدعوة
         h = cta_y + 100
         c = Canvas(W, h, "mafia-result")
-        c.gradient((22, 10, 44), (140, 28, 62))
+        top_c, bot_c = THEMES.get(winner, THEMES["draw"])
+        c.gradient(top_c, bot_c)
         c.text((W / 2, 56), strip_emoji(title), "ar", 52, fill=PAPER, stroke=5, stroke_fill=BLACK)
         if footer:                                          # شارة عدد اللاعبين
             fw = c.text_width(strip_emoji(footer), "ar", 28) + 56

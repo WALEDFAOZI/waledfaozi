@@ -876,7 +876,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
         card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")),
                                [(p.name, t(L, "mf_r_" + p.role), kind(p)) for p in g.players.values()],
-                               t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"))
+                               t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
+                               winner=w if w in ("town", "mafia", "solo") else "draw")
         play_kb = kb([btn(t(L, "mf_card_btn"), url=f"https://t.me/{g.me}?startgroup=mafia&admin=delete_messages+invite_users",
                           style="success")])
         for uid in recipients:                              # كل لاعب (وصاحب اللعبة) يستلمها في الخاص، ومعها بطاقة تُشارَك
