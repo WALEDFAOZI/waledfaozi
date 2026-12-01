@@ -1865,3 +1865,6 @@ T["en"]["mf_rematch_started"] = "🔄 A new game started in the same message! Pr
 
 T["ar"]["ag_restart"] = "⚠️ <b>توقفت هذه اللعبة</b> لأن البوت أُعيد تشغيله. ابدأ لعبة جديدة."
 T["en"]["ag_restart"] = "⚠️ <b>This game stopped</b> because the bot restarted. Start a new one."
+
+T["ar"]["mo_again_btn"] = "🔄 العب مرة أخرى"
+T["en"]["mo_again_btn"] = "🔄 Play again"

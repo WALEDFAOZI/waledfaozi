@@ -27,8 +27,18 @@ async def wait_until(cond, timeout=30.0):
     return False
 
 
+class _Msg:
+    """رسالة خاصة: .text يعيد النص أو تعليق الصورة، وباقي الخصائص من الرسالة نفسها."""
+    def __init__(self, call):
+        self._c = call
+        self.text = getattr(call, "text", None) or getattr(call, "caption", None) or ""
+
+    def __getattr__(self, name):
+        return getattr(self._c, name)
+
+
 def dms(h, uid):
-    return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == uid]
+    return [_Msg(c) for c in h.session.calls if type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == uid]
 
 
 def test_five_players_queue_then_get_roles_and_game_finishes():
@@ -48,6 +58,13 @@ def test_five_players_queue_then_get_roles_and_game_finishes():
                        for c in dms(h, u.id))
         assert await wait_until(lambda: not MO.rooms, 60)           # تنتهي اللعبة
         assert any("فاز" in (getattr(c, "text", "") or "") for c in dms(h, users[0].id))
+        # بطاقات الأدوار تصل صورًا، ونهاية اللعبة بزر «العب مرة أخرى» (بلا تكرار تلقائي)
+        photos = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and "دورك" in (c.caption or "")]
+        assert len(photos) >= 4                                      # كل لاعب بدوره ما عدا من لا بطاقة له
+        last = [c for c in dms(h, users[0].id) if "فاز" in c.text][-1]
+        data = [b.callback_data for row in last.reply_markup.inline_keyboard for b in row]
+        urls = [b.url for row in last.reply_markup.inline_keyboard for b in row if b.url]
+        assert "mo:j" in data and any("startgroup=mafia" in u for u in urls)
     run(go())
 
 
@@ -105,4 +122,29 @@ def test_online_mafia_guide_button_sends_the_explanation():
         await h.tap(u, "mo:h")
         texts = [getattr(c, "text", "") or "" for c in dms(h, u.id)]
         assert any("مافيا أونلاين" in x and "الشرح" in x for x in texts)
+    run(go())
+
+
+def test_owner_in_an_online_room_can_reveal_the_roles_and_names_refresh_each_night():
+    async def go():
+        MO.NIGHT_SECS = 3
+        h = Harness(admin_ids=(1,))
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 6)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        h.session.user_names = {3: ("Moayad", "Ali")}               # لاعب يعدّل اسمه
+        for u in users:
+            await h.tap(u, "mo:j")
+        assert await wait_until(lambda: any(r.state == "night" for r in MO.rooms.values()), 10)
+        room = next(iter(MO.rooms.values()))
+        owner_msgs = [c for c in dms(h, 1) if c.reply_markup and any(b.callback_data == f"mo:ar:{room.rid}"
+                                                                    for row in c.reply_markup.inline_keyboard for b in row)]
+        assert owner_msgs                                            # المالك يستلم زر كشف الأدوار
+        assert not [c for c in dms(h, 2) if "أدوار اللاعبين" in c.text]
+        await h.tap(users[0], f"mo:ar:{room.rid}")
+        edits = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and c.chat_id == 1 and "أدوار اللاعبين" in c.text]
+        assert edits and "القاتل" in edits[-1].text
+        assert room.seats[3].name == "Moayad Ali"                    # الاسم المعدَّل يظهر من الليلة الأولى
+        room.task.cancel()
     run(go())
