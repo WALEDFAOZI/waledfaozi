@@ -185,9 +185,11 @@ def night_complete(g: Game) -> bool:
     # المافيا: يكفي أن يختار أول قاتل (الأسبقية له)، والباقون ما يختارون
     if any(k.role == "killer" for k in alive_players(g)) and not g.night_picks:
         return False
-    for p in alive_players(g):
-        if p.role in ("doctor", "detective") and p.uid not in g.acted:
-            return False
+    # الطبيب والمحقق يجب يختاروا إذا كانوا أحياء
+    if "doctor" in {p.role for p in alive_players(g)} and "doctor" not in g.night_actions:
+        return False
+    if "detective" in {p.role for p in alive_players(g)} and "detective" not in g.night_actions:
+        return False
     return True
 
 
