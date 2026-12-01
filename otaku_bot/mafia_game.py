@@ -807,7 +807,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.scope == "group":
             await send_in_place(c.bot, g, text, photo="mayor_reveal.jpg")
         await post_discuss(c.bot, g, text, photo="mayor_reveal.jpg")
-        for p in g.players.values():
+        for p in list(g.players.values()):
             if (g.gid, p.uid) not in MUTED:                # الإعلان في الخاص: إلا من أوقف الإشعارات
                 await dm(c.bot, p.uid, text)
 
@@ -933,7 +933,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             won = {p.uid for p in g.players.values() if p.role == "joker"}
         else:
             won = set()
-        for p in g.players.values():                        # إحصائيات المافيا الشخصية
+        for p in list(g.players.values()):                        # إحصائيات المافيا الشخصية
             if p.absent:
                 continue
             db.record_outcome(p.uid, "mafia", "draw" if not w else ("win" if p.uid in won else "lose"))
@@ -947,7 +947,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         reveal = "\n".join(
             f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}{' ✅' if p.uid in won else ''}"
             for p in g.players.values())
-        for p in g.players.values():
+        for p in list(g.players.values()):
             if db.is_admin(p.uid) or p.absent:
                 continue
             db.add_group_result(g.chat_id, p.uid, 100 if p.uid in won else 30, "mafia", p.uid in won)
@@ -1085,7 +1085,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     await show(bot, g, t(L, "mf_unreachable", names="، ".join(esc(g.players[u].name) for u in unreachable)), None)
                 failed = []
                 killer_count = sum(1 for q in g.players.values() if q.role == "killer")
-                for p in g.players.values():
+                for p in list(g.players.values()):
                     if p.uid in unreachable:
                         continue                                              # لا يستلم دورًا: استُبعد
                     text = t(L, "mf_role_dm", icon=ICON[p.role], role=t(L, "mf_r_" + p.role),
