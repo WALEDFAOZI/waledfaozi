@@ -26,6 +26,8 @@ _FONT_CANDIDATES = [
     "/Library/Fonts/Arial Unicode.ttf", "C:/Windows/Fonts/arialbd.ttf",
 ]
 _DISPLAY = [str(ROOT / "assets" / "fonts" / "Inter-Black.otf")]
+_TJ = [str(ROOT / "assets" / "fonts" / "Tajawal-Bold.ttf")]            # عربي ولاتيني حديث ومريح (بطاقات النهاية)
+_TJX = [str(ROOT / "assets" / "fonts" / "Tajawal-ExtraBold.ttf")]
 _JP = [str(ROOT / "assets" / "fonts" / "ipagp.ttf"), "/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf"]
 
 
@@ -35,6 +37,10 @@ def _first(paths):
 
 def find_font() -> str | None:
     return _first(_FONT_CANDIDATES)
+
+
+def has_tj() -> bool:
+    return _first(_TJ) is not None
 
 
 def has_jp() -> bool:
@@ -56,10 +62,11 @@ def shape(text: str) -> str:
 
 def font(kind: str, size: float) -> ImageFont.FreeTypeFont:
     """kind: ar (عربي/لاتيني) | display (أرقام وعناوين لاتينية عريضة) | jp (كتابة يابانية)."""
-    path = {"ar": find_font(), "display": _first(_DISPLAY) or find_font(), "jp": _first(_JP)}[kind]
+    path = {"ar": find_font(), "display": _first(_DISPLAY) or find_font(), "jp": _first(_JP),
+            "tj": _first(_TJ) or find_font(), "tjx": _first(_TJX) or _first(_TJ) or find_font()}[kind]
     if not path:
         raise RuntimeError(f"no usable font for {kind}; set FONT_PATH")
-    return ImageFont.truetype(path, int(size * S), layout_engine=_engine() if kind == "ar" else ImageFont.Layout.BASIC)
+    return ImageFont.truetype(path, int(size * S), layout_engine=_engine() if kind in ("ar", "tj", "tjx") else ImageFont.Layout.BASIC)
 
 
 def hex_rgb(h: str) -> tuple[int, int, int]:
@@ -213,7 +220,7 @@ class Canvas:
     def text(self, xy, s, kind="ar", size=30, fill=(255, 255, 255), stroke=0, stroke_fill=BLACK,
              anchor="mm", rotate=0.0, shadow=0, arabic=True):
         f = font(kind, size)
-        txt = shape(s) if (arabic and kind == "ar") else s
+        txt = shape(s) if (arabic and kind in ("ar", "tj", "tjx")) else s
         x, y = xy
         if rotate:
             bbox = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), txt, font=f, stroke_width=int(stroke * S))
