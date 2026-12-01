@@ -720,9 +720,11 @@ def build_mafia_router(ctx: Ctx) -> Router:
             else:
                 skips += weights.get(voter_uid, 1)
         if tally or skips:
-            lines = [f"• {esc(g.players[u].name)}: {n}" for u, n in sorted(tally.items(), key=lambda kv: -kv[1])]
+            results = [(u, n) for u, n in tally.items()]
             if skips:
-                lines.append(t(L, "mf_vote_skip", n=skips))
+                results.append((None, skips))
+            results.sort(key=lambda kv: -kv[1])
+            lines = [t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}" for u, n in results]
             await show(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)), None)
             await post_discuss(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)))
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
