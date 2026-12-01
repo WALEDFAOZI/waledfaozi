@@ -924,6 +924,17 @@ def build_group_router(ctx: Ctx) -> Router:
             await c.answer((t(L, "ch_publish_fail") + "\n\n" + send_errors.get(chat_id, ""))[:200], show_alert=True)
             return
         activegames.mark(db, "quiz", g.chat_id, g.gid, g.live, g.host_id, g.lang)
+        try:
+            chat_info = await c.bot.get_chat(chat_id)
+            if hasattr(chat_info, 'linked_chat_id') and chat_info.linked_chat_id:
+                me = await c.bot.get_me()
+                discussion_text = f"🎮 تم بدء لعبة جديدة!\nاضغط الزر أدناه للانضمام والمشاركة 👇" if L == "ar" else f"🎮 New game started!\nTap the button below to join 👇"
+                await c.bot.send_message(chat_info.linked_chat_id, discussion_text,
+                                        reply_markup=kb([btn("🎮 " + (t(L, "gp_join") if L == "ar" else "Join"),
+                                                            url=f"https://t.me/{me.username}?startgroup=game_{g.gid}")]),
+                                        reply_parameters=ReplyParameters(message_id=g.live))
+        except (TelegramAPIError, AttributeError):
+            pass
         g.task = asyncio.create_task(run(c.bot, g))
         await c.answer(t(L, "ch_started_toast"))
         await c.message.answer(t(L, "ch_started"), parse_mode="HTML", reply_markup=kb(
