@@ -987,7 +987,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                               "discuss_post": g.discuss_post, "discuss_group": g.discuss_group,
                               "chat_username": g.chat_username, "discuss_line": g.discuss_line,
                               "players": list(g.players), "repeat": g.repeat,
-                              "cfg": {"auto": g.auto, "killers": g.killers, "specials": list(g.specials),
+                              "cfg": {"auto": g.auto, "killers": g.killers,
                                       "lobby_secs": g.lobby_secs, "night_secs": g.night_secs,
                                       "day_secs": g.day_secs, "discuss_secs": g.discuss_secs,
                                       "reveal_death": g.reveal_death}}
