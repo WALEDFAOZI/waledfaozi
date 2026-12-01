@@ -70,3 +70,12 @@ def test_more_character_and_anime_names_have_arabic():
     assert loc("Jiraiya", "en") == "Jiraiya"                                   # الإنجليزية لا تتغير
     from otaku_bot.spy_game import cname
     assert cname({"en": "L", "cat": "anime"}, "ar") == "إل (L)"
+
+
+def test_arabic_spy_banner_uses_the_ready_made_image():
+    import asyncio
+    from otaku_bot import live
+    live._BANNER.clear()
+    img = (ROOT / "assets" / "banners" / "spy_ar.jpg").read_bytes()
+    assert asyncio.run(live.banner("ar", "spy")) == img
+    assert asyncio.run(live.banner("en", "spy")) != img
