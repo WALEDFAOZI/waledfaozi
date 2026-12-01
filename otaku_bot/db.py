@@ -949,7 +949,7 @@ class DB:
         return None
 
     def board(self, kind: str, since: float | None = None, limit: int = 100000) -> list[dict]:
-        """لوحة موحّدة: kind = q (الاختبار الكامل) | s (الموت المفاجئ) | tf/song/ord/char/quote؛
+        """لوحة موحّدة: kind = q (الاختبار الكامل) | s (الموت المفاجئ) | tf/ord/char/quote؛
         since=None → كل الأوقات (أفضل رقم لكل لاعب)، وإلا أفضل رقم داخل الفترة. الأدمن مستبعد."""
         def adm_of(col: str) -> str:
             return f"{col} NOT IN (SELECT tg_id FROM admins) AND {col} NOT IN (SELECT tg_id FROM users WHERE lb_hidden=1)"

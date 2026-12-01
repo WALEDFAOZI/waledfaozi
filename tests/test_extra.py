@@ -8,7 +8,7 @@ from pathlib import Path
 from harness import QPATH, Harness, run
 from otaku_bot import anilist
 from otaku_bot.db import DB
-from otaku_bot.games import load_games, new_state, order_correct, order_rounds, song_rounds
+from otaku_bot.games import load_games, new_state, order_correct, order_rounds
 from otaku_bot.quiz import pick_questions
 
 OLD_SCHEMA = """
@@ -160,10 +160,6 @@ def test_game_rounds_are_valid():
     data = load_games()
     rng = random.Random(1)
     for _ in range(30):
-        for rd in song_rounds(data, rng, 10):
-            assert len(set(rd["options"])) == 4
-            right = rd["options"][rd["answer"]]
-            assert any(a == right for _, a in data["songs"])
         for rd in order_rounds(data, rng, 8):
             years = [it["year"] for it in rd["items"]]
             assert len(rd["items"]) == 4 and len(set(years)) == 4

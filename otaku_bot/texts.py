@@ -75,9 +75,8 @@ T: dict[str, dict[str, str]] = {
  "lang_set": "تم ✅ اللغة: العربية", "help": "/start — القائمة\n/retry — اختبار جديد\n/stats — إحصائياتك\n/top — المتصدرون\n/weekly — تقييم الأسبوع\n/profile — ملفي\n/games — الألعاب\n/suggest — اقترح سؤالًا\n/stop — إلغاء أي اختبار/لعبة\n/lang — اللغة",
  "en_note": "ℹ️ بعض الأسئلة غير متوفرة بالإنجليزية بعد.",
  # الألعاب
- "g_menu": "🎮 <b>ألعاب أخرى</b>\nاختر لعبة:\n\n🎌 <b>كت</b>: اكتب «كت» في أي محادثة، وتصلك سؤال عن الأنمي. كل كلمة «كت» سؤال جديد من بنك 1000 سؤال.", "g_tf": "✅❌ صح أم غلط", "g_song": "🎵 خمّن الأنمي من الأغنية", "g_ord": "📅 رتّب حسب سنة العرض",
+ "g_menu": "🎮 <b>ألعاب أخرى</b>\nاختر لعبة:\n\n🎌 <b>كت</b>: اكتب «كت» في أي محادثة، وتصلك سؤال عن الأنمي. كل كلمة «كت» سؤال جديد من بنك 1000 سؤال.", "g_tf": "✅❌ صح أم غلط", "g_ord": "📅 رتّب حسب سنة العرض",
  "g_tf_q": "✅❌ <b>صح أم غلط؟</b>  ({n}/{t})\n\n{s}", "g_true": "✅ صح", "g_false": "❌ غلط",
- "g_song_q": "🎵 <b>({n}/{t})</b> من أي أنمي هذه الأغنية/المقدمة؟\n\n🎶 <b>{s}</b>",
  "g_ord_q": "📅 <b>({n}/{t})</b> رتّب هذه الأعمال من الأقدم إلى الأحدث بالضغط عليها بالترتيب:\n\n{picked}",
  "g_reset": "↩️ إعادة الترتيب", "g_ok": "✅ صح!", "g_bad": "❌ غلط", "g_ord_ok": "✅ ترتيب صحيح!",
  "g_ord_bad": "❌ الترتيب الصحيح: {order}", "g_end": "🏁 <b>{title}</b>\nنتيجتك: <b>{score}/{total}</b>\n🏅 أفضل نتيجة لك: <b>{best}</b>",
@@ -153,9 +152,8 @@ T: dict[str, dict[str, str]] = {
  "rp_limit": "You reached the daily report limit ({n}). Try tomorrow.", "rp_closed": "This session is no longer available.",
  "lang_set": "Done ✅ Language: English", "help": "/start — menu\n/retry — new test\n/stats — your stats\n/top — leaderboard\n/weekly — weekly rating\n/profile — my profile\n/games — games\n/suggest — suggest a question\n/stop — cancel any test/game\n/lang — language",
  "en_note": "ℹ️ Some questions aren't available in English yet.",
- "g_menu": "🎮 <b>Other games</b>\nPick a game:\n\n🎌 <b>Kt</b>: type «كت» in any chat and get an anime question. Each «كت» gives a new question from a bank of 1000.", "g_tf": "✅❌ True or false", "g_song": "🎵 Guess the anime from the song", "g_ord": "📅 Order by release year",
+ "g_menu": "🎮 <b>Other games</b>\nPick a game:\n\n🎌 <b>Kt</b>: type «كت» in any chat and get an anime question. Each «كت» gives a new question from a bank of 1000.", "g_tf": "✅❌ True or false", "g_ord": "📅 Order by release year",
  "g_tf_q": "✅❌ <b>True or false?</b>  ({n}/{t})\n\n{s}", "g_true": "✅ True", "g_false": "❌ False",
- "g_song_q": "🎵 <b>({n}/{t})</b> Which anime is this song from?\n\n🎶 <b>{s}</b>",
  "g_ord_q": "📅 <b>({n}/{t})</b> Order these from oldest to newest by tapping them in order:\n\n{picked}",
  "g_reset": "↩️ Reset", "g_ok": "✅ Correct!", "g_bad": "❌ Wrong", "g_ord_ok": "✅ Correct order!",
  "g_ord_bad": "❌ Correct order: {order}", "g_end": "🏁 <b>{title}</b>\nYour score: <b>{score}/{total}</b>\n🏅 Your best: <b>{best}</b>",
@@ -429,14 +427,14 @@ T["ar"].update({
     "lbm_text": "🏆 <b>الترتيب</b>\nاختر القسم اللي تبي تشوفه:\n\n🎯 <b>الاختبار</b> — أعلى تقييم من 10 (عام وأسبوعي)\n☠️ <b>الموت المفاجئ</b> — أطول سلسلة إجابات صحيحة\n🎮 <b>الألعاب</b> — أعلى نتيجة في كل لعبة\n📅 <b>اليومي</b> — متصدرو تحدي اليوم",
     "lbm_quiz": "🎯 ترتيب الاختبار", "lbm_sd": "☠️ ترتيب الموت المفاجئ", "lbm_games": "🎮 ترتيب الألعاب", "lbm_daily": "📅 متصدرو اليوم",
     "lb_back": "⬅️ أقسام الترتيب", "lb_you_none": "\n\nما دخلت الترتيب بعد، العب وكن منهم! 💪",
-    "lg_tf": "✅❌ صح/غلط", "lg_song": "🎵 الأغنية", "lg_ord": "📅 الترتيب", "lg_char": "🕵️ الشخصية", "lg_quote": "💬 الاقتباس",
+    "lg_tf": "✅❌ صح/غلط", "lg_ord": "📅 الترتيب", "lg_char": "🕵️ الشخصية", "lg_quote": "💬 الاقتباس",
     "tab_all": "🌍 العام", "tab_week": "📅 الأسبوعي",
 })
 T["en"].update({
     "lbm_text": "🏆 <b>Rankings</b>\nPick a section:\n\n🎯 <b>Test</b> — best score out of 10 (overall & weekly)\n☠️ <b>Sudden death</b> — longest correct streak\n🎮 <b>Games</b> — best score in each game\n📅 <b>Daily</b> — today's challenge leaders",
     "lbm_quiz": "🎯 Test ranking", "lbm_sd": "☠️ Sudden-death ranking", "lbm_games": "🎮 Games ranking", "lbm_daily": "📅 Today's leaders",
     "lb_back": "⬅️ Ranking sections", "lb_you_none": "\n\nYou're not on the board yet, play and join in! 💪",
-    "lg_tf": "✅❌ True/False", "lg_song": "🎵 Song", "lg_ord": "📅 Order", "lg_char": "🕵️ Character", "lg_quote": "💬 Quote",
+    "lg_tf": "✅❌ True/False", "lg_ord": "📅 Order", "lg_char": "🕵️ Character", "lg_quote": "💬 Quote",
     "tab_all": "🌍 Overall", "tab_week": "📅 Weekly",
 })
 

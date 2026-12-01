@@ -24,7 +24,7 @@ CAPTION_MAX = 1024          # حد تليجرام للتعليق
 # عنوان اللافتة حسب نوع اللعبة: (عربي، إنجليزي)
 TITLES = {
     "quiz": ("اختبار الأوتاكو", "OTAKU QUIZ"), "sudden": ("الموت المفاجئ", "SUDDEN DEATH"),
-    "tf": ("صح أم خطأ", "TRUE OR FALSE"), "song": ("خمّن الأغنية", "ANIME SONG"),
+    "tf": ("صح أم خطأ", "TRUE OR FALSE"),
     "char": ("من هي الشخصية؟", "WHO IS IT?"), "quote": ("من قال الاقتباس؟", "QUOTE GUESS"),
     "ord": ("أيّها أقدم؟", "WHICH IS OLDER?"), "images": ("أسئلة صور", "PICTURE QUIZ"),
     "mafia": ("المافيا", "MAFIA"), "spy": ("برا السالفة", "ODD ONE OUT"),
@@ -36,7 +36,6 @@ KIND_STYLE = {
     "quiz": ("crown", "1400+ سؤال · ألعاب · تحديات", "1400+ questions · games · challenges"),
     "sudden": ("sweat", "آخر من يبقى يفوز!", "Last one standing wins!"),
     "tf": ("happy", "صح أو خطأ؟ بسرعة!", "True or false? Quick!"),
-    "song": ("star", "خمّن الأنمي من الأغنية", "Guess the anime from the song"),
     "char": ("dizzy", "من هي هذي الشخصية؟", "Who is this character?"),
     "quote": ("happy", "من قال هذا الاقتباس؟", "Who said this quote?"),
     "ord": ("smile", "رتّب الأنمي حسب السنة", "Order the anime by year"),

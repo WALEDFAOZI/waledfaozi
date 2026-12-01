@@ -27,7 +27,7 @@ def test_questions_doubled_valid_and_unique():
 
 def test_games_and_anime_lists_grew_and_stay_safe():
     g = json.loads((ROOT / "data" / "games.json").read_text(encoding="utf-8"))
-    assert len(g["tf"]) >= 85 and len(g["songs"]) >= 60 and len(g["anime"]) >= 55 and len(g["chars"]) >= 50 and len(g["quotes"]) >= 40
+    assert len(g["tf"]) >= 85 and len(g["anime"]) >= 55 and len(g["chars"]) >= 50 and len(g["quotes"]) >= 40
     years = [y for _, y in g["anime"]]
     assert len(g["anime"]) == len({n.lower() for n, _ in g["anime"]}) and all(1950 <= y <= 2026 for y in years)
     anime = json.loads((ROOT / "data" / "anime.json").read_text(encoding="utf-8"))
@@ -60,6 +60,16 @@ def test_player_names_are_direction_isolated_inside_sentences():
     from otaku_bot.html_util import esc_name
     s = esc_name("Moayad <b>")
     assert s == "⁨Moayad &lt;b&gt;⁩"          # معزول الاتجاه ومهروب HTML
+
+
+def test_arabic_quote_banner_uses_the_ready_made_image():
+    import asyncio
+    from otaku_bot import live
+    live._BANNER.clear()
+    img = (ROOT / "assets" / "banners" / "quote_ar.jpg").read_bytes()
+    assert asyncio.run(live.banner("ar", "quote")) == img
+    img_en = (ROOT / "assets" / "banners" / "quote_en.jpg").read_bytes()
+    assert asyncio.run(live.banner("en", "quote")) == img_en
 
 
 def test_more_character_and_anime_names_have_arabic():

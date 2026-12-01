@@ -32,9 +32,6 @@ def round_info(kind: str, rd, data: dict) -> tuple[str, str]:
     if kind == "tf":
         text = data["tf"][rd][0]
         return item_key(text), f"✅❌ {text}"
-    if kind == "song":
-        right = rd["options"][rd["answer"]]
-        return item_key(f"{rd['song']}|{right}"), f"🎵 {rd['song']} → {right}"
     if kind == "char":
         return item_key(rd["text"]["ar"]), f"🕵️ {rd['text']['ar']}"
     if kind == "quote":
@@ -58,18 +55,6 @@ def _clash(a: str, b: str) -> bool:
     if min(len(a), len(b)) < 3:        # أسماء قصيرة مثل «L»: نقارن بالتطابق فقط
         return a == b
     return a in b or b in a
-
-
-def song_rounds(data: dict, rng: random.Random, n: int = 10, hidden=frozenset()) -> list[dict]:
-    names = sorted({a for _, a in data["songs"]})
-    visible = [x for x in data["songs"] if item_key(f"{x[0]}|{x[1]}") not in hidden]
-    out = []
-    for song, anime in rng.sample(visible, min(n, len(visible))):
-        pool = [x for x in names if not _clash(x, anime)]
-        options = [anime] + rng.sample(pool, 3)
-        rng.shuffle(options)
-        out.append({"song": song, "options": options, "answer": options.index(anime)})
-    return out
 
 
 def char_rounds(data: dict, rng: random.Random, n: int = 10, hidden=frozenset()) -> list[dict]:
