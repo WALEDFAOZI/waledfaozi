@@ -262,3 +262,67 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
         return c.jpeg(grain=0.0, quality=92)
     except Exception:  # noqa: BLE001
         return None
+
+
+def make_spy_card(out_name: str, topic: str, outcome: str, rows: list[tuple[str, int, int | None]], round_no: int = 1,
+                  labels: dict | None = None, handle: str = "@Otaku1GalaxyBot") -> bytes | None:
+    """بطاقة نهاية «برا السالفة»: من كان برا السالفة، والسالفة، ما حدث له، ونقاط كل لاعب (والمجموع من الجولة الثانية).
+    rows = [(الاسم، نقاط الجولة، المجموع أو None)]. labels: عناوين الحقول (عربي/إنجليزي). يرجع JPEG أو None."""
+    try:
+        from PIL import ImageDraw
+        from .art import has_tj
+        if not find_font():
+            return None
+        lb = {"title": "برا السالفة", "out": "برا السالفة", "topic": "السالفة", "round": "نقاط الجولة", "total": "المجموع",
+              "none": "ما أحد أخذ نقاطًا هذه الجولة"} | (labels or {})
+        kind_main = "tjx" if has_tj() else "ar"
+        kind_soft = "tj" if has_tj() else "ar"
+        w = 1000
+        shown = rows[:10]
+        n = len(shown)
+        row_h = 62
+        h = 120 + 150 + 110 + (60 + max(1, n) * row_h + 40) + 90
+        c = Canvas(w, h, "spy-card")
+        c.gradient((30, 14, 64), (24, 120, 150))
+        gold, soft = (255, 214, 110), (226, 232, 248)
+        layer = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0)) if False else None
+        c.text((w / 2, 62), strip_emoji(lb["title"]), kind_main, 56, fill=(255, 255, 255), stroke=0)
+        # بطاقتا المعلومات
+        y0 = 120
+        cards = [(lb["out"], out_name), (lb["topic"], topic)]
+        cw = (w - 100 - 24) / 2
+
+        def glass(x0, y0_, x1, y1_, radius=28, fill=(0, 0, 0, 105), outline=(255, 255, 255, 70)):
+            c.overlay(lambda d: d.rounded_rectangle(c.B((x0, y0_, x1, y1_)), radius=radius * S, fill=fill, outline=outline, width=2 * S))
+        for i, (label, value) in enumerate(cards):
+            x0 = 50 + i * (cw + 24)
+            glass(x0, y0, x0 + cw, y0 + 150)
+            c.text((x0 + cw / 2, y0 + 36), strip_emoji(label), kind_soft, 26, fill=gold)
+            _draw_name(c, (x0 + cw / 2, y0 + 96), _safe_name(value, i, 40), 40, cw - 40, (255, 255, 255), stroke=0)
+        # ما حدث
+        oy = y0 + 150 + 22
+        glass(50, oy, w - 50, oy + 76, radius=38, fill=(255, 214, 110, 235), outline=(255, 255, 255, 120))
+        c.text((w / 2, oy + 38), strip_emoji(outcome)[:60], kind_main, c.fit(strip_emoji(outcome)[:60], kind_main, 30, w - 140),
+               fill=(40, 22, 10))
+        # النقاط
+        py = oy + 76 + 26
+        glass(50, py, w - 50, py + 60 + max(1, n) * row_h + 20)
+        has_total = any(r[2] is not None for r in shown)
+        c.text((330, py + 34), strip_emoji(lb["round"]), kind_soft, 24, fill=soft, anchor="mm")
+        if has_total:
+            c.text((130, py + 34), strip_emoji(lb["total"]), kind_soft, 24, fill=soft, anchor="mm")
+        if not shown:
+            c.text((w / 2, py + 60 + row_h / 2), lb["none"], kind_soft, 30, fill=soft)
+        for i, (name, pts, total) in enumerate(shown):
+            y = py + 60 + i * row_h + row_h / 2
+            if i % 2 == 0:
+                c.overlay(lambda d, y=y: d.rounded_rectangle(c.B((62, y - 27, w - 62, y + 27)), radius=18 * S, fill=(255, 255, 255, 20)))
+            _draw_name(c, (690, y), _safe_name(name, i), 32, 400, (255, 255, 255), stroke=0)
+            if has_total and total is not None:
+                c.text((130, y), str(total), kind_main, 32, fill=soft)
+            c.overlay(lambda d, y=y: d.rounded_rectangle(c.B((255, y - 21, 405, y + 21)), radius=21 * S, fill=(255, 214, 110, 235)))
+            c.text((330, y), f"+{pts}" if pts else "0", kind_main, 28, fill=(40, 22, 10))
+        c.text((w / 2, h - 40), handle, "display", 24, fill=soft, stroke=3, stroke_fill=BLACK, arabic=False)
+        return c.jpeg(grain=0.0, quality=92)
+    except Exception:  # noqa: BLE001
+        return None

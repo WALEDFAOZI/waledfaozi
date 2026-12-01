@@ -19,12 +19,13 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message, ReplyParameters
+from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParameters
 
 from . import progress
 from . import activegames
 from .bot import btn, chan_row, kb
 from .errors import report
+from .resultcard import make_spy_card
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .config import ROOT
 from .ctx import Ctx
@@ -256,7 +257,8 @@ def build_spy_router(ctx: Ctx) -> Router:
             return
         await live.edit(bot, g.chat_id, g.live, text, markup)
 
-    async def post(bot: Bot, g: Game, text: str, markup=None, transient: bool = False, keep: bool = False) -> int | None:
+    async def post(bot: Bot, g: Game, text: str, markup=None, transient: bool = False, keep: bool = False,
+                   photo: bytes | None = None) -> int | None:
         """مرحلة جديدة = رسالة جديدة تحت. الرسالة السابقة: المؤقتة تُحذف، والباقية تُزال أزرارها (لا تُضغط بالغلط)."""
         if g.live is not None:
             try:
@@ -273,7 +275,15 @@ def build_spy_router(ctx: Ctx) -> Router:
         if g.thread:
             kw["message_thread_id"] = g.thread
         try:
-            sent = await bot.send_message(g.chat_id, text, parse_mode="HTML", **kw)
+            sent = None
+            if photo:                                           # بطاقة النهاية: صورة بتعليق، وعند فشلها يصل النص
+                try:
+                    sent = await bot.send_photo(g.chat_id, BufferedInputFile(photo, "spy.jpg"), caption=live.fit(text),
+                                                parse_mode="HTML", **kw)
+                except TelegramAPIError:
+                    sent = None
+            if sent is None:
+                sent = await bot.send_message(g.chat_id, text, parse_mode="HTML", **kw)
             g.live = sent.message_id
             if not keep:
                 g.temp_msgs.append(sent.message_id)            # تُحذف بعد ساعة من النهاية (إلا النتيجة)
@@ -568,11 +578,30 @@ def build_spy_router(ctx: Ctx) -> Router:
             lines.append("\n" + t(L, "sp_pts_total", rows="\n".join(
                 f"• {esc(g.players[u].name)}: {v}" for u, v in top if u in g.players)))
         again = [btn(t(L, "sp_again_btn"), f"sp:re:{g.gid}", style="success")]
-        result_mid = await post(bot, g, "\n".join(lines), kb(again, *chan_row(L, bot_link=True)), keep=True)
+        card = None
+        if L == "ar":                                            # بطاقة النهاية (الشكل الزجاجي): نقاط الجولة والمجموع
+            try:
+                top = sorted(pts.items(), key=lambda kv: -kv[1])
+                rows = [(g.players[u].name, v, g.scores.get(u) if g.session_round > 1 else None) for u, v in top]
+                card = await asyncio.wait_for(asyncio.to_thread(
+                    make_spy_card, out.name, real, outcome, rows, g.session_round), 25)
+            except Exception:  # noqa: BLE001
+                card = None
+        result_mid = await post(bot, g, "\n".join(lines), kb(again, *chan_row(L, bot_link=True)), keep=True, photo=card)
         REPLAY[g.gid] = {"chat_id": g.chat_id, "host_id": g.host_id, "host_name": g.host_name, "lang": g.lang,
                          "reply_to": g.reply_to, "thread": g.thread, "scores": dict(g.scores),
                          "round": g.session_round, "cat": g.cat, "players": {u: p.name for u, p in g.players.items()}}
         schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)   # الجولات تنحذف بعد ساعة
+        if g.host_id and result_mid:                             # نتيجة المضيف في الخاص: زر «جولة أخرى»
+            hk = kb([btn(t(db.get_lang(g.host_id), "sp_again_btn"), f"sp:re:{g.gid}", style="success")])
+            if card:
+                try:
+                    await bot.send_photo(g.host_id, BufferedInputFile(card, "spy.jpg"), caption=live.fit("\n".join(lines)),
+                                         parse_mode="HTML", reply_markup=hk)
+                except TelegramAPIError:
+                    await dm(bot, g.host_id, "\n".join(lines), hk)
+            else:
+                await dm(bot, g.host_id, "\n".join(lines), hk)
         for p in g.players.values():
             if db.is_admin(p.uid):
                 continue
@@ -678,13 +707,11 @@ def build_spy_router(ctx: Ctx) -> Router:
         g.dirty = True
         await c.answer(t(L, "sp_cat_voted"))
 
-    @cbs.callback_query(F.data.regexp(r"^sp:re:\d+$"))
-    async def cb_again(c: CallbackQuery):
-        """جولة أخرى: تبدأ فورًا لنفس اللاعبين، وتتراكم النقاط. لمن لعب الجولة السابقة أو أدمن."""
-        L = db.group_lang(c.message.chat.id)
+    async def start_again(bot: Bot, c: CallbackQuery, L: str, in_group: bool) -> None:
+        """جولة أخرى: تبدأ فورًا لنفس اللاعبين، وتتراكم النقاط. لمن لعب الجولة السابقة أو أدمن (أو المضيف من الخاص)."""
         gid = int(c.data.split(":")[2])
         info = REPLAY.get(gid)
-        if not info or info["chat_id"] != c.message.chat.id:
+        if not info or (in_group and info["chat_id"] != c.message.chat.id):
             await c.answer(t(L, "sp_gone"), show_alert=True)
             return
         uid = c.from_user.id
@@ -697,13 +724,27 @@ def build_spy_router(ctx: Ctx) -> Router:
             return
         REPLAY.pop(gid, None)
         await c.answer()
+        if not in_group:                                         # من الخاص: يزول الزر بعد الضغط
+            try:
+                await c.message.edit_reply_markup(reply_markup=None)
+            except TelegramAPIError:
+                pass
         g = new_game(info["chat_id"], info["host_id"], info["host_name"], info["reply_to"], info["thread"], info["lang"])
         g.players = {u: Player(u, n) for u, n in info["players"].items()}
         g.scores, g.session_round, g.replay = dict(info["scores"]), info["round"] + 1, True
         g.cat = info.get("cat")
         games[g.chat_id] = g
         touch(g)
-        g.task = asyncio.create_task(run(c.bot, g))
+        g.task = asyncio.create_task(run(bot, g))
+
+    @cbs.callback_query(F.data.regexp(r"^sp:re:\d+$"))
+    async def cb_again(c: CallbackQuery):
+        await start_again(c.bot, c, db.group_lang(c.message.chat.id), True)
+
+    @pm.callback_query(F.data.regexp(r"^sp:re:\d+$"))
+    async def cb_again_private(c: CallbackQuery):
+        """المضيف من نتيجته الخاصة: جولة أخرى في نفس المجموعة."""
+        await start_again(c.bot, c, db.get_lang(c.from_user.id), False)
 
     @cbs.callback_query(F.data.regexp(r"^sp:j:\d+$"))
     async def cb_join(c: CallbackQuery):
