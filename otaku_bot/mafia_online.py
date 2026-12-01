@@ -252,14 +252,37 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             rows = [[btn(x.name[:24], f"mo:n:{room.rid}:{s.role}:{x.uid}")] for x in opts]
             await say(bot, s.uid, t(L, "mo_pick_" + s.role), kb(*rows))
         deadline = time.monotonic() + NIGHT_SECS
-        while time.monotonic() < deadline and not _night_complete(room):
-            await asyncio.sleep(0.5)
+        while time.monotonic() < deadline:
+            if _night_complete(room):
+                break
+            await asyncio.sleep(0.1)
+        # إذا انتهت المهلة الزمنية، اختر تلقائياً لمن لم يختر
+        for s in alive(room):
+            if s.role == "killer" and s.uid not in room.night_picks:
+                # اختر هدفًا عشوائياً للقاتل
+                pool = [x.uid for x in alive(room) if x.role != "killer"]
+                if pool:
+                    room.night_picks[s.uid] = rng.choice(pool)
+            elif s.role == "doctor" and "doctor" not in room.night_actions:
+                # الطبيب يختار حماية عشوائية
+                opts = [x.uid for x in alive(room) if x.uid != room.last_protect]
+                if opts:
+                    room.night_actions["doctor"] = rng.choice(opts)
+            elif s.role == "detective" and "detective" not in room.night_actions:
+                # المحقق يختار فحص عشوائي
+                opts = [x.uid for x in alive(room) if x.uid != s.uid and x.uid not in room.checked]
+                if not opts:
+                    opts = [x.uid for x in alive(room) if x.uid != s.uid]
+                if opts:
+                    room.night_actions["detective"] = rng.choice(opts)
+                    room.checked.add(room.night_actions["detective"])
 
     def _night_complete(room: Room) -> bool:
         """كل قاتل اختار، والطبيب والمحقق (إن كانا أحياء) اختارا."""
-        if any(s.role == "killer" for s in alive(room)) and not room.night_picks:
-            return False                                 # يكفي أن يختار أول قاتل (الأسبقية له)
+        # يجب أن يختار ALL القتلة الأحياء
         for s in alive(room):
+            if s.role == "killer" and s.uid not in room.night_picks:
+                return False
             if s.role in ("doctor", "detective") and s.role not in room.night_actions:
                 return False
         return True
@@ -338,8 +361,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         await broadcast(bot, room, "mo_talk", r=room.round, s=TALK_SECS, photo="discuss.jpg")
         deadline = time.monotonic() + TALK_SECS
         while time.monotonic() < deadline:
-            await asyncio.sleep(0.5)
-        room.state = "vote"
+            await asyncio.sleep(0.1)
 
     @r.message(F.text)
     async def on_talk(m: Message):
@@ -378,11 +400,15 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                 rows.insert(0, [btn(t(L, "mo_reveal_btn"), f"mo:rv:{room.rid}")])
             await say(bot, s.uid, t(L, "mo_vote_pick"), kb(*rows))
         deadline = time.monotonic() + VOTE_SECS
-        while time.monotonic() < deadline and len(room.votes) < len(alive_now):
-            await asyncio.sleep(0.5)
+        while time.monotonic() < deadline:
+            if len(room.votes) >= len(alive_now):
+                break
+            await asyncio.sleep(0.1)
         ids = {s.uid for s in alive_now}
+        # تأكد من أن الجميع صوّتوا (من لم يصوّت: صوته على نفسه)
         for uid in ids:
-            room.votes.setdefault(uid, uid)                 # من لم يصوّت: صوته على نفسه ويُحسب 1 (مثل القروبات)
+            if uid not in room.votes:
+                room.votes[uid] = uid
         ballots = {v: tgt for v, tgt in room.votes.items() if tgt}
         out = M.vote(ids, ballots, vote_weights(room))
         return out
@@ -499,8 +525,10 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             if rows:
                 await say(bot, s.uid, t(L, "mo_joker_pick"), kb(*rows))
         deadline = time.monotonic() + 60
-        while time.monotonic() < deadline and room.joker_pick is None:
-            await asyncio.sleep(0.5)
+        while time.monotonic() < deadline:
+            if room.joker_pick is not None:
+                break
+            await asyncio.sleep(0.1)
         victim = room.joker_pick if room.joker_pick is not None else rng.choice(sorted(s.uid for s in others))
         room.seats[victim].alive = False
         room.joker_pick = victim
