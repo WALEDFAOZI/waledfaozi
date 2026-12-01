@@ -211,6 +211,14 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
         cols = 2 if n > 6 else 1
         per = (n + cols - 1) // cols
         gold, soft = (255, 214, 110), (226, 232, 248)
+        # كل الأشكال الشفافة تُرسم على طبقة واحدة بحجم اللوحة (أخف بكثير في الذاكرة والزمن) ثم تُلصق مرة واحدة
+        layer = Image.new("RGBA", ((x1 - x0) * S, (y1 - y0) * S), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(layer)
+
+        def LB(box):
+            a, b, cc, dd = box
+            return ((a - x0) * S, (b - y0) * S, (cc - x0) * S, (dd - y0) * S)
+        texts: list = []                                      # النصوص تُرسم بعد لصق الطبقة
         # الإحصاءات: شارات زجاجية متساوية العرض
         chip_h, chip_y = 82, y0 + 24
         if stats:
@@ -218,10 +226,11 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
             cw = (x1 - x0 - 64 - gap * (len(stats) - 1)) / len(stats)
             for i, (label, value) in enumerate(stats):
                 cx0 = x0 + 32 + i * (cw + gap)
-                c.overlay(lambda d, cx0=cx0: d.rounded_rectangle(c.B((cx0, chip_y, cx0 + cw, chip_y + chip_h)), radius=26 * S,
-                                                                  fill=(0, 0, 0, 120), outline=(255, 214, 110, 170), width=2 * S))
-                c.text((cx0 + cw / 2, chip_y + 29), strip_emoji(value), kind_main, 40, fill=gold)
-                c.text((cx0 + cw / 2, chip_y + 62), strip_emoji(label), "tj" if has_tj() else "ar", 22, fill=soft)
+                ld.rounded_rectangle(LB((cx0, chip_y, cx0 + cw, chip_y + chip_h)), radius=26 * S,
+                                     fill=(0, 0, 0, 120), outline=(255, 214, 110, 170), width=2 * S)
+                texts.append(lambda cx0=cx0, cw=cw, value=value, label=label: (
+                    c.text((cx0 + cw / 2, chip_y + 29), strip_emoji(value), kind_main, 40, fill=gold),
+                    c.text((cx0 + cw / 2, chip_y + 62), strip_emoji(label), "tj" if has_tj() else "ar", 22, fill=soft)))
         list_top = chip_y + (chip_h + 22 if stats else 0)
         avail = y1 - 26 - list_top
         row_h = min(68.0, avail / per)                       # صفوف أصغر عند كثرة اللاعبين حتى تتسع كلها
@@ -233,19 +242,22 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
             cx0 = x0 + 32 + col * colw
             y = top + r * row_h + row_h / 2
             inner = row_h - 10 * k
-            c.overlay(lambda d, cx0=cx0, y=y, inner=inner: d.rounded_rectangle(
-                c.B((cx0 + 8, y - inner / 2, cx0 + colw - 8, y + inner / 2)), radius=int(18 * k) * S,
-                fill=(255, 255, 255, 22 if r % 2 == 0 else 10)))
+            ld.rounded_rectangle(LB((cx0 + 8, y - inner / 2, cx0 + colw - 8, y + inner / 2)), radius=int(18 * k) * S,
+                                 fill=(255, 255, 255, 22 if r % 2 == 0 else 10))
             pill_w, pill_h = 156, 40 * k
             px = cx0 + colw - 22 - pill_w / 2
             fill, border = ROLE_STYLE.get(kind, ROLE_STYLE["citizen"])
-            c.overlay(lambda d, px=px, y=y, fill=fill, border=border, pill_h=pill_h: d.rounded_rectangle(
-                c.B((px - pill_w / 2, y - pill_h / 2, px + pill_w / 2, y + pill_h / 2)), radius=int(pill_h / 2) * S,
-                fill=fill + (235,), outline=border + (255,), width=2 * S))
+            ld.rounded_rectangle(LB((px - pill_w / 2, y - pill_h / 2, px + pill_w / 2, y + pill_h / 2)), radius=int(pill_h / 2) * S,
+                                 fill=fill + (235,), outline=border + (255,), width=2 * S)
             rl = strip_emoji(role)[:10]
-            c.text((px, y), rl, kind_main, c.fit(rl, kind_main, 27 * k, pill_w - 26), fill=(255, 255, 255))
             nm = _safe_name(name, i)
-            _draw_name(c, (cx0 + 22 + (colw - pill_w - 70) / 2, y), nm, 33 * k, colw - pill_w - 84, (255, 255, 255), stroke=0)
+            texts.append(lambda px=px, y=y, rl=rl, k=k, cx0=cx0, nm=nm: (
+                c.text((px, y), rl, kind_main, c.fit(rl, kind_main, 27 * k, pill_w - 26), fill=(255, 255, 255)),
+                _draw_name(c, (cx0 + 22 + (colw - pill_w - 70) / 2, y), nm, 33 * k, colw - pill_w - 84, (255, 255, 255), stroke=0)))
+        c.img.alpha_composite(layer, (x0 * S, y0 * S))
+        c.d = ImageDraw.Draw(c.img)
+        for draw in texts:
+            draw()
         c.text((w / 2, h - 30), handle, "display", 26, fill=soft, stroke=3, stroke_fill=BLACK, arabic=False)   # الحقوق في آخر الصورة
         return c.jpeg(grain=0.0, quality=92)
     except Exception:  # noqa: BLE001

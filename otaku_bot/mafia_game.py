@@ -939,12 +939,19 @@ def build_mafia_router(ctx: Ctx) -> Router:
                      (t(L, "mf_stat_alive"), str(sum(1 for p in g.players.values() if p.alive))),
                      (t(L, "mf_stat_mafia"), str(sum(1 for p in g.players.values() if p.role == "killer"))),
                      (t(L, "mf_stat_players"), str(len(g.players)))]
-            card = await asyncio.to_thread(make_template_card, str(path), rows, stats, panel)
+            try:                                           # الرسم في خيط مستقل وبمهلة: لا يعطّل ظهور النتيجة على استضافة بطيئة
+                card = await asyncio.wait_for(asyncio.to_thread(make_template_card, str(path), rows, stats, panel), 25)
+            except Exception:  # noqa: BLE001
+                log.exception("end card render failed")
+                card = None
         if card is None:
-            sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
-            card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
-                                   t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
-                                   winner=w if w in ("town", "mafia", "solo") else "draw")
+            try:
+                sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
+                card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
+                                       t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
+                                       winner=w if w in ("town", "mafia", "solo") else "draw")
+            except Exception:  # noqa: BLE001
+                card = None                                  # بلا بطاقة: تصل النتيجة نصًا
         result_mid = await show(bot, g, result,
                                 kb(*chan_row(L, bot_link=True), [btn(t(L, "mf_rematch_btn"), f"mf:re:{g.gid}", style="success")]),
                                 status=True, photo=card)                    # النتيجة بصورة النهاية (بطاقة فوز المواطنين/المافيا)
@@ -1147,6 +1154,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             log.exception("mafia crashed in %s", g.chat_id)
             try:                                              # الخطأ يظهر في القناة/المجموعة بدل أن تقف اللعبة بصمت
                 await show(bot, g, t(L, "mf_crashed"), None)
+                await post_discuss(bot, g, t(L, "mf_crashed"))   # وفي تعليقات القناة أيضًا (الأخبار هناك تصل خاصةً فقط)
             except Exception:  # noqa: BLE001
                 pass
         finally:
