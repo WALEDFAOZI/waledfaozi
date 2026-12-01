@@ -19,7 +19,7 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramFor
 from aiogram.filters import Command, CommandObject
 from aiogram.types import CallbackQuery, ChatMemberUpdated, Message, ReplyParameters
 
-from . import board, live, progress
+from . import activegames, board, live, progress
 from .bot import btn, esc, kb
 from .ctx import Ctx
 from .games import load_games, order_rounds, quote_rounds, char_rounds, song_rounds, tf_rounds
@@ -29,6 +29,7 @@ from .texts import t
 from .thread_anchor import ANON_ADMIN_ID, anchor_id, identity
 from .expiry import LOBBY_EXPIRE_SECS
 from .usererr import explain
+from .errors import report
 from .timeutil import week_start
 
 log = logging.getLogger(__name__)
@@ -489,12 +490,14 @@ def build_group_router(ctx: Ctx) -> Router:
         except asyncio.CancelledError:
             await edit(bot, g, g.live, t(g.lang, "gp_stopped"), None, caption=g.live_photo)
             raise
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.exception("group game crashed in %s", g.chat_id)
+            await report(bot, ctx, f"مسابقة جماعية ({g.kind})", e, f"المحادثة {g.chat_id}")
         finally:
             g.state = "done"
             if games.get(g.chat_id) is g:
                 games.pop(g.chat_id, None)
+            activegames.clear(db, "quiz", g.chat_id, g.gid)
             cooldown[g.chat_id] = time.monotonic()
 
     # ── الأوامر ────────────────────────────────────────────
@@ -532,6 +535,7 @@ def build_group_router(ctx: Ctx) -> Router:
         if g.live is None:                                                    # لا صلاحية للإرسال
             games.pop(m.chat.id, None)
             return
+        activegames.mark(db, "quiz", g.chat_id, g.gid, g.live, g.host_id, g.lang)
         g.task = asyncio.create_task(run(bot, g))
 
     @r.message(Command(*CMD_KIND.keys()))
@@ -620,6 +624,7 @@ def build_group_router(ctx: Ctx) -> Router:
         g.live, g.live_photo, g.live_media = info["mid"], info["photo"], info["media"]   # نفس الرسالة تتحول إلى اللوبي
         games[g.chat_id] = g
         await live_show(c.bot, g, lobby_text(g, int(g.lobby_secs)), lobby_markup(g))
+        activegames.mark(db, "quiz", g.chat_id, g.gid, g.live, g.host_id, g.lang)
         g.task = asyncio.create_task(run(c.bot, g))
         try:                                                  # رابط الرسالة لمن شارك (للقنوات العامة)
             uname = (await c.bot.get_chat(g.chat_id)).username
@@ -918,6 +923,7 @@ def build_group_router(ctx: Ctx) -> Router:
             games.pop(chat_id, None)
             await c.answer((t(L, "ch_publish_fail") + "\n\n" + send_errors.get(chat_id, ""))[:200], show_alert=True)
             return
+        activegames.mark(db, "quiz", g.chat_id, g.gid, g.live, g.host_id, g.lang)
         g.task = asyncio.create_task(run(c.bot, g))
         await c.answer(t(L, "ch_started_toast"))
         await c.message.answer(t(L, "ch_started"), parse_mode="HTML", reply_markup=kb(

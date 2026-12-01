@@ -20,6 +20,7 @@ from aiogram.types import CallbackQuery, Message
 from . import mafia as M
 from . import online_notify
 from .bot import btn, kb
+from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .ctx import Ctx
 from .texts import t
@@ -449,8 +450,9 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                     await broadcast(bot, room, "mf_no_exec")
                 if _finished(room):
                     return await finish(bot, room)
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.exception("online mafia room %s failed", room.rid)
+            await report(bot, ctx, "مافيا أونلاين", e, f"الغرفة {room.rid}")
         finally:
             for uid in room.seats:
                 user_room.pop(uid, None)

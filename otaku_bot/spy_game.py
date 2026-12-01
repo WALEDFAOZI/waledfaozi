@@ -22,7 +22,9 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message, ReplyParameters
 
 from . import progress
+from . import activegames
 from .bot import btn, chan_row, kb
+from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .config import ROOT
 from .ctx import Ctx
@@ -490,12 +492,14 @@ def build_spy_router(ctx: Ctx) -> Router:
         except asyncio.CancelledError:
             await show(bot, g, t(L, "sp_stopped"), None)
             raise
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.exception("spy crashed in %s", g.chat_id)
+            await report(bot, ctx, "برا السالفة", e, f"المحادثة {g.chat_id}")
         finally:
             g.state = "done"
             if games.get(g.chat_id) is g:
                 games.pop(g.chat_id, None)
+            activegames.clear(db, "spy", g.chat_id, g.gid)
             cooldown[g.chat_id] = time.monotonic()
 
     async def voting(bot: Bot, g: Game) -> None:
@@ -611,6 +615,7 @@ def build_spy_router(ctx: Ctx) -> Router:
         if g.live is None:
             games.pop(c.message.chat.id, None)
             return
+        activegames.mark(db, "spy", g.chat_id, g.gid, g.live, g.host_id, g.lang)
         g.task = asyncio.create_task(run(c.bot, g))
 
     # ── الأوامر والرسائل ────────────────────────────────────
@@ -633,6 +638,7 @@ def build_spy_router(ctx: Ctx) -> Router:
         if g.live is None:
             games.pop(m.chat.id, None)
             return
+        activegames.mark(db, "spy", g.chat_id, g.gid, g.live, g.host_id, g.lang)
         g.task = asyncio.create_task(run(m.bot, g))
 
     @msgs.message(F.text, ~F.text.startswith("/"))

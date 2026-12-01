@@ -18,6 +18,7 @@ from . import progress
 from .bot import btn, chan_row, esc, kb
 from .config import ROOT
 from .ctx import Ctx
+from .errors import report
 from .texts import t
 from . import online_notify
 
@@ -181,8 +182,9 @@ def build_online_router(ctx: Ctx) -> Router:
             await finish(bot, m)
         except asyncio.CancelledError:
             raise
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.exception("online match crashed %s", m.mid)
+            await report(bot, ctx, "لعب أونلاين", e, f"المباراة {m.mid}")
         finally:
             for uid in m.players:
                 user_match.pop(uid, None)

@@ -1862,3 +1862,6 @@ T["en"]["mf_unreachable"] = "🚫 <b>Did not open the bot in private or blocked 
 
 T["ar"]["mf_rematch_started"] = "🔄 بدأت لعبة جديدة في نفس الرسالة! سيصل المشاركين إشعار للانضمام."
 T["en"]["mf_rematch_started"] = "🔄 A new game started in the same message! Previous players get a join notice."
+
+T["ar"]["ag_restart"] = "⚠️ <b>توقفت هذه اللعبة</b> لأن البوت أُعيد تشغيله. ابدأ لعبة جديدة."
+T["en"]["ag_restart"] = "⚠️ <b>This game stopped</b> because the bot restarted. Start a new one."

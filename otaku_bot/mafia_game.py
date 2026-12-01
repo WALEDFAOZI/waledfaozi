@@ -24,6 +24,7 @@ from . import mafia as M
 from . import progress
 from . import ui
 from .bot import btn, chan_row, kb
+from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .ctx import Ctx
 from pathlib import Path
@@ -38,6 +39,7 @@ from .texts import t
 from .thread_anchor import anchor_id, reply_anchored
 from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
 from . import memory
+from . import activegames
 
 log = logging.getLogger(__name__)
 
@@ -1150,8 +1152,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except asyncio.CancelledError:
             await show(bot, g, t(L, "mf_stopped"), None)
             raise
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.exception("mafia crashed in %s", g.chat_id)
+            await report(bot, ctx, "المافيا", e, f"المحادثة {g.chat_id} · الجولة {g.round} · الحالة {g.state}")
             try:                                              # الخطأ يظهر في القناة/المجموعة بدل أن تقف اللعبة بصمت
                 await show(bot, g, t(L, "mf_crashed"), None)
                 await post_discuss(bot, g, t(L, "mf_crashed"))   # وفي تعليقات القناة أيضًا (الأخبار هناك تصل خاصةً فقط)
@@ -1170,6 +1173,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass
             if games.get(g.chat_id) is g:
                 games.pop(g.chat_id, None)
+            activegames.clear(db, "mafia", g.chat_id, g.gid)
             cooldown[g.chat_id] = time.monotonic()
 
     def new_game(chat_id: int, scope: str, host_id: int, host_name: str, reply_to, thread, lang: str) -> Game:
@@ -1190,6 +1194,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.live is None:
             games.pop(g.chat_id, None)
             return False
+        activegames.mark(db, "mafia", g.chat_id, g.gid, g.live, g.host_id, g.lang)     # تُغلق بإعلان لو أُعيد تشغيل البوت
         await push_config(bot, g)
         g.task = asyncio.create_task(run(bot, g))
         return True

@@ -65,7 +65,10 @@ class SubGate(BaseMiddleware):
 
 
 class Guard(BaseMiddleware):
-    """يسجّل أي تحديث أبطأ من ثانية، وإن فشل المعالج يردّ على الزر حتى لا يبقى «يحمّل» بلا نهاية."""
+    """يسجّل أي تحديث أبطأ من ثانية، وإن فشل المعالج يردّ على الزر حتى لا يبقى «يحمّل» بلا نهاية، ويبلّغ المالك."""
+
+    def __init__(self, ctx=None):
+        self.ctx = ctx
 
     async def __call__(self, handler, event, data):
         t0 = time.monotonic()
@@ -77,8 +80,11 @@ class Guard(BaseMiddleware):
                             age, getattr(event, "text", None))
         try:
             return await handler(event, data)
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.exception("handler failed")
+            if self.ctx is not None and getattr(event, "bot", None) is not None:
+                from .errors import report
+                await report(event.bot, self.ctx, "معالج تحديث", e, str(getattr(event, "data", None) or getattr(event, "text", None) or "")[:80])
             if isinstance(event, CallbackQuery):
                 try:
                     await event.answer("⚠️ حدث خطأ مؤقت، جرّب مرة ثانية · Temporary error, please try again")
@@ -100,8 +106,8 @@ async def _tell_owners(bot: Bot, ctx: Ctx, text: str) -> None:
 
 def build_dispatcher(ctx: Ctx) -> Dispatcher:
     dp = Dispatcher()
-    dp.message.outer_middleware(Guard())
-    dp.callback_query.outer_middleware(Guard())
+    dp.message.outer_middleware(Guard(ctx))
+    dp.callback_query.outer_middleware(Guard(ctx))
     dp.callback_query.outer_middleware(SubGate(ctx))
     dp.include_router(build_admin_router(ctx))   # أولًا: محميّ بفلتر المشرفين
     from .admin import GameGate
@@ -221,6 +227,8 @@ async def run(settings: Settings) -> None:
     except (TelegramNetworkError, TelegramServerError, TelegramRetryAfter, asyncio.TimeoutError, OSError):
         log.warning("chess: bot username not known yet")
     from .expiry import restore as restore_deletes
+    from .activegames import sweep as close_dead_games
+    await close_dead_games(bot, db)                                  # ألعاب ماتت مع إعادة التشغيل: تُغلق بإعلان
     restored = await restore_deletes(bot)                           # يكمل الحذف المؤجل اللي كان قبل إعادة التشغيل
     if restored:
         log.info("resumed %d scheduled deletions", restored)
