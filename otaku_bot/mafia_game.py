@@ -359,8 +359,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.players[victim].alive = False
         g.joker_pick = victim
         Lv = db.get_lang(g.players[victim].uid)
-        await dm(bot, g.players[victim].uid, t(Lv, "mf_you_died"), mute_kb(g, g.players[victim].uid),
-                 photo="you_died.jpg" if Lv == "ar" else None)
+        await dm(bot, g.players[victim].uid, t(Lv, "mf_you_joker"), mute_kb(g, g.players[victim].uid),
+                 photo="joker_took.jpg" if Lv == "ar" else None)
         g.state = "day"
         took = t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name))
         if g.players[victim].role == "killer":                  # من المافيا: يُكشف
