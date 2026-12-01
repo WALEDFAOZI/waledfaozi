@@ -1128,7 +1128,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             await dm(bot, p.uid, t(Lp, "mf_detect_res", name=esc(g.players[tid].name),
                                                    team=t(Lp, "mf_team_" + team_key)),
                                      photo=(("detect_town.jpg" if team_key == M.TOWN else "detect_mafia.jpg") if Lp == "ar" else None))   # نتيجة التحقيق: بصورة
-                w = M.winner(roles_map, {p.uid for p in alive_players(g)})
+                current_roles = {p.uid: p.role for p in g.players.values()}
+                w = M.winner(current_roles, {p.uid for p in alive_players(g)})
                 if w:
                     await finish(bot, g, w)
                     return
@@ -1166,7 +1167,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
                     return
-                w = M.winner(roles_map, {p.uid for p in alive_players(g)}, last_voted=last)
+                current_roles = {p.uid: p.role for p in g.players.values()}
+                w = M.winner(current_roles, {p.uid for p in alive_players(g)}, last_voted=last)
                 if w:
                     await finish(bot, g, w)
                     return
