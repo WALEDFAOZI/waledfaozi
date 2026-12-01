@@ -1193,6 +1193,17 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await post_discuss(bot, g, t(L, "mf_crashed"))   # وفي تعليقات القناة أيضًا (الأخبار هناك تصل خاصةً فقط)
             except Exception:  # noqa: BLE001
                 pass
+            try:                                              # رسالة في الخاص للمضيف توضح السبب
+                await bot.send_message(g.host_id,
+                    f"⚠️ <b>خطأ في لعبة المافيا</b>\n\n"
+                    f"<i>السبب:</i> <code>{type(e).__name__}</code>\n"
+                    f"<i>التفاصيل:</i> <code>{str(e)[:200]}</code>\n\n"
+                    f"<i>الجولة:</i> {g.round}\n"
+                    f"<i>الحالة:</i> {g.state}\n\n"
+                    f"تم إبلاغ فريق التطوير بهذا الخطأ ✓",
+                    parse_mode="HTML")
+            except Exception:  # noqa: BLE001
+                pass
         finally:
             g.state = "done"
             if g.gone:
