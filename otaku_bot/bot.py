@@ -155,6 +155,19 @@ def more_kb(L: str) -> InlineKeyboardMarkup:
               [btn(t(L, "btn_menu"), "menu")])
 
 
+async def answer_query_safe(handler, event, data):
+    """معالج آمن: لا يرمي خطأ إذا كانت callback query قديمة جداً."""
+    try:
+        return await handler(event, data)
+    except TelegramBadRequest as e:
+        if "query is too old" in str(e).lower() or "query id is invalid" in str(e).lower():
+            try:
+                await event.answer()
+            except TelegramBadRequest:
+                pass
+        else:
+            raise
+
 def build_router(ctx: Ctx) -> Router:
     r = Router()
     db, rng, settings = ctx.db, ctx.rng, ctx.settings
@@ -162,6 +175,7 @@ def build_router(ctx: Ctx) -> Router:
     r.message.filter(F.chat.type == "private")                    # الخاص فقط؛ المجموعات لها router مستقل (group.py)
     r.callback_query.filter(F.message.chat.type == "private")
     r.callback_query.outer_middleware(ClearState())
+    r.callback_query.outer_middleware(answer_query_safe)
 
     @r.inline_query()
     async def on_inline(q: InlineQuery):
