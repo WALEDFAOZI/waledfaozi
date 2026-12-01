@@ -613,11 +613,35 @@ def build_mafia_router(ctx: Ctx) -> Router:
                    kb(*await open_private_rows(bot, L)), status=True, photo="night_start.jpg")      # الليل يبدأ: بصورة
         deadline = time.monotonic() + g.night_secs
         reminded = False
-        while time.monotonic() < deadline and g.state == "night" and not night_complete(g):
+        while time.monotonic() < deadline and g.state == "night":
+            if night_complete(g):
+                break
             if not reminded and time.monotonic() > deadline - g.night_secs / 2:
                 reminded = True
                 await remind_night(bot, g)
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.1)
+        # إذا انتهت المهلة، اختر تلقائياً لمن لم يختر
+        if not g.night_picks:
+            for p in alive_players(g):
+                if p.role == "killer":
+                    pool = [q.uid for q in alive_players(g) if q.role != "killer"]
+                    if pool:
+                        g.night_picks[p.uid] = rng.choice(pool)
+                    break
+        if "doctor" not in g.night_actions:
+            opts = [q.uid for q in alive_players(g) if q.uid != g.last_protect]
+            if opts:
+                g.night_actions["doctor"] = rng.choice(opts)
+        if "detective" not in g.night_actions:
+            for p in alive_players(g):
+                if p.role == "detective":
+                    opts = [q.uid for q in alive_players(g) if q.uid != p.uid and q.uid not in g.checked]
+                    if not opts:
+                        opts = [q.uid for q in alive_players(g) if q.uid != p.uid]
+                    if opts:
+                        g.night_actions["detective"] = rng.choice(opts)
+                        g.checked.add(g.night_actions["detective"])
+                    break
 
     def resolve_night(g: Game):
         roles = {p.uid: p.role for p in g.players.values()}
@@ -651,7 +675,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await notify_mayor(bot, g)                            # العمدة يقدر يكشف نفسه من بداية النقاش
         deadline = time.monotonic() + g.discuss_secs
         while time.monotonic() < deadline and g.state == "day" and not g.gone:
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.1)
         if g.state != "day" or g.gone:
             return None
         # ٢) التصويت: تظهر الأزرار وتبدأ النافذة
@@ -675,7 +699,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if not reminded and time.monotonic() > g.vote_deadline - g.day_secs / 2:
                 reminded = True
                 await remind_vote(bot, g)
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.1)
         g.voting = False                                    # أُغلق التصويت: لا أصوات بعد الآن
         missed = [p for p in alive_players(g) if p.uid not in g.votes]
         if missed:                                          # من لم يصوّت: صوته يُحسب على نفسه (لا يطرد أحدًا)
