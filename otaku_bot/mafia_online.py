@@ -257,32 +257,36 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                 break
             await asyncio.sleep(0.1)
         # إذا انتهت المهلة الزمنية، اختر تلقائياً لمن لم يختر
-        for s in alive(room):
-            if s.role == "killer" and s.uid not in room.night_picks:
-                # اختر هدفًا عشوائياً للقاتل
-                pool = [x.uid for x in alive(room) if x.role != "killer"]
-                if pool:
-                    room.night_picks[s.uid] = rng.choice(pool)
-            elif s.role == "doctor" and "doctor" not in room.night_actions:
-                # الطبيب يختار حماية عشوائية
-                opts = [x.uid for x in alive(room) if x.uid != room.last_protect]
-                if opts:
-                    room.night_actions["doctor"] = rng.choice(opts)
-            elif s.role == "detective" and "detective" not in room.night_actions:
-                # المحقق يختار فحص عشوائي
-                opts = [x.uid for x in alive(room) if x.uid != s.uid and x.uid not in room.checked]
-                if not opts:
-                    opts = [x.uid for x in alive(room) if x.uid != s.uid]
-                if opts:
-                    room.night_actions["detective"] = rng.choice(opts)
-                    room.checked.add(room.night_actions["detective"])
+        if not room.night_picks:
+            # لا قاتل اختار: اختر هدفًا عشوائياً لأول قاتل حي
+            for s in alive(room):
+                if s.role == "killer":
+                    pool = [x.uid for x in alive(room) if x.role != "killer"]
+                    if pool:
+                        room.night_picks[s.uid] = rng.choice(pool)
+                    break
+        if "doctor" not in room.night_actions:
+            # الطبيب لم يختر: اختر حماية عشوائية
+            opts = [x.uid for x in alive(room) if x.uid != room.last_protect]
+            if opts:
+                room.night_actions["doctor"] = rng.choice(opts)
+        if "detective" not in room.night_actions:
+            # المحقق لم يختر: اختر فحص عشوائي
+            for s in alive(room):
+                if s.role == "detective":
+                    opts = [x.uid for x in alive(room) if x.uid != s.uid and x.uid not in room.checked]
+                    if not opts:
+                        opts = [x.uid for x in alive(room) if x.uid != s.uid]
+                    if opts:
+                        room.night_actions["detective"] = rng.choice(opts)
+                        room.checked.add(room.night_actions["detective"])
+                    break
 
     def _night_complete(room: Room) -> bool:
-        """كل قاتل اختار، والطبيب والمحقق (إن كانا أحياء) اختارا."""
-        # يجب أن يختار ALL القتلة الأحياء
+        """أول قاتل اختار ضحيته، والطبيب والمحقق (إن كانا أحياء) اختارا."""
+        if any(s.role == "killer" for s in alive(room)) and not room.night_picks:
+            return False                                 # لم يختر أي قاتل بعد
         for s in alive(room):
-            if s.role == "killer" and s.uid not in room.night_picks:
-                return False
             if s.role in ("doctor", "detective") and s.role not in room.night_actions:
                 return False
         return True
