@@ -60,3 +60,13 @@ def test_player_names_are_direction_isolated_inside_sentences():
     from otaku_bot.html_util import esc_name
     s = esc_name("Moayad <b>")
     assert s == "⁨Moayad &lt;b&gt;⁩"          # معزول الاتجاه ومهروب HTML
+
+
+def test_more_character_and_anime_names_have_arabic():
+    from otaku_bot.names import loc
+    assert loc("Jiraiya", "ar") == "جيرايا (Jiraiya)"
+    assert loc("Kenpachi Zaraki", "ar") == "كينباتشي زاراكي (Kenpachi Zaraki)"
+    assert loc("Zom 100", "ar") == "زوم 100 (Zom 100)"
+    assert loc("Jiraiya", "en") == "Jiraiya"                                   # الإنجليزية لا تتغير
+    from otaku_bot.spy_game import cname
+    assert cname({"en": "L", "cat": "anime"}, "ar") == "إل (L)"

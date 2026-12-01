@@ -160,10 +160,16 @@ def load_topics() -> dict[str, list[dict]]:
     return out
 
 
+_AR_SINGLE = {"L": "إل"}
+
+
 def cname(c: dict, L: str) -> str:
     """اسم السالفة بلغة اللاعب: الأنمي له أسماؤه المعرّبة، والبقية عربي/إنجليزي مباشرة."""
     if c.get("cat", "anime") == "anime":
-        return loc(c["en"], L)
+        name = loc(c["en"], L)
+        if L == "ar" and name == c["en"] and c["en"] in _AR_SINGLE:      # أسماء قصيرة لا تُترجم عامًا لكن تُترجم هنا (مثل L)
+            return f"{_AR_SINGLE[c['en']]} ({c['en']})"
+        return name
     return c["ar"] if L == "ar" else c["en"]
 
 
