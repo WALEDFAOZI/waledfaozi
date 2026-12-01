@@ -1066,7 +1066,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     await end_too_few(bot, g)
                     return
                 # من لم يفتح البوت بالخاص أو حظره: يأخذ دور مواطن ويُستبعد فورًا كأنه مات (لا يعطّل اللعبة)
-                reach = [u for u in g.players if await can_dm(bot, u)]
+                reach = [u for u in list(g.players) if await can_dm(bot, u)]
                 unreachable = [u for u in g.players if u not in reach]
                 if len(reach) < M.MIN_PLAYERS:
                     await end_too_few(bot, g)
