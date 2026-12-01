@@ -728,7 +728,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await show(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)), None)
             await post_discuss(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)))
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
-        return M.vote({p.uid for p in alive_players(g)}, ballots, weights)
+        return M.vote({p.uid for p in alive_players(g)}, ballots, weights, skips)
 
     async def remind_night(bot: Bot, g: Game) -> None:
         """تذكير خاص لمن لم يتصرف بعد في الليل (القاتل والطبيب والمحقق)."""

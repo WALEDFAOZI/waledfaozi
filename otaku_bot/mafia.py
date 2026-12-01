@@ -152,9 +152,10 @@ def strike_targets(picks: dict[int, int], alive: set[int], rng: random.Random, k
     return [rng.choice(sorted(u for u, c in counts.items() if c == top))]
 
 
-def vote(alive: set[int], ballots: dict[int, int], weights: dict[int, int] | None = None) -> int | None:
+def vote(alive: set[int], ballots: dict[int, int], weights: dict[int, int] | None = None, skips: int = 0) -> int | None:
     """ballots = {voter: target}. weights = أصوات إضافية للصوت (مثل العمدة بعد الكشف).
-    يُطرد صاحب الأصوات الأكثر (أغلبية نسبية)، وصوت من لم يصوّت يُحسب على نفسه. إن تعادل اثنان أو أكثر على الأعلى فلا طرد."""
+    يُطرد صاحب الأصوات الأكثر (أغلبية نسبية)، وصوت من لم يصوّت يُحسب على نفسه. إن تعادل اثنان أو أكثر على الأعلى فلا طرد.
+    إذا كانت أصوات التخطي الأكثر، لا يطرد أحد."""
     counts: dict[int, int] = {}
     for voter, target in ballots.items():
         if voter in alive and target in alive:                  # صوت من لم يصوّت يُحسب على نفسه (1)
@@ -162,6 +163,8 @@ def vote(alive: set[int], ballots: dict[int, int], weights: dict[int, int] | Non
     if not counts:
         return None
     top = max(counts.values())
+    if skips >= top:
+        return None
     leaders = [t for t, v in counts.items() if v == top]
     return leaders[0] if len(leaders) == 1 else None
 
