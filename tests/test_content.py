@@ -89,3 +89,12 @@ def test_arabic_spy_banner_uses_the_ready_made_image():
     img = (ROOT / "assets" / "banners" / "spy_ar.jpg").read_bytes()
     assert asyncio.run(live.banner("ar", "spy")) == img
     assert asyncio.run(live.banner("en", "spy")) != img
+
+
+def test_arabic_sudden_banner_uses_the_ready_made_image():
+    import asyncio
+    from otaku_bot import live
+    live._BANNER.clear()
+    img = (ROOT / "assets" / "banners" / "sudden_ar.jpg").read_bytes()
+    assert asyncio.run(live.banner("ar", "sudden")) == img
+    assert asyncio.run(live.banner("en", "sudden")) != img
