@@ -1324,7 +1324,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.players[uid] = Player(uid, m.from_user.full_name)
         g.dirty = True
         await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML")
-        if len(g.players) == M.MIN_PLAYERS:                 # اكتمل الحد الأدنى: المضيف يُبلَّغ مرة واحدة ويقدر يبدأ
+        if len(g.players) == M.MAX_PLAYERS:                 # اكتمل الحد الأقصى: تبدأ اللعبة مباشرة
+            g.start_now = True
+        elif len(g.players) == M.MIN_PLAYERS:                 # اكتمل الحد الأدنى: المضيف يُبلَّغ مرة واحدة ويقدر يبدأ
             Lh = db.get_lang(g.host_id)
             try:
                 await m.bot.send_message(g.host_id, t(Lh, "mf_ready_host", n=len(g.players)), parse_mode="HTML",
