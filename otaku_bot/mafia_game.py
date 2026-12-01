@@ -1138,7 +1138,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 if out is not None:
                     g.players[out].alive = False
                     Lo = db.get_lang(out)
-                    await dm(bot, out, t(Lo, "mf_you_voted"), mute_kb(g, out), photo="you_voted.jpg" if Lo == "ar" else None)   # «تم إقصاؤك»: بصورة
+                    await dm(bot, out, t(Lo, "mf_you_voted"), mute_kb(g, out), photo="you_voted.jpg")   # «تم إقصاؤك»: بصورة
                     g.last_out = out
                     last = g.players[out].role
                     text = t(L, "mf_executed", name=esc(g.players[out].name))
