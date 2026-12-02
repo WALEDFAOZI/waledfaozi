@@ -561,7 +561,7 @@ def build_group_router(ctx: Ctx) -> Router:
 
     @cb.callback_query(F.data.regexp(r"^gp:n:(quiz|sudden|tf|char|quote|ord|images)$"))
     async def cb_pick(c: CallbackQuery):
-        cmd = c.message.reply_to_message
+        cmd = getattr(c.message, 'reply_to_message', None)  # الرسالة قد تكون InaccessibleMessage
         await c.answer()
         try:
             await c.message.delete()
