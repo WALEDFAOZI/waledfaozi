@@ -132,6 +132,20 @@ def expire_later(bot: Bot, chat_id: int, mid: int | None, secs: float = NOTICE_S
     task.add_done_callback(_BG_TASKS.discard)
 
 
+async def answer_query_safe(handler, event, data):
+    """معالج آمن: لا يرمي خطأ إذا كانت callback query قديمة جداً."""
+    from aiogram.exceptions import TelegramBadRequest
+    try:
+        return await handler(event, data)
+    except TelegramBadRequest as e:
+        if "query is too old" in str(e).lower() or "query id is invalid" in str(e).lower():
+            try:
+                await event.answer()
+            except TelegramBadRequest:
+                pass
+        else:
+            raise
+
 def build_group_router(ctx: Ctx) -> Router:
     root = Router(name="groups")
 
@@ -139,8 +153,10 @@ def build_group_router(ctx: Ctx) -> Router:
     r.message.filter(F.chat.type.in_(GROUP_TYPES))
     cb = Router(name="group_cbs")                       # أزرار المجموعات والقنوات
     cb.callback_query.filter(F.message.chat.type.in_(ANY_TYPES))
+    cb.callback_query.outer_middleware(answer_query_safe)
     pm = Router(name="group_pm")                        # الخاص: اختيار القناة ونوع المسابقة
     pm.callback_query.filter(F.message.chat.type == "private")
+    pm.callback_query.outer_middleware(answer_query_safe)
     db, rng = ctx.db, ctx.rng
     games: dict[int, Game] = {}               # chat_id → اللعبة الجارية
     cooldown: dict[int, float] = {}           # chat_id → وقت انتهاء آخر لعبة
