@@ -1145,7 +1145,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 if out is not None:
                     g.players[out].alive = False
                     Lo = db.get_lang(out)
-                    await dm(bot, out, t(Lo, "mf_you_voted"), mute_kb(g, out), photo="you_voted.jpg")   # «تم إقصاؤك»: بصورة
+                    try:
+                        await dm(bot, out, t(Lo, "mf_you_voted"), mute_kb(g, out), photo="you_voted.jpg")   # «تم إقصاؤك»: بصورة
+                    except TelegramAPIError:
+                        pass
                     g.last_out = out
                     last = g.players[out].role
                     text = t(L, "mf_executed", name=esc(g.players[out].name))
@@ -1162,10 +1165,19 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     pic = "exec_killer.jpg" if last == "killer" else None if last == "joker" else "exec_citizen.jpg"
                     if g.scope == "channel":
                         await show(bot, g, public, None)                        # الخبر للمشاركين خاصةً
-                        await post_discuss(bot, g, text, photo=pic)             # الكشف (للقاتل/المجنون) في التعليقات، مع الصورة
+                        try:
+                            await post_discuss(bot, g, text, photo=pic)             # الكشف (للقاتل/المجنون) في التعليقات، مع الصورة
+                        except TelegramAPIError:
+                            await post_discuss(bot, g, text)
                     else:
-                        await show(bot, g, text, None, photo=pic)
-                        await post_discuss(bot, g, public, photo=pic)
+                        try:
+                            await show(bot, g, text, None, photo=pic)
+                        except TelegramAPIError:
+                            await show(bot, g, text, None)
+                        try:
+                            await post_discuss(bot, g, public, photo=pic)
+                        except TelegramAPIError:
+                            await post_discuss(bot, g, public)
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
                         # بعد المجنون يختار: تحقق من الفائز (قد تموت الضحية وتنهي اللعبة)
@@ -1175,8 +1187,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             await finish(bot, g, w)
                             return
                 else:
-                    await show(bot, g, t(L, "mf_no_exec"), None, photo="no_exec.jpg")        # تعادل أو تخطي: بصورة
-                    await post_discuss(bot, g, t(L, "mf_no_exec"), photo="no_exec.jpg")
+                    try:
+                        await show(bot, g, t(L, "mf_no_exec"), None, photo="no_exec.jpg")        # تعادل أو تخطي: بصورة
+                    except TelegramAPIError:
+                        await show(bot, g, t(L, "mf_no_exec"), None)
+                    try:
+                        await post_discuss(bot, g, t(L, "mf_no_exec"), photo="no_exec.jpg")
+                    except TelegramAPIError:
+                        await post_discuss(bot, g, t(L, "mf_no_exec"))
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
                     return
