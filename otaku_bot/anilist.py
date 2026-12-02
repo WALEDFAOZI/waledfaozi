@@ -139,7 +139,7 @@ def build_questions(chars: list[Char], source: str, limit: int = 200,
     return out
 
 
-async def fetch_image_questions(limit: int = 200, post: Post = default_post,
+async def fetch_image_questions(limit: int = 400, post: Post = default_post,
                                 get: Get = default_get) -> tuple[list[dict], str]:
     """يجرّب AniList ثم Jikan. يرفع Exception برسالة واضحة إن فشل الاثنان."""
     errors = []
