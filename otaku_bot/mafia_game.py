@@ -1851,7 +1851,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         # إشعار البدء في التعليقات مع زر يودي للوبي
         start_btn = kb([btn("🎮 اللعبة", url=f"https://t.me/{g.me}?start=mf_{g.gid}")]) if g.me else None
-        await post_discuss(m.bot, g, t(L, "mf_started_post"), start_btn, photo="mafia_start.jpg" if L == "ar" else None)
+        result = await post_discuss(m.bot, g, t(L, "mf_started_post"), start_btn, photo="mafia_start.jpg" if L == "ar" else None)
+        if not result:
+            # إذا لم ترسل post_discuss، حاول الإرسال مباشرة في تعليقات المنشور بدل مجموعة التعليقات
+            try:
+                # ترسل رسالة عادية (قد لا تظهر في التعليقات مباشرة لكن هذا أفضل من لا شيء)
+                await m.bot.send_message(g.discuss_group or g.chat_id, t(L, "mf_started_post"), parse_mode="HTML", reply_markup=start_btn)
+            except TelegramAPIError:
+                pass
         if not g.cfg_msg:                                              # إعدادات المضيف تحمل رابط النقاش؛ إن تعذّر إرسالها نرسل الرابط وحده
             await m.answer(t(L, "mf_post_started", link=url), parse_mode="HTML")
 
