@@ -616,7 +616,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await dm(bot, p.uid, text, kb(*rows, *back))
         await show(bot, g, t(L, "mf_night_live", r=g.round, s=g.night_secs, n=len(alive), names=names(g, True), k=killers_left(g)),
                    kb(*await open_private_rows(bot, L)), status=True, photo="night_start.jpg")      # الليل يبدأ: بصورة
-        # اختر تلقائياً فوري لمن لم يستقبل الرسالة أو حظر البوت
+        deadline = time.monotonic() + g.night_secs
+        reminded = False
+        while time.monotonic() < deadline and g.state == "night":
+            if night_complete(g):
+                break
+            if not reminded and time.monotonic() > deadline - g.night_secs / 2:
+                reminded = True
+                await remind_night(bot, g)
+            await asyncio.sleep(0.1)
+        # إذا انتهت المهلة، اختر تلقائياً لمن لم يختر
         if not g.night_picks:
             for p in alive_players(g):
                 if p.role == "killer":
@@ -638,15 +647,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         g.night_actions["detective"] = rng.choice(opts)
                         g.checked.add(g.night_actions["detective"])
                     break
-        deadline = time.monotonic() + g.night_secs
-        reminded = False
-        while time.monotonic() < deadline and g.state == "night":
-            if night_complete(g):
-                break
-            if not reminded and time.monotonic() > deadline - g.night_secs / 2:
-                reminded = True
-                await remind_night(bot, g)
-            await asyncio.sleep(0.1)
 
     def resolve_night(g: Game):
         roles = {p.uid: p.role for p in g.players.values()}
@@ -1682,7 +1682,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         else:
             await c.answer(t(L, "mf_voted"))
         g.votes[voter.uid] = target
-        await c.answer(t(L, "mf_voted"))
         if g.day_mid and g.day_text:
             alive = alive_players(g)
             rows = [f"{'✅' if p.uid in g.votes else '⏳'} {esc(short_name(p.name, len(alive)))}" for p in alive]   # الأحياء مع حالة التصويت
@@ -1690,7 +1689,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if all(p.uid in g.votes for p in alive):
                 status += "\n" + t(L, "mf_vote_all")
             status += "\n" + t(L, "mf_vote_note")
-            text = g.day_text + "\n\n" + status
+            base = t(g.lang, "mf_day_live", r=g.round, s=g.day_secs, names="", n=len(alive), k=killers_left(g))   # القائمة تظهر مرة واحدة في الحالة بالأسفل
+            text = base + "\n\n" + status
             if g.scope == "channel":
                 g.status_text = text
                 await ledit(c.bot, g, g.day_mid, channel_body(g), g.status_markup)
