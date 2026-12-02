@@ -1168,6 +1168,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         await post_discuss(bot, g, public, photo=pic)
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
+                        # بعد المجنون يختار: تحقق من الفائز (قد تموت الضحية وتنهي اللعبة)
+                        current_roles = {p.uid: p.role for p in g.players.values()}
+                        w = M.winner(current_roles, {p.uid for p in alive_players(g)})
+                        if w:
+                            await finish(bot, g, w)
+                            return
                 else:
                     await show(bot, g, t(L, "mf_no_exec"), None, photo="no_exec.jpg")        # تعادل أو تخطي: بصورة
                     await post_discuss(bot, g, t(L, "mf_no_exec"), photo="no_exec.jpg")
