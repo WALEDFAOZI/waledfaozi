@@ -1464,6 +1464,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not g:
             await c.answer(t(L, "mf_host_only"), show_alert=True)
             return
+        if len(g.players) < M.MIN_PLAYERS:
+            await c.answer(t(L, "mf_too_few", min=M.MIN_PLAYERS), show_alert=True)
+            return
         try:
             if g.auto:
                 g.killers, g.specials = M.auto_config(len(g.players))
