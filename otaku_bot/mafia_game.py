@@ -1204,6 +1204,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     parse_mode="HTML")
             except Exception:  # noqa: BLE001
                 pass
+            try:                                              # تحويل الرسالة إلى لوبي جديد
+                new_g = new_game(g.chat_id, g.scope, g.host_id, g.host_name, g.reply_to, g.thread, g.lang)
+                new_g.live = g.live                          # استخدم نفس رقم الرسالة
+                await open_lobby(bot, new_g)
+            except Exception:  # noqa: BLE001
+                pass
         finally:
             g.state = "done"
             if g.gone:
