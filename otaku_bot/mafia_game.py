@@ -616,16 +616,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await dm(bot, p.uid, text, kb(*rows, *back))
         await show(bot, g, t(L, "mf_night_live", r=g.round, s=g.night_secs, n=len(alive), names=names(g, True), k=killers_left(g)),
                    kb(*await open_private_rows(bot, L)), status=True, photo="night_start.jpg")      # الليل يبدأ: بصورة
-        deadline = time.monotonic() + g.night_secs
-        reminded = False
-        while time.monotonic() < deadline and g.state == "night":
-            if night_complete(g):
-                break
-            if not reminded and time.monotonic() > deadline - g.night_secs / 2:
-                reminded = True
-                await remind_night(bot, g)
-            await asyncio.sleep(0.1)
-        # إذا انتهت المهلة، اختر تلقائياً لمن لم يختر
+        # اختر تلقائياً فوري لمن لم يستقبل الرسالة أو حظر البوت
         if not g.night_picks:
             for p in alive_players(g):
                 if p.role == "killer":
@@ -647,6 +638,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         g.night_actions["detective"] = rng.choice(opts)
                         g.checked.add(g.night_actions["detective"])
                     break
+        deadline = time.monotonic() + g.night_secs
+        reminded = False
+        while time.monotonic() < deadline and g.state == "night":
+            if night_complete(g):
+                break
+            if not reminded and time.monotonic() > deadline - g.night_secs / 2:
+                reminded = True
+                await remind_night(bot, g)
+            await asyncio.sleep(0.1)
 
     def resolve_night(g: Game):
         roles = {p.uid: p.role for p in g.players.values()}
