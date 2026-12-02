@@ -1822,6 +1822,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not await open_lobby(m.bot, g):
             await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
             return
+        # إشعار البدء في التعليقات
+        await post_discuss(m.bot, g, t(L, "mf_post_started", link=url), photo="mafia_start.jpg" if L == "ar" else None)
         if not g.cfg_msg:                                              # إعدادات المضيف تحمل رابط النقاش؛ إن تعذّر إرسالها نرسل الرابط وحده
             await m.answer(t(L, "mf_post_started", link=url), parse_mode="HTML")
 
