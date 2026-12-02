@@ -1181,6 +1181,8 @@ T["ar"]["mf_post_bad"] = "❌ هذا ما يبدو رابط تعليق داخل 
 T["en"]["mf_post_bad"] = "❌ This doesn't look like a comment link from your channel's post. Send a link like: <code>https://t.me/channel_name/123?comment=456</code>"
 T["ar"]["mf_post_started"] = "🎮 بدأت اللعبة في القناة، والنقاش في تعليقات المنشور 👇\n{link}"
 T["en"]["mf_post_started"] = "🎮 The game started in the channel; discussion is in the post's comments 👇\n{link}"
+T["ar"]["mf_started_post"] = "✅ <b>تم بدء لعبة المافيا!</b>\n\nاضغط على الزر أدناه للدخول إلى اللوبي والانضمام."
+T["en"]["mf_started_post"] = "✅ <b>Mafia game started!</b>\n\nTap the button below to join the lobby."
 
 T["ar"]["mf_discuss_line"] = "💬 <b>النقاش في تعليقات المنشور الموجود بالزر</b> 👇"
 T["en"]["mf_discuss_line"] = "💬 <b>Discussion in the post's comments</b> 👇 (playing and voting stay here)"
