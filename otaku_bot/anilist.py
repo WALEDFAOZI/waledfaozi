@@ -106,7 +106,7 @@ def _dedupe(chars: list[Char]) -> list[Char]:
     return out
 
 
-def build_questions(chars: list[Char], source: str, limit: int = 200,
+def build_questions(chars: list[Char], source: str, limit: int = 400,
                     rng: random.Random | None = None) -> list[dict]:
     rng = rng or random.Random(7)
     chars = _dedupe(chars)[:limit]
