@@ -19,6 +19,7 @@ from aiogram.types import CallbackQuery, Message
 
 from . import mafia as M
 from . import online_notify
+from . import renderlimit
 from .bot import btn, kb
 from . import eventmedia
 from .errors import report
@@ -593,7 +594,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                      (t("ar", "mf_stat_players"), str(len(room.seats)))]
             path, panel = CARD_TEMPLATES[w]
             try:
-                card = await asyncio.wait_for(asyncio.to_thread(make_template_card, str(path), rows, stats, panel), 25)
+                card = await asyncio.wait_for(renderlimit.render(make_template_card, str(path), rows, stats, panel), 25)
             except Exception:  # noqa: BLE001
                 log.exception("online end card failed")
         me = (await bot.get_me()).username

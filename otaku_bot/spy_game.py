@@ -23,6 +23,7 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParame
 
 from . import progress
 from . import activegames
+from . import renderlimit
 from .bot import btn, chan_row, kb
 from .errors import report
 from .resultcard import make_spy_card
@@ -589,7 +590,7 @@ def build_spy_router(ctx: Ctx) -> Router:
             try:
                 top = sorted(pts.items(), key=lambda kv: -kv[1])
                 rows = [(g.players[u].name, v, g.scores.get(u) if g.session_round > 1 else None) for u, v in top]
-                card = await asyncio.wait_for(asyncio.to_thread(
+                card = await asyncio.wait_for(renderlimit.render(
                     make_spy_card, out.name, real, outcome, rows, g.session_round), 25)
             except Exception:  # noqa: BLE001
                 card = None

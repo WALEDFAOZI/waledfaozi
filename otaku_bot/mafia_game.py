@@ -23,6 +23,7 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParame
 from . import mafia as M
 from . import progress
 from . import ui
+from . import renderlimit
 from .bot import btn, chan_row, kb
 from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
@@ -973,16 +974,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
                      (t(L, "mf_stat_mafia"), str(sum(1 for p in g.players.values() if p.role == "killer"))),
                      (t(L, "mf_stat_players"), str(len(g.players)))]
             try:                                           # الرسم في خيط مستقل وبمهلة: لا يعطّل ظهور النتيجة على استضافة بطيئة
-                card = await asyncio.wait_for(asyncio.to_thread(make_template_card, str(path), rows, stats, panel), 25)
+                card = await asyncio.wait_for(renderlimit.render(make_template_card, str(path), rows, stats, panel), 25)
             except Exception:  # noqa: BLE001
                 log.exception("end card render failed")
                 card = None
         if card is None:
             try:
                 sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
-                card = make_mafia_card(t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
-                                       t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
-                                       winner=w if w in ("town", "mafia", "solo") else "draw")
+                card = await renderlimit.render(make_mafia_card, t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
+                                                t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
+                                                winner=w if w in ("town", "mafia", "solo") else "draw")
             except Exception:  # noqa: BLE001
                 card = None                                  # بلا بطاقة: تصل النتيجة نصًا
         result_mid = await show(bot, g, result,

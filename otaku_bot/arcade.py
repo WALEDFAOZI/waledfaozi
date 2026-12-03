@@ -15,6 +15,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message, ReplyParameters
 
 from . import live, ui
+from . import renderlimit
 from .resultcard import make_match_card
 from .bot import btn, esc, kb
 from .ctx import Ctx
@@ -321,7 +322,7 @@ def build_arcade_router(ctx: Ctx) -> Router:
 
     async def send_card(bot: Bot, m: Match, lang: str, summary: str) -> None:
         """بطاقة النتيجة كصورة منفصلة (للمحادثات الخاصة فقط)."""
-        png = await asyncio.to_thread(result_png, m, lang, summary)
+        png = await renderlimit.render(result_png, m, lang, summary)
         if not png:
             return
         targets = [m.chat_id] if m.chat_id else list(m.players)
@@ -342,7 +343,7 @@ def build_arcade_router(ctx: Ctx) -> Router:
             markup = kb([btn(t(lang, "ar_again"), "ar:m")],
                         *await challenge_row(bot, m.host or (m.players[0] if m.players else None), m.kind, lang))
             if summary and m.photo:
-                png = await asyncio.to_thread(result_png, m, lang, summary)
+                png = await renderlimit.render(result_png, m, lang, summary)
                 if png:
                     try:
                         await edit_match_photo(bot, m, png, body, markup)

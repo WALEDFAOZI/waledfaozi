@@ -17,6 +17,7 @@ from aiogram.types import (BufferedInputFile, CallbackQuery, ChatMemberUpdated, 
                            InputTextMessageContent, Message)
 
 from . import board, card, gate_link, leave_nudge, live, progress, ties
+from . import renderlimit
 from .config import LEVELS, ROOT
 from .ctx import Ctx
 from .quiz import (category_breakdown, compute_score, pick_category, pick_questions, progress_bar,
@@ -744,7 +745,7 @@ def build_router(ctx: Ctx) -> Router:
                 text += "\n" + t(L, "pg_xp_gain", xp=ps.xp)
             await drop_quiz_message()
             try:
-                png = await asyncio.to_thread(card.make_sudden_card, name, streak, lvl, best, L, "@" + username)
+                png = await renderlimit.render(card.make_sudden_card, name, streak, lvl, best, L, "@" + username)
                 await bot.send_photo(chat_id, BufferedInputFile(png, "sudden.jpg"), caption=text,
                                      parse_mode="HTML", reply_markup=kb(again))
             except Exception as e:  # noqa: BLE001
@@ -828,7 +829,7 @@ def build_router(ctx: Ctx) -> Router:
         try:
             mode_text = (t(L, "mode_quick") if mode == "quick"
                          else cat_label(L, sess["category"]) if mode == "category" and sess["category"] else None)
-            png = await asyncio.to_thread(card.make_card, name, score, title, pct, brk, L, mode_text, "@" + username)
+            png = await renderlimit.render(card.make_card, name, score, title, pct, brk, L, mode_text, "@" + username)
             await bot.send_photo(chat_id, BufferedInputFile(png, "result.jpg"), caption=caption,
                                  reply_markup=markup, parse_mode="HTML")
         except Exception as e:  # noqa: BLE001  (الخط غير متوفر أو أي خطأ في الصورة → نص فقط)
@@ -1086,7 +1087,7 @@ def build_router(ctx: Ctx) -> Router:
                     *chan_row(L), [btn(t(L, "btn_menu"), "menu")])
         caption = "\n".join(lines)
         try:
-            png = await asyncio.to_thread(card.make_profile_card, p, title, L, "@" + await bot_username(bot))
+            png = await renderlimit.render(card.make_profile_card, p, title, L, "@" + await bot_username(bot))
             await bot.send_photo(chat_id, BufferedInputFile(png, "profile.jpg"), caption=caption,
                                  reply_markup=markup, parse_mode="HTML")
         except Exception as e:  # noqa: BLE001  (لا خط/أي خطأ → نص فقط)

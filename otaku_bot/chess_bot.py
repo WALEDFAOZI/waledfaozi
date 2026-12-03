@@ -10,6 +10,7 @@ from aiogram.filters import Command
 from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters
 
 from . import chess_engine as CE
+from . import renderlimit
 from .resultcard import make_match_card
 from .texts import t
 from .expiry import AFTER_GAME_SECS, LOBBY_EXPIRE_SECS, schedule_delete
@@ -103,7 +104,7 @@ async def announce_result(bot: Bot, db, gid: int) -> None:
         db.record_outcome(uid, "chess", outcome)
         L = db.get_lang(uid)
         line = t(L, "chess_result_" + outcome, name=names["black" if color == "white" else "white"])
-        png = await asyncio.to_thread(make_match_card, "chess", None, [names["white"], names["black"]],
+        png = await renderlimit.render(make_match_card, "chess", None, [names["white"], names["black"]],
                                       "الشطرنج", strip_line(line), moves)
         try:
             await _send_card(bot, uid, png, line, challenge_markup(db, uid, names[color]))
@@ -114,7 +115,7 @@ async def announce_result(bot: Bot, db, gid: int) -> None:
         winner_name = names["white"] if res == "white" else names["black"]
         line = (t(L, "chess_result_draw_chat") if res == "draw" else t(L, "chess_result_win_chat", name=winner_name))
         owner, owner_name = (white, names["white"]) if res in ("white", "draw") else (black, names["black"])
-        png = await asyncio.to_thread(make_match_card, "chess", None, [names["white"], names["black"]],
+        png = await renderlimit.render(make_match_card, "chess", None, [names["white"], names["black"]],
                                       "الشطرنج", strip_line(line), moves)
         try:
             kw = {}
