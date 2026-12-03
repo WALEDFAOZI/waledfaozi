@@ -171,6 +171,8 @@ async def start_chess_web(bot: Bot, ctx: Ctx) -> None:
 
 async def run(settings: Settings) -> None:
     bot = Bot(settings.token)
+    from .stale import install as ignore_stale_answers
+    ignore_stale_answers(bot)
     restore = await restore_if_empty(bot, settings)          # قبل فتح القاعدة: لو انمسح القرص نستعيد التقدم
     if restore != "kept":
         log.warning("database startup: %s", restore)
