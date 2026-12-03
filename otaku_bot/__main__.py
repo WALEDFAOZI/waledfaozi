@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import signal
 import sys
 import time
 
@@ -48,17 +49,22 @@ def main() -> None:
         sys.exit(check(settings))
     if not settings.token:
         sys.exit("BOT_TOKEN غير موجود. ضعه في ملف .env أو كمتغير بيئة (انظر .env.example).")
+    from . import runguard
     from .app import run
     log = logging.getLogger("supervisor")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # docker stop / إعادة نشر: إيقاف نظيف يُميَّز عن القتل بنفاد الذاكرة
     delay = 5
     while True:                    # أي انهيار غير متوقع (شبكة/تليجرام) = إعادة تشغيل ذاتية بدل التوقف
         try:
             asyncio.run(run(settings))
+            runguard.end(settings.db_path)
             return
         except (KeyboardInterrupt, SystemExit):
+            runguard.end(settings.db_path)
             raise
         except Exception:  # noqa: BLE001
             log.exception("bot crashed, restarting in %ds", delay)
+            runguard.crashed(settings.db_path)
             time.sleep(delay)
             delay = min(60, delay * 2)
 

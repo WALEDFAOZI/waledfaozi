@@ -168,6 +168,10 @@ async def run(settings: Settings) -> None:
     n = db.load_questions(settings.questions_path)
     ctx = Ctx(settings, db)
     log.info("loaded %d questions", n)
+    from . import runguard
+    prev_exit = runguard.begin(settings.db_path)
+    if prev_exit:                                                    # سبب إعادة التشغيل يصل للمالك بدل أن يخمّن
+        ctx.tasks.append(asyncio.create_task(_tell_owners(bot, ctx, f"{prev_exit}\n💾 الذاكرة الآن: {runguard.rss_mb()} MB")))
     if not settings.admin_ids and db.admin_count() == 0:
         ctx.claim_code = secrets.token_hex(4)
         banner = f"\n{'=' * 50}\n  كود تفعيل المالك (مرة واحدة):  /claim {ctx.claim_code}\n  أرسله للبوت من حسابك لتصير المالك.\n{'=' * 50}"
