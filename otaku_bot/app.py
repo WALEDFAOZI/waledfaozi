@@ -6,7 +6,7 @@ import secrets
 import time
 from pathlib import Path
 
-from aiogram.exceptions import TelegramNetworkError, TelegramRetryAfter, TelegramServerError
+from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
 from aiogram import BaseMiddleware, Bot, Dispatcher
 from aiogram.utils.backoff import BackoffConfig
 from aiogram.types import BotCommand, CallbackQuery
@@ -104,8 +104,21 @@ async def _tell_owners(bot: Bot, ctx: Ctx, text: str) -> None:
             pass
 
 
+_STALE = ("query is too old", "query id is invalid", "message is not modified")
+
+
+async def _swallow_stale(event) -> bool:
+    """زر قديم/ضغطة متأخرة: تليجرام يرفض الرد، ولا يعني ذلك عطلًا. نتجاهله بصمت لكل الراوترات."""
+    exc = event.exception
+    if isinstance(exc, TelegramBadRequest) and any(k in str(exc).lower() for k in _STALE):
+        log.debug("ignored stale callback: %s", exc)
+        return True
+    return False
+
+
 def build_dispatcher(ctx: Ctx) -> Dispatcher:
     dp = Dispatcher()
+    dp.errors.register(_swallow_stale)
     dp.message.outer_middleware(Guard(ctx))
     dp.callback_query.outer_middleware(Guard(ctx))
     dp.callback_query.outer_middleware(SubGate(ctx))
