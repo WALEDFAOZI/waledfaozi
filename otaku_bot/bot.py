@@ -249,6 +249,8 @@ def build_router(ctx: Ctx) -> Router:
                                      ("g_images", "btn_images", "images"), ("g_tf", "g_tf", "tf")):
             games.append(game_article(rid, title_key, "inl_game_text", "inl_game_go",
                                       f"https://t.me/{bot_me}?start=on_{kind}", kind))
+        games.append(game_article("g_kt", "kt_title_plain", "inl_game_text", "inl_game_go",
+                                  f"https://t.me/{bot_me}?start=kt", "quiz"))
         results = games + results
         await q.answer(results[:50], cache_time=20, is_personal=True)
 

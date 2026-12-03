@@ -20,6 +20,7 @@ GAMES = [  # (المفتاح، الاسم بالعربي، الاسم بالإن
     ("sudden", "الموت المفاجئ", "Sudden death", "start=on_sudden"),
     ("tf", "صح أو خطأ", "True or false", "start=on_tf"),
     ("images", "أسئلة الصور", "Picture quiz", "start=on_images"),
+    ("kt", "كت", "KT game", "start=kt"),
     ("mafia", "المافيا", "Mafia", "start=mo_go"),
     ("chess", "الشطرنج", "Chess", "start=chess"),
 ]

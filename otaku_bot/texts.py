@@ -1651,6 +1651,13 @@ T["en"]["gs_mafia"] = "• {game}: {n} games · {w} won"
 T["ar"]["gs_mafia_group"] = "🔪 المافيا (مجموعات)"
 T["en"]["gs_mafia_group"] = "🔪 Mafia (groups)"
 
+T["ar"]["kt_title"] = "🎌 <b>كت</b> · سؤال عن الأنمي"
+T["en"]["kt_title"] = "🎌 <b>Kt</b> · An anime question"
+T["ar"]["kt_next"] = "🎲 سؤال آخر"
+T["en"]["kt_next"] = "🎲 Another one"
+T["ar"]["kt_empty"] = "ما في أسئلة حاليًا."
+T["en"]["kt_empty"] = "No questions available right now."
+
 T["ar"]["gp_top_title"] = "🏆 <b>متصدرو المجموعة</b>"
 T["en"]["gp_top_title"] = "🏆 <b>Group leaderboard</b>"
 T["ar"]["gp_top_title_plain"] = "🏆 متصدرو المجموعة"
@@ -1674,6 +1681,11 @@ T["ar"]["inl_group_text"] = "👥 <b>{game}</b>\nأضف البوت لمجموع�
 T["en"]["inl_group_text"] = "👥 <b>{game}</b>\nAdd the bot to your group and play with your friends."
 T["ar"]["inl_group_go"] = "➕ أضفني لمجموعتك"
 T["en"]["inl_group_go"] = "➕ Add me to your group"
+T["ar"]["kt_title_plain"] = "🎌 كت · سؤال عن الأنمي"
+T["en"]["kt_title_plain"] = "🎌 Kt · An anime question"
+
+T["ar"]["kt_title"] = "🎌 كت انمي"
+T["en"]["kt_title"] = "🎌 Kt anime"
 
 T["ar"]["ar_inline_start"] = "🎮 <b>{game}</b>\nاضغط «انضم للتحدي» وابدأ اللعب في هذه الرسالة."
 T["en"]["ar_inline_start"] = "🎮 <b>{game}</b>\nTap «Join the challenge» and play right in this message."
