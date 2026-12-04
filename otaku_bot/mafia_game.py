@@ -120,6 +120,9 @@ class Game:
     last_out: int | None = None       # آخر لاعب طُرد بالتصويت (يُذكر في نهاية اللعبة)
     discuss_post: int | None = None   # رقم المنشور في القناة: نجد نسخته في التعليقات ونرد عليها
     vote_comment: int | None = None   # رسالة التصويت في التعليقات: إليها يودي زر «مكان التصويت»
+    cmt_post: int | None = None       # المجموعة = تعليقات منشور: رقم المنشور في القناة
+    cmt_chan: int | None = None       # ومعرّف القناة
+    cmt_user: str | None = None       # واسم القناة العام إن وُجد
     discuss_group: int | None = None  # مجموعة التعليقات المربوطة بالقناة (احتياط إن لم تصل نسخة المنشور)
     chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
     vote_deadline: float = 0.0        # نهاية التصويت (يمدّدها المضيف بزر في رسالة اللعبة)
@@ -857,6 +860,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # ── إعلانات ───────────────────────────────────────────
     def vote_place_link(g: Game) -> str:
         """رابط رسالة التصويت الحيّة في القناة (أو القروب). القناة العامة: رابط يفتح للجميع."""
+        if g.scope == "group" and g.cmt_post and g.cmt_chan:                  # مجموعة التعليقات: الرابط على شكل ‎t.me/القناة/المنشور?comment=
+            return comment_link(g.cmt_user, g.cmt_chan, g.cmt_post, g.live or g.day_mid or 1)
         if g.scope == "channel" and g.discuss_post and g.vote_comment:      # القناة: الرابط يفتح رسالة التصويت داخل تعليقات المنشور
             return comment_link(g.chat_username, g.chat_id, g.discuss_post, g.vote_comment)
         mid = g.live or g.day_mid or 1           # رسالة اللوبي نفسها (الحيّة) التي يصير فيها التصويت
@@ -1269,6 +1274,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass
             try:                                              # تحويل الرسالة إلى لوبي جديد
                 new_g = new_game(g.chat_id, g.scope, g.host_id, g.host_name, g.reply_to, g.thread, g.lang)
+                new_g.cmt_post, new_g.cmt_chan, new_g.cmt_user = g.cmt_post, g.cmt_chan, g.cmt_user
                 new_g.live = g.live                          # استخدم نفس رقم الرسالة
                 await open_lobby(bot, new_g)
             except Exception:  # noqa: BLE001
@@ -1295,7 +1301,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     STATE_KEY = "mafia_state"
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
              "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
-             "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment",
+             "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
              "chat_username", "repeat", "status_text", "specials")
 
     def _states() -> dict:
@@ -1351,6 +1357,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     lobby_secs=LOBBY_SECS, night_secs=NIGHT_SECS, day_secs=DAY_SECS,
                     discuss_secs=DISCUSS_SECS)
 
+    def tag_comment_thread(g: Game, msg: Message) -> None:
+        """اللعبة بدأت داخل تعليقات منشور (الرد على نسخته التلقائية): نحفظ القناة والمنشور لرابط «مكان التصويت»."""
+        rt = getattr(msg, "reply_to_message", None)
+        origin = getattr(rt, "forward_origin", None) if rt is not None else None
+        ch = getattr(origin, "chat", None)
+        pid = getattr(origin, "message_id", None)
+        if rt is not None and getattr(rt, "is_automatic_forward", False) and ch is not None and pid:
+            g.cmt_post, g.cmt_chan, g.cmt_user = pid, ch.id, getattr(ch, "username", None)
+
     async def open_lobby(bot: Bot, g: Game) -> bool:
         games[g.chat_id] = g
         g.me = (await bot.get_me()).username
@@ -1396,6 +1411,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         db.upsert_user(m.from_user.id, m.from_user.full_name)
         thread = m.message_thread_id if getattr(m, "is_topic_message", False) else None
         g = new_game(m.chat.id, "group", m.from_user.id, m.from_user.full_name, anchor_id(m), thread, L)
+        tag_comment_thread(g, m)
         await open_lobby(m.bot, g)
 
     ctx.start_hooks["mafia"] = start_from_message      # رابط «أضف البوت لمجموعتك» من بطاقة النهاية يبدأ لعبة مافيا مباشرة
@@ -1412,6 +1428,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         db.upsert_user(c.from_user.id, c.from_user.full_name)
         g = new_game(c.message.chat.id, "group", c.from_user.id, c.from_user.full_name, anchor_id(c.message),
                      c.message.message_thread_id if getattr(c.message, "is_topic_message", False) else None, L)
+        tag_comment_thread(g, c.message)
         await open_lobby(c.bot, g)
 
     # ── أزرار الانتظار والتحكم ────────────────────────────

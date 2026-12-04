@@ -327,3 +327,11 @@ def test_media_edit_rejected_on_a_text_message_falls_back_and_does_not_end_the_g
         assert ok and not gone and b.calls == ["media", "caption", "text"]
     run(go())
 
+
+
+def test_vote_place_link_in_comments_group_points_to_channel_comment():
+    """لعبة في مجموعة التعليقات: زر «مكان التصويت» يفتح t.me/القناة/المنشور?comment=رقم الرسالة."""
+    from types import SimpleNamespace as NS
+    from otaku_bot import mafia_game as MG
+    assert MG.comment_link("Anime1Galaxy", -1001, 123306, 15722355) == "https://t.me/Anime1Galaxy/123306?comment=15722355"
+    assert MG.comment_link(None, -1001234, 5, 9) == "https://t.me/c/1234/5?comment=9"
