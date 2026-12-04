@@ -24,11 +24,11 @@ TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
            "streak": "يوم متتالي", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز",
-           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني"},
+           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني (10 أسئلة)"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins",
-           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me"},
+           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)"},
 }
 
 
@@ -136,9 +136,9 @@ def build_myid_router(ctx: Ctx) -> Router:
             share = t(L, "prof_share", score=f"{best:.1f}", title=title)
             share_btn = btn(T["share"], url=f"https://t.me/share/url?url={quote(link)}&text={quote(share)}")
             if own:                                              # «تحدّني»: رابط يعمل دقيقة واحدة فقط
-                from .arcade import make_invite
-                code = make_invite(uid, "xo", ttl=CHALLENGE_SECS)
-                challenge = btn(T["challenge"], url=f"https://t.me/{me}?start=ar_{code}", style="success")
+                from .online import make_challenge
+                code = make_challenge(uid, CHALLENGE_SECS)
+                challenge = btn(T["challenge"], url=f"https://t.me/{me}?start=oc_{code}", style="success")
         except Exception:  # noqa: BLE001
             pass
         markup = kb([x for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None

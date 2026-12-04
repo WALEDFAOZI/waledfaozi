@@ -24,6 +24,7 @@ from . import online_notify
 log = logging.getLogger(__name__)
 KINDS = ("quiz", "tf", "sudden", "images")
 ROUNDS = 8
+CHALLENGE_ROUNDS = 10          # «تحدّني» من بطاقة ايديي: عشرة أسئلة
 ROUND_SECS = 20
 QUEUE_SECS = 180
 GAP_SECS = 2
@@ -50,6 +51,15 @@ queue: dict[str, list[tuple[int, float]]] = {k: [] for k in KINDS}
 matches: dict[int, Match] = {}
 user_match: dict[int, int] = {}
 counter = [0]
+challenges: dict[int, tuple[int, float]] = {}      # رقم التحدي -> (صاحبه، وقت انتهائه)
+
+
+def make_challenge(uid: int, ttl: float) -> int:
+    counter[0] += 1
+    challenges[counter[0]] = (uid, time.time() + ttl)
+    for k in [k for k, v in challenges.items() if v[1] < time.time()]:
+        challenges.pop(k, None)
+    return counter[0]
 
 
 def build_online_router(ctx: Ctx) -> Router:
@@ -109,9 +119,9 @@ def build_online_router(ctx: Ctx) -> Router:
                         "answer": 0 if val else 1})
         return out
 
-    def pick_questions(kind: str, L: str) -> list[dict]:
+    def pick_questions(kind: str, L: str, n: int | None = None) -> list[dict]:
         pool = {"quiz": pool_quiz, "sudden": pool_quiz, "tf": pool_tf, "images": pool_images}[kind](L)
-        return rng.sample(pool, min(ROUNDS, len(pool)))
+        return rng.sample(pool, min(n or ROUNDS, len(pool)))
 
     def q_markup(m: Match, uid: int, q: dict):
         n = len(q["opts"])
@@ -252,6 +262,36 @@ def build_online_router(ctx: Ctx) -> Router:
         await m.answer(t(L, "inl_on_go", game=t(L, f"on_kind_{kind}")), parse_mode="HTML",
                        reply_markup=kb([btn(t(L, f"on_kind_{kind}"), f"on:j:{kind}")]))
 
+    @r.message(CommandStart(deep_link=True, magic=F.args.startswith("oc_")))
+    async def on_challenge_start(m: Message):
+        """رابط «تحدّني» من بطاقة ايديي: مباراة أسئلة أنمي (10 أسئلة) مع صاحب البطاقة، والرابط يعمل دقيقة."""
+        uid = m.from_user.id
+        L = L_(uid)
+        db.upsert_user(uid, m.from_user.full_name)
+        try:
+            code = int(m.text.split("oc_", 1)[1].split()[0])
+        except (ValueError, IndexError):
+            code = -1
+        ch = challenges.get(code)
+        if not ch or ch[1] < time.time():
+            challenges.pop(code, None)
+            await m.answer(t(L, "ar_invite_gone"))
+            return
+        host = ch[0]
+        if host == uid:
+            await m.answer(t(L, "ar_invite_self"))
+            return
+        if uid in user_match or host in user_match:
+            await m.answer(t(L, "ar_busy"))
+            return
+        challenges.pop(code, None)
+        counter[0] += 1
+        mt = Match(mid=counter[0], kind="quiz", players=[host, uid])
+        mt.qs = pick_questions("quiz", L, CHALLENGE_ROUNDS)
+        matches[mt.mid] = mt
+        user_match[uid] = user_match[host] = mt.mid
+        mt.task = asyncio.create_task(play(m.bot, mt))
+
     @r.callback_query(F.data == "on:nt")
     async def cb_notify(c: CallbackQuery):
         L = L_(c.from_user.id)
@@ -318,7 +358,7 @@ def build_online_router(ctx: Ctx) -> Router:
         await c.answer()
         other = _other(m, c.from_user.id)
         m.score[c.from_user.id] = -1                       # الانسحاب يخسر المباراة
-        m.score[other] = max(m.score.get(other, 0), 0) + ROUNDS
+        m.score[other] = max(m.score.get(other, 0), 0) + len(m.qs)
         m.state = "done"
         if m.task:
             m.task.cancel()

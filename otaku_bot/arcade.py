@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from dataclasses import dataclass, field
 
 from aiogram import Bot, F, Router
@@ -456,9 +455,6 @@ def build_arcade_router(ctx: Ctx) -> Router:
         except (ValueError, IndexError):
             code = -1
         inv = invites.get(code)
-        if inv and invite_expiry.get(code, 1e18) < time.time():       # دعوة مؤقتة (من بطاقة ايديي) انتهت
-            invites.pop(code, None)
-            inv = None
         if not inv:
             await m.answer(t(L, "ar_invite_gone"))
             return
@@ -718,16 +714,10 @@ def build_arcade_router(ctx: Ctx) -> Router:
     return r
 
 
-invite_expiry: dict[int, float] = {}      # رقم الدعوة -> وقت انتهائها (للدعوات المؤقتة فقط)
-
-
-def make_invite(uid: int, kind: str, ttl: float | None = None) -> int:
+def make_invite(uid: int, kind: str) -> int:
     """رقم دعوة لتحدٍّ ثنائي (يُستخدم في رابط ?start=ar_<رقم>). يُحفظ آخر 500 دعوة فقط."""
     counter[0] += 1
     invites[counter[0]] = (uid, kind)
-    if ttl:
-        invite_expiry[counter[0]] = time.time() + ttl
     while len(invites) > 500:
-        invite_expiry.pop(next(iter(invites)), None)
         invites.pop(next(iter(invites)))
     return counter[0]

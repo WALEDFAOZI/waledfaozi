@@ -433,7 +433,7 @@ def test_myid_word_sends_a_profile_card_and_is_limited_to_once_per_half_hour():
 
 def test_myid_on_a_reply_shows_the_other_person_and_challenge_link_expires():
     async def go():
-        from otaku_bot import arcade, myid
+        from otaku_bot import myid, online
         h = Harness()
         a, b = h.user(81, "Aya"), h.user(82, "Bob")
         h.db.upsert_user(b.id, b.first_name)
@@ -441,13 +441,20 @@ def test_myid_on_a_reply_shows_the_other_person_and_challenge_link_expires():
         text = h.session.texts()[-1]
         assert "82" in text and "Bob" in text
         last = h.session.calls[-1]
-        assert "start=ar_" not in str(last.reply_markup)            # لا «تحدّني» على بطاقة غيرك
+        assert "start=oc_" not in str(last.reply_markup)            # لا «تحدّني» على بطاقة غيرك
         await h.say(b, "ايديي")
-        assert "start=ar_" in str(h.session.calls[-1].reply_markup)
-        code = max(arcade.invite_expiry)
-        arcade.invite_expiry[code] = 0
-        assert arcade.invite_expiry[code] < __import__("time").time()
-        assert myid.CHALLENGE_SECS == 60
+        assert "start=oc_" in str(h.session.calls[-1].reply_markup)
+        code = max(online.challenges)
+        online.challenges[code] = (b.id, 0)                           # انتهت الدقيقة
+        await h.say(a, f"/start oc_{code}")
+        assert "انتهت" in h.session.texts()[-1] or "gone" in h.session.texts()[-1].lower() or code not in online.challenges
+        assert myid.CHALLENGE_SECS == 60 and online.CHALLENGE_ROUNDS == 10
+        c2 = online.make_challenge(b.id, 60)
+        await h.say(a, f"/start oc_{c2}")
+        mt = online.matches[max(online.matches)]
+        assert len(mt.qs) == 10 and set(mt.players) == {a.id, b.id}
+        mt.task.cancel()
+        online.matches.clear(); online.user_match.clear()
     run(go())
 
 
