@@ -106,7 +106,7 @@ def build_myid_router(ctx: Ctx) -> Router:
         text = head + "\n<blockquote expandable>" + "\n".join(rows) + "</blockquote>"
         return text, best, title
 
-    @r.message(F.text.func(lambda s: s.strip(" !؟?.").lower() in WORDS))
+    @r.message(F.text, F.text.func(lambda s: bool(s) and s.strip(" !؟?.").lower() in WORDS))
     async def cmd_myid(m: Message):
         if m.sender_chat is not None:                              # باسم قناة أو مجموعة (أو مشرف مخفي)
             await chat_card(m)

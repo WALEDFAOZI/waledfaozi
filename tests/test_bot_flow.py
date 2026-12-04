@@ -515,3 +515,18 @@ def test_admin_panel_every_button_opens_without_errors():
         await h.tap(o, "ad:gda2")                                         # مفتاح عام
         assert h.db.get_setting("gdaily_all") == "0"
     run(go())
+
+
+def test_myid_filter_ignores_messages_without_text():
+    """صورة بلا نص كانت تسبب AttributeError في فلتر «ايديي»."""
+    from aiogram.types import Chat, Message, Update, PhotoSize, User
+    import datetime as dt
+    from harness import Harness, run
+    async def go():
+        h = Harness()
+        h.uid += 1
+        m = Message(message_id=5, date=dt.datetime.now(), chat=Chat(id=-3999, type="supergroup", title="g"),
+                    from_user=User(id=7, is_bot=False, first_name="x"),
+                    photo=[PhotoSize(file_id="a", file_unique_id="b", width=1, height=1)])
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+    run(go())
