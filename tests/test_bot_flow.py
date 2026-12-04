@@ -270,6 +270,22 @@ def test_games_flows():
     run(go())
 
 
+def test_status_command_is_for_admins_only_and_shows_version_memory_and_games():
+    async def go():
+        from otaku_bot import VERSION, activegames
+        h = Harness()
+        h.ctx.claim_code = "abc123"
+        owner, rando = h.user(5, "Owner"), h.user(6, "Rando")
+        await h.say(owner, "/claim abc123")
+        activegames.mark(h.db, "mafia", -100, 1, 5, 5, "ar")
+        await h.say(rando, "/status")
+        assert not h.session.sent_to(6)
+        await h.say(owner, "/status")
+        text = h.session.texts()[-1]
+        assert VERSION in text and "MB" in text and "mafia: 1" in text
+    run(go())
+
+
 def test_admin_claim_panel_add_edit_settings_stats_backup():
     async def go():
         h = Harness()

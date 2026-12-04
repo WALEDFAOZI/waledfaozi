@@ -216,6 +216,30 @@ def build_admin_router(ctx: Ctx) -> Router:
         await state.clear()
         await m.answer("🛠 <b>لوحة التحكم</b>", parse_mode="HTML", reply_markup=home_kb(db.pending_count() + sum(db.feedback_counts().values())))
 
+    @r.message(Command("status"))
+    async def cmd_status(m: Message):
+        """حالة التشغيل للمالك: النسخة، الذاكرة، مدة التشغيل، الألعاب الجارية، وآخر نهاية غير نظيفة."""
+        from . import VERSION, activegames, runguard
+        up = int(time.time() - runguard.STARTED)
+        d, rem = divmod(up, 86400)
+        h, rem = divmod(rem, 3600)
+        mem = runguard.rss_mb()
+        limit = ""
+        for f in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+            try:
+                v = int(Path(f).read_text().strip())
+                if 0 < v < 1 << 40:
+                    limit = f" / {v >> 20}MB"
+                break
+            except (OSError, ValueError):
+                continue
+        games: dict[str, int] = {}
+        for rec in activegames._load(db).values():
+            games[rec.get("kind", "?")] = games.get(rec.get("kind", "?"), 0) + 1
+        glines = "\n".join(f"• {k}: {n}" for k, n in sorted(games.items())) or "—"
+        await m.answer(f"📊 <b>حالة البوت</b>\n🏷 النسخة: <code>{VERSION}</code>\n⏱ يعمل منذ: {d}ي {h}س {rem // 60}د\n"
+                       f"💾 الذاكرة: <b>{mem}MB</b>{limit}\n🎮 الألعاب الجارية:\n{glines}", parse_mode="HTML")
+
     @r.callback_query(F.data == "ad:home")
     async def cb_home(c: CallbackQuery, state: FSMContext):
         await state.clear()

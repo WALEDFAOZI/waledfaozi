@@ -7,6 +7,7 @@ import traceback
 from pathlib import Path
 
 MAX_TB = 1500
+STARTED = time.time()
 
 
 def _paths(db_path: str) -> tuple[Path, Path]:
