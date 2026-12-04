@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+
+from .bg import spawn
 import logging
 
 from aiogram import Bot, F, Router
@@ -67,7 +69,7 @@ def build_chess_router(ctx) -> Router:
             log.warning("chess: cannot post lobby in %s", m.chat.id)
             return
         if m.chat.type != "private":                       # لوبي ما اكتمل (ما انضم أحد): يختفي بعد 10 دقايق
-            asyncio.get_running_loop().create_task(_expire_lobby(m.bot, db, gid, m.chat.id, sent.message_id))
+            spawn(_expire_lobby(m.bot, db, gid, m.chat.id, sent.message_id))
 
     return r
 

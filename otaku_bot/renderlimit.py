@@ -22,9 +22,12 @@ def _trim() -> None:
         pass
 
 
+RENDER_TIMEOUT = 45          # لا ينتظر أي نداء رسمًا عالقًا إلى الأبد: بعدها TimeoutError ويتحرر الدور للتالي
+
+
 async def render(fn, *args, **kw):
     async with _slot():
         try:
-            return await asyncio.to_thread(fn, *args, **kw)
+            return await asyncio.wait_for(asyncio.to_thread(fn, *args, **kw), RENDER_TIMEOUT)
         finally:
             _trim()

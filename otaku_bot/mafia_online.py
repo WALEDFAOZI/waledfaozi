@@ -26,6 +26,7 @@ from .errors import report
 from .mafia_game import CARD_TEMPLATES
 from .resultcard import make_template_card
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
+from .bg import spawn
 from .ctx import Ctx
 from .texts import t
 
@@ -111,7 +112,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
     # ── الطابور ──────────────────────────────────────────
     def start_watch(bot: Bot) -> None:
         queue_token[0] += 1
-        asyncio.get_event_loop().create_task(_watch(bot, queue_token[0]))
+        spawn(_watch(bot, queue_token[0]))
 
     async def _watch(bot: Bot, token: int) -> None:
         await asyncio.sleep(QUEUE_SECS)
@@ -153,7 +154,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         queue.append((uid, c.from_user.full_name))
         if was_empty:
             start_watch(c.bot)
-            asyncio.get_event_loop().create_task(online_notify.announce(
+            spawn(online_notify.announce(
                 c.bot, db, uid, "btn_mafia_online", "mo:j",
                 lambda x: x in user_room or any(x == y for y, _ in queue)))
         if len(queue) >= MAX_PLAYERS:
@@ -164,7 +165,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             return
         if len(queue) >= START_AT and not fill_pending[0]:
             fill_pending[0] = True
-            asyncio.get_event_loop().create_task(_fill(c.bot))
+            spawn(_fill(c.bot))
         await c.message.answer(t(L, "mo_queued", n=len(queue), s=QUEUE_SECS, min=MIN_PLAYERS), parse_mode="HTML",
                                reply_markup=kb([btn(t(L, "mo_cancel_btn"), "mo:c", style="danger")]))
 
@@ -202,7 +203,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         rooms[rid] = room
         for uid in uids:
             user_room[uid] = rid
-        room.task = asyncio.get_event_loop().create_task(run_room(bot, room))
+        room.task = spawn(run_room(bot, room))
 
     async def send_roles(bot: Bot, room: Room) -> None:
         mates = [s.name for s in room.seats.values() if s.role == "killer"]

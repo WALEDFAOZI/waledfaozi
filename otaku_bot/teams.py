@@ -86,7 +86,7 @@ def build_teams_router(ctx: Ctx) -> Router:
     @r.callback_query(F.data == "tm:new")
     async def cb_new(c: CallbackQuery, state: FSMContext):
         L = lang(c.from_user.id)
-        if db.is_admin(c.from_user.id) or (db.get_user(c.from_user.id) or {})["team_id"]:
+        if db.is_admin(c.from_user.id) or (db.get_user(c.from_user.id) and db.get_user(c.from_user.id)["team_id"]):
             await c.answer(t(L, "tm_cant"), show_alert=True)
             return
         await c.answer()

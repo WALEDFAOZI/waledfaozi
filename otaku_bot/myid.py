@@ -18,6 +18,7 @@ from .html_util import esc
 from .quiz import title_for
 
 COOLDOWN = 30 * 60
+_BG: set = set()
 CHALLENGE_SECS = 60                # زر «تحدّني» يعمل دقيقة واحدة فقط
 WORDS = {"ايديي", "أيديي", "ايدي", "أيدي", "ايديه", "my id", "myid"}
 TXT = {
@@ -155,7 +156,9 @@ def build_myid_router(ctx: Ctx) -> Router:
         if sent is None:
             sent = await m.reply(text, parse_mode="HTML", reply_markup=markup)
         if challenge and share_btn:
-            ctx.tasks.append(asyncio.create_task(expire_challenge(m.bot, sent, kb([share_btn]))))
+            task = asyncio.create_task(expire_challenge(m.bot, sent, kb([share_btn])))
+            _BG.add(task)                                         # مرجع قوي حتى لا تُجمع المهمة، وتُزال عند انتهائها
+            task.add_done_callback(_BG.discard)
 
     async def chat_card(m: Message) -> None:
         """بطاقة القناة/المجموعة التي أُرسلت الرسالة باسمها. المهلة لكل قناة أو مجموعة."""

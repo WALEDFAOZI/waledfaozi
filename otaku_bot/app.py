@@ -69,6 +69,7 @@ class Guard(BaseMiddleware):
 
     def __init__(self, ctx=None):
         self.ctx = ctx
+        self._known: set[int] = set()
 
     async def __call__(self, handler, event, data):
         t0 = time.monotonic()
@@ -81,7 +82,15 @@ class Guard(BaseMiddleware):
         try:
             u = getattr(event, "from_user", None)
             if u is not None and self.ctx is not None and not u.is_bot:
-                self.ctx.db.touch_seen(u.id)               # آخر ظهور: لتنبيه الغائبين
+                db_ = self.ctx.db
+                if isinstance(event, CallbackQuery) and u.id not in self._known and u.id not in self.ctx.owner_ids() \
+                        and getattr(getattr(event.message, 'chat', None), 'type', None) == 'private':                  # ضغطة من مستخدم غير مسجّل (قاعدة جُدّدت أو زر قديم): نسجّله حتى لا ينهار أي معالج
+                    if db_.get_user(u.id) is None:
+                        db_.upsert_user(u.id, u.full_name)
+                    self._known.add(u.id)
+                    if len(self._known) > 50000:
+                        self._known.clear()
+                db_.touch_seen(u.id)                         # آخر ظهور: لتنبيه الغائبين
             return await handler(event, data)
         except Exception as e:  # noqa: BLE001
             log.exception("handler failed")

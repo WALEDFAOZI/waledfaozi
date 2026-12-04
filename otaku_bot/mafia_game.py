@@ -28,6 +28,7 @@ from . import renderlimit
 from .bot import btn, chan_row, kb
 from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
+from .bg import spawn
 from .ctx import Ctx
 from pathlib import Path
 
@@ -1085,7 +1086,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             async def _later():
                 await asyncio.sleep(10)
                 await _delete([notice])
-            asyncio.create_task(_later())
+            spawn(_later())
 
     async def run(bot: Bot, g: Game, resume: bool = False) -> None:
         L = g.lang

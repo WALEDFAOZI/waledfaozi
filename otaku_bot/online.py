@@ -16,6 +16,7 @@ from aiogram.types import CallbackQuery, Message
 from . import progress
 from .bot import btn, chan_row, esc, kb
 from .config import ROOT
+from .bg import spawn
 from .ctx import Ctx
 from .errors import report
 from .texts import t
@@ -72,7 +73,7 @@ def build_online_router(ctx: Ctx) -> Router:
 
     def opp_card(other: int, L: str) -> str:
         """بطاقة المنافس بلا اسم أو معرّف: الترتيب وأرقامه فقط."""
-        u = db.get_user(other) or {}
+        u = db.get_user(other) or {"name": None, "best_score": 0, "tests_taken": 0, "best_sudden": 0}   # منافس غير مسجّل بعد
         games_n = db.conn.execute("SELECT COUNT(*) n FROM game_sessions WHERE tg_id=?", (other,)).fetchone()["n"]
         return t(L, "on_opp_card", name=esc(u["name"] or "?"), rank=db.user_rank(other) or "—",
                  best=f"{u['best_score'] or 0:.1f}", tests=u["tests_taken"] or 0, sd=u["best_sudden"] or 0, games=games_n)
@@ -209,7 +210,7 @@ def build_online_router(ctx: Ctx) -> Router:
             other = _other(m, uid)
             head = t(L, "on_draw") if winner is None else t(L, "on_win" if winner == uid else "on_lose")
             await send(bot, uid, t(L, "on_result", head=head, me=m.score.get(uid, 0), op=m.score.get(other, 0),
-                                   n=len(m.qs), name=esc(db.get_user(other)["name"] or "?")),
+                                   n=len(m.qs), name=esc((db.get_user(other) or {"name": None})["name"] or "?")),
                        markup=kb(*chan_row(L)) or None)
             if uid == winner:
                 progress.bonus(db, uid, "duel_win", 25, "duel_wins")
@@ -231,7 +232,7 @@ def build_online_router(ctx: Ctx) -> Router:
                 return True
         queue[kind] = [x for x in queue[kind] if x[0] != uid] + [(uid, time.time())]
         if was_empty:                                       # طابور جديد فُتح: ينبّه المشتركين
-            asyncio.get_event_loop().create_task(online_notify.announce(
+            spawn(online_notify.announce(
                 bot, db, uid, f"on_kind_{kind}", f"on:j:{kind}",
                 lambda x: x in user_match or any(x == y for y, _ in queue[kind])))
         return False
