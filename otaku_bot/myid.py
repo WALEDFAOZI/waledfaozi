@@ -22,11 +22,11 @@ TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
            "streak": "يوم متتالي", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز",
-           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا"},
+           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins",
-           "share": "📤 Share my card", "mafia": "🔪 Mafia"},
+           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member"},
 }
 
 
@@ -70,38 +70,36 @@ def build_myid_router(ctx: Ctx) -> Router:
         head = f"🪪 <b>{name}</b>{handle}\n🆔 <code>{uid}</code>"
         rows = [f"🏆 <b>{best:.1f}</b> · {esc(title)} · 🥇 {rank}",
                 f"⭐ Lv.{lv} {progress.bar((xp - lo) / max(1, hi - lo))} · 🎯 {acc}"]
-        if u and u["streak"]:
-            rows.append(f"🔥 {u['streak']} {T['streak']}")
-        if p.get("weekly_rank"):
-            rows.append(f"📅 {T['week']}: #{p['weekly_rank']}")
-        if p.get("cats"):
-            rows.append(f"📚 {T['best']}: {esc(cat_label(L, p['cats'][0][0]))} {p['cats'][0][1] * 100:.0f}%")
-        g = top_game(uid, T, L)
-        if g:
-            rows.append(f"🎮 {T['game']}: {g}")
+        D = "—"
+        rows.append(f"🔥 {(u['streak'] if u else 0)} {T['streak']}")
+        rows.append(f"📅 {T['week']}: {('#' + str(p['weekly_rank'])) if p.get('weekly_rank') else D}")
+        c0 = p["cats"][0] if p.get("cats") else None
+        rows.append(f"📚 {T['best']}: {esc(cat_label(L, c0[0])) + ' ' + format(c0[1] * 100, '.0f') + '%' if c0 else D}")
+        rows.append(f"🎮 {T['game']}: {top_game(uid, T, L) or D}")
         ib = invite_badge(db.invite_count(uid))
-        if ib:
-            rows.append(f"💎 {T['inv']}: {badge_label(ib, L)}")
+        rows.append(f"💎 {T['inv']}: {badge_label(ib, L) if ib else D}")
         code = saved_type(db, uid)
-        if code:
-            rows.append(f"🧬 {T['type']}: {esc(code)}")
-        if u and u["team_id"]:
-            tm = db.get_team(u["team_id"])
-            if tm:
-                rows.append(f"👥 {T['team']}: {esc(tm['name'])}")
+        rows.append(f"🧬 {T['type']}: {esc(code) if code else D}")
+        tm = db.get_team(u["team_id"]) if u and u["team_id"] else None
+        rows.append(f"👥 {T['team']}: {esc(tm['name']) if tm else D}")
         rows.append(f"📝 {p.get('tests', 0)} {T['tests']} · 🎖 {len(db.achievements_of(uid))} {T['ach']}")
-        if m.chat.type in ("group", "supergroup"):
-            gr = group_rank(m.chat.id, uid)
-            if gr:
-                rows.append(f"🏁 {T['grp']}: #{gr[0]}/{gr[1]}")
+        in_group = m.chat.type in ("group", "supergroup")
+        gr = group_rank(m.chat.id, uid) if in_group else None
+        rows.append(f"🏁 {T['grp']}: {f'#{gr[0]}/{gr[1]}' if gr else D}")
+        role = D
+        if in_group:
             try:
                 mem = await m.bot.get_chat_member(m.chat.id, uid)
+                title_ = esc(getattr(mem, "custom_title", None) or "")
                 if mem.status == "creator":
-                    rows.append(f"👑 {esc(getattr(mem, 'custom_title', None) or T['owner'])}")
+                    role = f"👑 {title_ or T['owner']}"
                 elif mem.status == "administrator":
-                    rows.append(f"🛡 {esc(getattr(mem, 'custom_title', None) or T['admin'])}")
+                    role = f"🛡 {title_ or T['admin']}"
+                else:
+                    role = T["member"]
             except Exception:  # noqa: BLE001
                 pass
+        rows.append(f"🎖 {T['role']}: {role}")
         text = head + "\n<blockquote expandable>" + "\n".join(rows) + "</blockquote>"
         return text, best, title
 

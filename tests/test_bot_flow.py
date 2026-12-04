@@ -421,7 +421,7 @@ def test_myid_word_sends_a_profile_card_and_is_limited_to_once_per_half_hour():
         u = h.user(77, "Zed")
         await h.say(u, "ايديي")
         first = h.session.texts()[-1]
-        assert "77" in first and "Zed" in first and "🆔" in first and "<blockquote expandable>" in first
+        assert "77" in first and "Zed" in first and "🆔" in first and "<blockquote expandable>" in first and "👥" in first and "🧬" in first
         n = len(h.session.calls)
         await h.say(u, "ايديي")
         assert "دقيقة" in h.session.texts()[-1] and len(h.session.calls) == n + 1
