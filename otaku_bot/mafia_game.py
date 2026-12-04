@@ -56,8 +56,8 @@ EDIT_GAP = 3.0
 DM_RETRY_SECS = 90      # إن تعذّر إرسال الدور لبعض اللاعبين: يُفتح اللوبي من جديد لهذه المدة
 LOBBY_TICK = 10.0          # كم ثانية بين تحديثات عدّاد اللوبي
 GROUP_TYPES = {"group", "supergroup"}
-SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker"]
-ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏"}
+SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper"]
+ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯"}
 
 
 @dataclass
@@ -123,6 +123,7 @@ class Game:
     cmt_post: int | None = None       # المجموعة = تعليقات منشور: رقم المنشور في القناة
     cmt_chan: int | None = None       # ومعرّف القناة
     cmt_user: str | None = None       # واسم القناة العام إن وُجد
+    ammo: int = M.SNIPER_AMMO         # رصاصات القناص المتبقية
     skip_won: bool = False            # الحكم انتهى بتخطّي الأغلبية (لا تعادل)
     discuss_group: int | None = None  # مجموعة التعليقات المربوطة بالقناة (احتياط إن لم تصل نسخة المنشور)
     chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
@@ -190,6 +191,11 @@ def alive_players(g: Game) -> list[Player]:
     return [p for p in g.players.values() if p.alive]
 
 
+def sniper_active(g: Game) -> bool:
+    """قناص حيّ ما زالت عنده رصاصة."""
+    return g.ammo > 0 and any(p.role == "sniper" and p.alive for p in g.players.values())
+
+
 def night_complete(g: Game) -> bool:
     # المافيا: يكفي أن يختار أول قاتل (الأسبقية له)، والباقون ما يختارون
     if any(k.role == "killer" for k in alive_players(g)) and not g.night_picks:
@@ -198,6 +204,8 @@ def night_complete(g: Game) -> bool:
     if "doctor" in {p.role for p in alive_players(g)} and "doctor" not in g.night_actions:
         return False
     if "detective" in {p.role for p in alive_players(g)} and "detective" not in g.night_actions:
+        return False
+    if sniper_active(g) and "sniper" not in g.night_actions:       # القناص: يطلق أو يختار «لا أطلق»
         return False
     return True
 
@@ -531,7 +539,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rows += [[btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
                   btn("➕", f"mf:k:{g.gid}:+")]]
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
-        rows += [sp[:2], sp[2:]]
+        rows += [r for r in (sp[:2], sp[2:4], sp[4:]) if r]
         rows += times_rows(g)
         rows.append([btn(t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}"), f"mf:rp:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
@@ -612,9 +620,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 cands = [q for q in alive if q.uid != p.uid]
                 fresh = [q for q in cands if q.uid not in g.checked] or cands
                 rows = [[btn(q.name[:24], f"mf:n:{g.gid}:{p.role}:{q.uid}")] for q in fresh]
+            elif p.role == "sniper" and g.ammo > 0:
+                rows = [[btn(q.name[:24], f"mf:n:{g.gid}:sniper:{q.uid}")] for q in alive if q.uid != p.uid]
+                rows.append([btn(t(L, "mf_sn_skip"), f"mf:n:{g.gid}:sniper:0")])
             else:
                 continue
             text = t(L, f"mf_n_{p.role}")
+            if p.role == "sniper":
+                text += "\n" + t(L, "mf_n_sniper_ammo", n=g.ammo)
             if p.role == "killer" and mayor_warn:
                 text += "\n\n" + mayor_warn
             if p.role == "killer":                          # نحفظ الرسالة لنقدر نشيل أزرارها لو اختار قاتل قبله
@@ -671,7 +684,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for r in ("doctor",):                       # الحماية تسري فقط إن كان صاحب الدور ما زال حيًّا
             if r in g.night_actions and g.night_actions[r] in alive and any(p.role == r and p.alive for p in g.players.values()):
                 protect[r] = g.night_actions[r]
-        return M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective")))
+        snipe = g.night_actions.get("sniper")
+        sniper_uid = next((p.uid for p in alive_players(g) if p.role == "sniper"), None)
+        if not (sniper_uid and g.ammo > 0 and isinstance(snipe, int) and snipe):
+            snipe, sniper_uid = None, None
+        res = M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective"),
+                                                    snipe=snipe, sniper=sniper_uid))
+        if res.sniper:
+            g.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب
+        return res
 
     # ── النهار ────────────────────────────────────────────
     def killers_left(g: Game) -> int:
@@ -752,7 +773,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """تذكير خاص لمن لم يتصرف بعد في الليل (القاتل والطبيب والمحقق)."""
         pending = [p for p in alive_players(g) if
                    (p.role == "killer" and not g.night_picks) or
-                   (p.role in ("doctor", "detective") and p.uid not in g.acted)]
+                   (p.role in ("doctor", "detective") and p.uid not in g.acted) or
+                   (p.role == "sniper" and g.ammo > 0 and p.uid not in g.acted)]
         for p in pending:
             Lp = db.get_lang(p.uid)
             try:
@@ -938,9 +960,21 @@ def build_mafia_router(ctx: Ctx) -> Router:
                          photo="you_died.jpg" if Lv == "ar" else None)                          # «تم قتلك»: بصورة
         elif res.saved:
             text = t(L, "mf_morning_saved")
+        elif res.sniper:
+            text = ""                                       # ليلة هادئة إلا من رصاصة القناص: لا نكتب «لم يسقط أحد»
         else:
             text = t(L, "mf_morning_quiet")
-        pic = "night_kill.jpg" if res.victims else "night_saved.jpg" if res.saved else None   # قتل / إنقاذ الطبيب: بصورة
+        if res.sniper:                                      # خبر القناص: من أطلق وعلى من وما النتيجة
+            sn, tg, out = res.sniper
+            key = {"mafia": "mf_morning_sn_mafia", "citizen": "mf_morning_sn_citizen", "saved": "mf_morning_sn_saved"}[out]
+            text = (text + "\n\n" if text else "") + t(L, key, sniper=esc(g.players[sn].name), name=esc(g.players[tg].name))
+            if g.reveal_death and out != "saved":
+                text += "".join("\n" + role_line(g, v) for v in res.sniper_dead if v != sn or out == "citizen")
+            for v in res.sniper_dead:
+                Lv = db.get_lang(g.players[v].uid)
+                dm_key = "mf_sniper_self_died" if v == sn and out == "citizen" else "mf_you_shot"
+                await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid))
+        pic = "night_kill.jpg" if (res.victims or res.sniper_dead) else "night_saved.jpg" if (res.saved or (res.sniper and res.sniper[2] == "saved")) else None   # قتل / إنقاذ الطبيب: بصورة
         await show(bot, g, text, None, photo=pic)
         await post_discuss(bot, g, text, photo=pic)
 
@@ -1165,7 +1199,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await night_phase(bot, g)
                 res = resolve_night(g)
                 g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
-                for v in res.victims:
+                for v in [*res.victims, *res.sniper_dead]:
                     g.players[v].alive = False
                 await announce_morning(bot, g, res)
                 if res.detective:                              # نتيجة التحقيق في الصباح، وللمحقق الحيّ فقط
@@ -1303,7 +1337,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
              "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
              "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
-             "chat_username", "repeat", "status_text", "specials")
+             "chat_username", "repeat", "status_text", "specials", "ammo")
 
     def _states() -> dict:
         try:
@@ -1332,7 +1366,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         kept: set[str] = set()
         for d in data.values():
             try:
-                g = Game(**{k: d[k] for k in SAVED})
+                g = Game(**{k: d[k] for k in SAVED if k in d})
                 g.players = {u: Player(u, n, a, r, ab) for u, n, a, r, ab in d["players"]}
                 g.checked = set(d.get("checked", []))
                 g.state = "night"
@@ -1516,7 +1550,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer()
         await push_config(c.bot, g)
 
-    @pm.callback_query(F.data.regexp(r"^mf:r:\d+:(detective|doctor|mayor|joker)$"))
+    @pm.callback_query(F.data.regexp(r"^mf:r:\d+:(detective|doctor|mayor|joker|sniper)$"))
     async def cb_roles(c: CallbackQuery):
         L = db.get_lang(c.from_user.id)
         _, _, gid, role = c.data.split(":")
@@ -1816,7 +1850,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer(t(L, "mf_info_toast")[:190], show_alert=True)
 
     # ── الخاص: أفعال الليل ────────────────────────────────
-    @pm.callback_query(F.data.regexp(r"^mf:n:\d+:(killer|doctor|detective):\d+$"))
+    @pm.callback_query(F.data.regexp(r"^mf:n:\d+:(killer|doctor|detective|sniper):\d+$"))
     async def cb_night(c: CallbackQuery):
         L = db.get_lang(c.from_user.id)
         _, _, gid, role, tgt = c.data.split(":")
@@ -1833,6 +1867,17 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         target = int(tgt)
         tp = g.players.get(target)
+        if role == "sniper":                                  # 0 = لا أطلق هذه الليلة
+            if g.ammo <= 0:
+                await c.answer(t(L, "mf_bad_target"), show_alert=True)
+                return
+            if target and (not tp or not tp.alive or target == p.uid):
+                await c.answer(t(L, "mf_bad_target"), show_alert=True)
+                return
+            g.night_actions["sniper"] = target
+            g.acted.add(p.uid)
+            await c.answer(t(L, "mf_sn_hold") if not target else t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
+            return
         if role == "doctor" and target == g.last_protect:
             await c.answer(t(L, "mf_protect_repeat"), show_alert=True)
             return

@@ -26,8 +26,11 @@ ROLES = {
     "doctor": ("الطبيب", TOWN),
     "joker": ("المجنون", TOWN),
     "mayor": ("العمدة", TOWN),
+    "sniper": ("القناص", TOWN),
 }
-SPECIAL = ("detective", "doctor", "mayor", "joker")   # فريدة: لا يتكرر أي منها
+SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper")   # فريدة: لا يتكرر أي منها
+SNIPER_MIN = 10          # القناص يظهر من 10 لاعبين
+SNIPER_AMMO = 2          # رصاصتان في اللعبة كلها
 MIN_CITIZENS = 3
 MIN_PLAYERS = 5
 MAX_PLAYERS = 15
@@ -55,6 +58,8 @@ class Config:
                 raise ConfigError(f"دور غير معروف: {r}")
         if len(set(self.specials)) != len(self.specials):
             raise ConfigError("ما ينفع يكون في اثنين عندهم نفس الدور الخاص")
+        if "sniper" in self.specials and n_players < SNIPER_MIN:
+            raise ConfigError(f"القناص يحتاج {SNIPER_MIN} لاعبين على الأقل")
         citizens = n_players - self.killers - len(self.specials)
         if citizens < MIN_CITIZENS:
             raise ConfigError(f"لازم يكون في {MIN_CITIZENS} مواطنين على الأقل (الآن {max(citizens, 0)})")
@@ -73,6 +78,7 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
         specials.append("mayor")
     if n >= 10:                                  # المجنون يظهر من 10 لاعبين
         specials.append("joker")
+        specials.append("sniper")
     Config(killers=killers, specials=specials).validate(n)
     return killers, specials
 
@@ -100,6 +106,8 @@ class Night:
     kills: list = field(default_factory=list)   # ضربات الليلة: كل قاتل يضرب هدفه (يُحسب كل هدف مرة)
     protect: dict[str, int] = field(default_factory=dict)   # {"doctor": uid}
     check: int | None = None          # المحقق يكشف فريق هذا الهدف
+    snipe: int | None = None          # هدف رصاصة القناص (None = لم يطلق)
+    sniper: int | None = None         # القناص نفسه
 
 
 @dataclass
@@ -108,6 +116,8 @@ class Result:
     victims: list = field(default_factory=list)  # كل من مات في الليل
     saved: bool = False                # هل أنقذه الطبيب
     detective: tuple[int, str] | None = None   # (الهدف، الفريق) لو كشف المحقق
+    sniper: tuple[int, int, str] | None = None  # (القناص، الهدف، النتيجة: mafia | citizen | saved) إن أطلق
+    sniper_dead: list = field(default_factory=list)   # من مات برصاصة القناص (الهدف، وربما القناص نفسه)
 
 
 def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Result:
@@ -131,7 +141,21 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
     det = None
     if night.check in alive and roles.get(night.check) is not None:
         det = (night.check, ROLES[roles[night.check]][1])
-    return Result(victim=victims[0] if victims else None, victims=victims, saved=saved, detective=det)
+    shot = None
+    sniper_dead: list[int] = []
+    if night.snipe is not None and night.sniper is not None and night.snipe in alive:
+        tgt = night.snipe
+        if tgt in protected:                                  # الطبيب يحمي من الرصاصة أيضًا: الرصاصة تضيع
+            shot = (night.sniper, tgt, "saved")
+        elif roles.get(tgt) == "killer":                      # أصاب مافيا: يموت وهو يكمل
+            shot = (night.sniper, tgt, "mafia")
+            sniper_dead.append(tgt)
+        else:                                                 # أصاب مواطنًا: يموت الاثنان
+            shot = (night.sniper, tgt, "citizen")
+            sniper_dead += [tgt, night.sniper]
+        sniper_dead = [u for u in dict.fromkeys(sniper_dead) if u not in victims]
+    return Result(victim=victims[0] if victims else None, victims=victims, saved=saved, detective=det,
+                  sniper=shot, sniper_dead=sniper_dead)
 
 
 def strike_targets(picks: dict[int, int], alive: set[int], rng: random.Random, killers_alive: bool,
