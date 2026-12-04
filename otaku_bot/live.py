@@ -143,8 +143,36 @@ async def send(bot: Bot, chat_id: int, text: str, markup=None, lang: str = "ar",
     return None
 
 
-GONE_MARKERS = ("message to edit not found", "message can't be edited", "message_id_invalid", "message to delete not found",
-                "message is not found")
+GONE_MARKERS = ("message to edit not found", "message_id_invalid", "message to delete not found", "message is not found")
+
+
+async def _edit_chain(bot: Bot, chat_id: int, mid: int, text: str, markup, media, on_gone) -> bool:
+    """يجرّب الصورة الجديدة، ثم تعديل التعليق، ثم تعديل النص (الرسالة قد تكون نصًا لا صورة).
+    تُعدّ الرسالة محذوفة فقط إن قال تليجرام صراحةً إنها غير موجودة؛ أي رفض آخر لا يوقف اللعبة."""
+    steps = []
+    if media is not None:
+        steps.append(lambda: bot.edit_message_media(chat_id=chat_id, message_id=mid,
+                                                    media=InputMediaPhoto(media=media, caption=fit(text), parse_mode="HTML"),
+                                                    reply_markup=markup))
+    steps.append(lambda: bot.edit_message_caption(chat_id=chat_id, message_id=mid, caption=fit(text),
+                                                  parse_mode="HTML", reply_markup=markup))
+    steps.append(lambda: bot.edit_message_text(text, chat_id=chat_id, message_id=mid, parse_mode="HTML",
+                                               reply_markup=markup))
+    last: TelegramBadRequest | None = None
+    for step in steps:
+        try:
+            await step()
+            return True
+        except TelegramBadRequest as e:
+            low = str(e).lower()
+            if any(m in low for m in GONE_MARKERS):               # الرسالة الحيّة حُذفت: نبلّغ المستدعي
+                if on_gone:
+                    on_gone()
+                return False
+            if "not modified" in low:
+                return True
+            last = e
+    raise last                                                      # كل المحاولات رُفضت: الخطأ الأخير
 
 
 async def edit(bot: Bot, chat_id: int, mid: int, text: str, markup=None, media=None, on_gone=None) -> bool:
@@ -152,20 +180,9 @@ async def edit(bot: Bot, chat_id: int, mid: int, text: str, markup=None, media=N
     عند حد تليجرام ينتظر قليلًا ويعيد المحاولة مرة واحدة، حتى لا تضيع آخر حالة (مثل النتيجة النهائية)."""
     for attempt in (1, 2):
         try:
-            if media is None:
-                await bot.edit_message_caption(chat_id=chat_id, message_id=mid, caption=fit(text),
-                                               parse_mode="HTML", reply_markup=markup)
-            else:
-                await bot.edit_message_media(chat_id=chat_id, message_id=mid,
-                                             media=InputMediaPhoto(media=media, caption=fit(text), parse_mode="HTML"),
-                                             reply_markup=markup)
-            return True
+            return await _edit_chain(bot, chat_id, mid, text, markup, media, on_gone)
         except TelegramBadRequest as e:
-            low = str(e).lower()
-            if on_gone and any(m in low for m in GONE_MARKERS):   # الرسالة الحيّة حُذفت: نبلّغ المستدعي
-                on_gone()
-                return False
-            return "not modified" in low
+            return "not modified" in str(e).lower()
         except TelegramRetryAfter as e:
             if attempt == 2:
                 return False

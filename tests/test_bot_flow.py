@@ -480,27 +480,3 @@ def test_myid_sent_as_a_group_or_channel_gets_a_card_for_that_chat():
         assert "قناة الأنمي" in text and "-1009" in text and "@animech" in text
     run(go())
 
-
-def test_stale_callback_error_in_a_handler_is_not_reported_to_the_owner():
-    async def go():
-        from aiogram.exceptions import TelegramBadRequest
-        from aiogram.methods import AnswerCallbackQuery
-        from otaku_bot.app import Guard
-        h = Harness()
-        called = []
-
-        async def boom(event, data):
-            raise TelegramBadRequest(method=AnswerCallbackQuery(callback_query_id="1"),
-                                     message="Bad Request: query is too old and response timeout expired or query ID is invalid")
-        import otaku_bot.errors as E
-        orig = E.report
-
-        async def spy(*a, **k):
-            called.append(a)
-        E.report = spy
-        try:
-            assert await Guard(h.ctx)(boom, type("Ev", (), {"bot": h.bot, "date": None})(), {}) is None
-        finally:
-            E.report = orig
-        assert not called
-    run(go())

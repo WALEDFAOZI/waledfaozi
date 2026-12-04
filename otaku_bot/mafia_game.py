@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from urllib.parse import quote
 import logging
 import math
@@ -324,8 +325,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.status_text, g.status_markup = text, with_discuss(g, markup)
             else:
                 g.news.append((g.round, "night" if g.state == "night" else "day", text))   # الأخبار تروح خاصةً
-            await ledit(bot, g, g.live, channel_body(g), g.status_markup,
-                        media=event_photo(photo) if (status and isinstance(photo, bytes)) else None)   # بطاقة النهاية تحلّ محل صورة الرسالة الحيّة
+            media = event_photo(photo) if (status and isinstance(photo, bytes)) else None
+            ok = await ledit(bot, g, g.live, channel_body(g), g.status_markup, media=media)   # بطاقة النهاية تحلّ محل صورة الرسالة الحيّة
+            if not ok and media is not None and not g.gone:                  # رُفضت الصورة: النتيجة تصل نصًا ولا تضيع
+                await ledit(bot, g, g.live, channel_body(g), g.status_markup)
             return g.live
         if photo and event_photo(photo) is not None:           # حدث بصورة (طرد): رسالة جديدة بالصورة في المجموعة
             kw = {}
@@ -932,6 +935,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await show(bot, g, text, None, photo=pic)
         await post_discuss(bot, g, text, photo=pic)
 
+    def card_memory_ok() -> bool:
+        """يحرّر الذاكرة ثم يتأكد أن رسم بطاقة النهاية (قمة ~80MB) لن يتجاوز سقف الاستضافة المعروف."""
+        from . import memwatch, runguard
+        memwatch.trim()
+        lim = memwatch.limit_mb() or (int(os.getenv("MEM_LIMIT_MB", "0")) or None)
+        if not lim:
+            return True
+        ok = runguard.rss_mb() + 70 < lim
+        if not ok:
+            log.warning("end card skipped: rss %sMB of %sMB", runguard.rss_mb(), lim)
+        return ok
+
     async def finish(bot: Bot, g: Game, w: str | None) -> None:
         L = g.lang
         g.state = "done"
@@ -946,7 +961,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for p in list(g.players.values()):                        # إحصائيات المافيا الشخصية
             if p.absent:
                 continue
-            db.record_outcome(p.uid, "mafia", "draw" if not w else ("win" if p.uid in won else "lose"))
+            try:
+                db.record_outcome(p.uid, "mafia", "draw" if not w else ("win" if p.uid in won else "lose"))
+            except Exception:  # noqa: BLE001  (خطأ إحصائيات لا يمنع إعلان الفائز)
+                log.exception("mafia outcome not recorded")
         head = t(L, f"mf_end_{w}") if w else t(L, "mf_end_draw")
         if g.last_out is not None and g.last_out in g.players:     # يوضح آخر طرد بالتصويت ودوره
             voted = g.players[g.last_out]
@@ -960,8 +978,11 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for p in list(g.players.values()):
             if db.is_admin(p.uid) or p.absent:
                 continue
-            db.add_group_result(g.chat_id, p.uid, 100 if p.uid in won else 30, "mafia", p.uid in won)
-            progress.record(db, p.uid, "group", correct=g.round, won=p.uid in won)
+            try:
+                db.add_group_result(g.chat_id, p.uid, 100 if p.uid in won else 30, "mafia", p.uid in won)
+                progress.record(db, p.uid, "group", correct=g.round, won=p.uid in won)
+            except Exception:  # noqa: BLE001  (خطأ إحصائيات لا يمنع إعلان الفائز)
+                log.exception("mafia result not recorded")
         # النتيجة: السطر الأول (العنوان) ثم الأدوار مباشرة
         result = head.split("\n")[0] + "\n\n" + reveal
         if g.repeat > 0 and not g.gone:
@@ -969,7 +990,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         kind = lambda p: "mafia" if p.role == "killer" else "citizen" if p.role == "citizen" else "special"   # noqa: E731
         rows = [(p.name, t(L, "mf_r_" + p.role), kind(p)) for p in g.players.values()]
         card = None
-        if L == "ar" and w in CARD_TEMPLATES:                  # قوالب جاهزة (عنوانها عربي): فوز المواطنين / فوز المافيا
+        can_render = card_memory_ok()                      # ذاكرة قليلة: النتيجة نصًا أفضل من أن يُقتل البوت أثناء الرسم
+        if not can_render:
+            await report(bot, ctx, "المافيا", RuntimeError("low memory"), f"أُرسلت النتيجة نصًا بلا بطاقة · المحادثة {g.chat_id}")
+        if can_render and L == "ar" and w in CARD_TEMPLATES:                  # قوالب جاهزة (عنوانها عربي): فوز المواطنين / فوز المافيا
             path, panel = CARD_TEMPLATES[w]
             stats = [(t(L, "mf_stat_rounds"), str(g.round)),
                      (t(L, "mf_stat_alive"), str(sum(1 for p in g.players.values() if p.alive))),
@@ -980,14 +1004,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
             except Exception:  # noqa: BLE001
                 log.exception("end card render failed")
                 card = None
-        if card is None:
+        if card is None and can_render:
             try:
                 sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
-                card = await renderlimit.render(make_mafia_card, t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
-                                                t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
-                                                winner=w if w in ("town", "mafia", "solo") else "draw")
-            except Exception:  # noqa: BLE001
+                card = await asyncio.wait_for(renderlimit.render(
+                    make_mafia_card, t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
+                    t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
+                    winner=w if w in ("town", "mafia", "solo") else "draw"), 25)
+            except Exception as e:  # noqa: BLE001
                 card = None                                  # بلا بطاقة: تصل النتيجة نصًا
+                await report(bot, ctx, "المافيا", e, f"بطاقة النهاية فشلت · المحادثة {g.chat_id}")
         result_mid = await show(bot, g, result,
                                 kb(*chan_row(L, bot_link=True), [btn(t(L, "mf_rematch_btn"), f"mf:re:{g.gid}", style="success")]),
                                 status=True, photo=card)                    # النتيجة بصورة النهاية (بطاقة فوز المواطنين/المافيا)

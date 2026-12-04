@@ -298,3 +298,32 @@ def test_game_resumes_from_the_start_of_its_night_after_a_bot_restart():
         await wait_until(lambda: GROUP.id not in MG.games, 5)
         assert h.db.get_setting("mafia_state") == "{}"                   # الإيقاف المقصود يمسح اللقطة
     run(go())
+
+
+def test_media_edit_rejected_on_a_text_message_falls_back_and_does_not_end_the_game():
+    from aiogram.exceptions import TelegramBadRequest
+    from aiogram.methods import EditMessageText
+    from otaku_bot import live
+
+    class FakeBot:
+        def __init__(self):
+            self.calls = []
+
+        async def edit_message_media(self, **kw):
+            self.calls.append("media")
+            raise TelegramBadRequest(method=EditMessageText(text="x"), message="Bad Request: message can't be edited")
+
+        async def edit_message_caption(self, **kw):
+            self.calls.append("caption")
+            raise TelegramBadRequest(method=EditMessageText(text="x"), message="Bad Request: there is no caption in the message to edit")
+
+        async def edit_message_text(self, text, **kw):
+            self.calls.append("text")
+
+    async def go():
+        gone = []
+        b = FakeBot()
+        ok = await live.edit(b, 1, 2, "x", media="fid", on_gone=lambda: gone.append(1))
+        assert ok and not gone and b.calls == ["media", "caption", "text"]
+    run(go())
+
