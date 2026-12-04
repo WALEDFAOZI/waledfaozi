@@ -229,15 +229,16 @@ def build_online_router(ctx: Ctx) -> Router:
     def online_menu_markup(uid: int):
         """قائمة اللعب أونلاين. زر الإشعار داخلها، وحالته تظهر على الزر (✅ شغال / 🔕 مقفل)."""
         L = L_(uid)
-        rows = []
+        games = []
         for k in KINDS:
             n = len(queue[k])
             label = t(L, f"on_kind_{k}") + (t(L, "on_queue_n", n=n) if n else "")
-            rows.append([btn(label, f"on:j:{k}")])
+            games.append(btn(label, f"on:j:{k}"))
+        rows = [games[i:i + 2] for i in range(0, len(games), 2)]            # الألعاب: زرّان في كل صف
         rows.append([btn(t(L, "btn_mafia_online"), "mo:j"), btn(t(L, "mo_help_btn"), "mo:h")])
-        rows.append([btn(t(L, "ar_menu_btn"), "ar:m")])
         on = online_notify.is_on(db, uid)
-        rows.append([btn(t(L, "btn_online_notify") + (" ✅" if on else " 🔕"), "on:nt")])
+        rows.append([btn(t(L, "ar_menu_btn"), "ar:m"),
+                     btn(t(L, "btn_online_notify") + (" ✅" if on else " 🔕"), "on:nt")])
         return kb(*rows, [btn(t(L, "btn_menu"), "menu")])
 
     @r.message(CommandStart(deep_link=True, magic=F.args.startswith("on_")))
