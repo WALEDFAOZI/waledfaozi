@@ -115,6 +115,7 @@ class Game:
     replay: bool = False                            # جولة أخرى: تبدأ مباشرة بلا لوبي
     cat: str | None = None                          # فئة السالفة: anime | animals | countries | players
     cat_votes: dict = field(default_factory=dict)   # uid -> فئة صوّت عليها في اللوبي
+    user_stop: bool = False                         # أوقفها المضيف/المالك (وليس إعادة تشغيل البوت): لا تُستأنف
 
 
 games: dict[int, Game] = {}
@@ -249,6 +250,7 @@ def build_spy_router(ctx: Ctx) -> Router:
             return None
         if uid != g.host_id and not ctx.is_admin(uid):
             return "forbidden"
+        g.user_stop = True
         g.task.cancel()
         return "stopped"
     ctx.stop_hooks.append(stop_hook)
@@ -454,42 +456,45 @@ def build_spy_router(ctx: Ctx) -> Router:
         return [u for u, c in counts.items() if c == top]
 
     # ── الحلقة الرئيسية ─────────────────────────────────────
-    async def run(bot: Bot, g: Game) -> None:
+    async def run(bot: Bot, g: Game, resume: bool = False) -> None:
         L = g.lang
+        kept = False
         try:
-            if not g.replay:
-                await lobby_phase(bot, g)
-            if g.state != "lobby":
-                return
-            if len(g.players) < MIN_PLAYERS:
-                await show(bot, g, t(L, "sp_too_few", min=MIN_PLAYERS), None)
-                schedule_delete(bot, g.chat_id, [g.live], LOBBY_EXPIRE_SECS)   # لوبي ما اكتمل: يختفي بعد 10 دقايق
-                return
-            g.cat = g.cat or winning_cat(g.cat_votes, rng)
-            pool = topics[g.cat]
-            g.char = rng.choice(pool)
-            g.decoys = pick_decoys(g.char, pool, rng, GUESS_CHOICES - 1)
-            uids = list(g.players)
-            outsider = rng.choice(uids)
-            g.players[outsider].outsider = True
-            g.state = "play"
-            failed = []
-            back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
-            try:                                                           # صورة السالفة للداخلين (علم/حيوان/لاعب/شخصية)
-                image = await asyncio.wait_for(topic_image(g.char), 10)
-            except (asyncio.TimeoutError, Exception):  # noqa: BLE001
-                image = None
-            for p in g.players.values():
-                text = t(L, "sp_out_dm") if p.outsider else t(L, "sp_in_dm", char=esc(cname(g.char, L)))
-                text += "\n\n" + t(L, "sp_cat_dm", cat=t(L, "sp_cat_" + g.cat))
-                if not await dm(bot, p.uid, text, kb(*back) if back else None, photo=None if p.outsider else image):
-                    failed.append(esc(p.name))
-            if failed:
-                g.state = "done"
-                await show(bot, g, t(L, "sp_dm_fail", names="، ".join(failed)), None)
-                return
-            await show(bot, g, t(L, "sp_roles_done", n=len(g.players)), None)
+            if not resume:
+                if not g.replay:
+                    await lobby_phase(bot, g)
+                if g.state != "lobby":
+                    return
+                if len(g.players) < MIN_PLAYERS:
+                    await show(bot, g, t(L, "sp_too_few", min=MIN_PLAYERS), None)
+                    schedule_delete(bot, g.chat_id, [g.live], LOBBY_EXPIRE_SECS)   # لوبي ما اكتمل: يختفي بعد 10 دقايق
+                    return
+                g.cat = g.cat or winning_cat(g.cat_votes, rng)
+                pool = topics[g.cat]
+                g.char = rng.choice(pool)
+                g.decoys = pick_decoys(g.char, pool, rng, GUESS_CHOICES - 1)
+                uids = list(g.players)
+                outsider = rng.choice(uids)
+                g.players[outsider].outsider = True
+                g.state = "play"
+                failed = []
+                back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
+                try:                                                           # صورة السالفة للداخلين (علم/حيوان/لاعب/شخصية)
+                    image = await asyncio.wait_for(topic_image(g.char), 10)
+                except (asyncio.TimeoutError, Exception):  # noqa: BLE001
+                    image = None
+                for p in g.players.values():
+                    text = t(L, "sp_out_dm") if p.outsider else t(L, "sp_in_dm", char=esc(cname(g.char, L)))
+                    text += "\n\n" + t(L, "sp_cat_dm", cat=t(L, "sp_cat_" + g.cat))
+                    if not await dm(bot, p.uid, text, kb(*back) if back else None, photo=None if p.outsider else image):
+                        failed.append(esc(p.name))
+                if failed:
+                    g.state = "done"
+                    await show(bot, g, t(L, "sp_dm_fail", names="، ".join(failed)), None)
+                    return
+                await show(bot, g, t(L, "sp_roles_done", n=len(g.players)), None)
             while True:
+                save_state(g)                               # لقطة قبل كل جولة: إن أُعيد التشغيل نكمل من هنا
                 if g.round >= ROUNDS + g.extra:
                     if g.extra >= EXTRA_MAX:                # الحد الأقصى: تصويت إجباري بدون سؤال
                         break
@@ -507,7 +512,10 @@ def build_spy_router(ctx: Ctx) -> Router:
                 return
             await voting(bot, g)
         except asyncio.CancelledError:
-            await show(bot, g, t(L, "sp_stopped"), None)
+            if g.user_stop or g.state != "play":
+                await show(bot, g, t(L, "sp_stopped"), None)
+            else:
+                kept = True                                 # إعادة تشغيل البوت: اللقطة تبقى لتُستأنف اللعبة
             raise
         except Exception as e:  # noqa: BLE001
             log.exception("spy crashed in %s", g.chat_id)
@@ -516,7 +524,9 @@ def build_spy_router(ctx: Ctx) -> Router:
             g.state = "done"
             if games.get(g.chat_id) is g:
                 games.pop(g.chat_id, None)
-            activegames.clear(db, "spy", g.chat_id, g.gid)
+            if not kept:
+                drop_state(g)
+                activegames.clear(db, "spy", g.chat_id, g.gid)
             cooldown[g.chat_id] = time.monotonic()
 
     async def voting(bot: Bot, g: Game) -> None:
@@ -615,6 +625,60 @@ def build_spy_router(ctx: Ctx) -> Router:
             got = pts.get(p.uid, 0)
             db.add_group_result(g.chat_id, p.uid, got, "spy", got > 0)
             progress.record(db, p.uid, "group", correct=g.round, won=got > 0)
+
+    # ── حفظ اللعبة واستئنافها بعد إعادة تشغيل البوت ───────────────
+    STATE_KEY = "spy_state"
+    SAVED = ("gid", "chat_id", "host_id", "host_name", "lang", "reply_to", "thread", "live", "char", "decoys", "round",
+             "extra", "cat", "session_round")
+
+    def _states() -> dict:
+        try:
+            return json.loads(db.get_setting(STATE_KEY) or "{}")
+        except ValueError:
+            return {}
+
+    def save_state(g: Game) -> None:
+        data = _states()
+        d = {k: getattr(g, k) for k in SAVED}
+        d["players"] = [[p.uid, p.name, p.outsider] for p in g.players.values()]
+        d["asked"], d["targeted"] = sorted(g.asked), sorted(g.targeted)
+        d["scores"] = {str(k): v for k, v in g.scores.items()}
+        data[str(g.chat_id)] = d
+        db.set_setting(STATE_KEY, json.dumps(data, ensure_ascii=False, default=sorted))
+
+    def drop_state(g: Game) -> None:
+        data = _states()
+        if data.get(str(g.chat_id), {}).get("gid") == g.gid:
+            data.pop(str(g.chat_id), None)
+            db.set_setting(STATE_KEY, json.dumps(data, ensure_ascii=False))
+
+    async def resume_all(bot: Bot) -> set[str]:
+        """عند التشغيل: كل لعبة لها لقطة تكمل من بداية جولتها. يرجع مفاتيح activegames التي استؤنفت."""
+        data = _states()
+        db.set_setting(STATE_KEY, "{}")
+        kept: set[str] = set()
+        for d in data.values():
+            try:
+                g = Game(**{k: d[k] for k in SAVED})
+                g.players = {u: Player(u, n, o) for u, n, o in d["players"]}
+                g.asked, g.targeted = set(d.get("asked", [])), set(d.get("targeted", []))
+                g.scores = {int(k): v for k, v in d.get("scores", {}).items()}
+                g.state = "play"
+                touch(g)
+                counter[0] = max(counter[0], g.gid)
+                games[g.chat_id] = g
+                activegames.mark(db, "spy", g.chat_id, g.gid, g.live, g.host_id, g.lang)
+                kept.add(f"spy:{g.chat_id}")
+                g.task = asyncio.create_task(run(bot, g, resume=True))
+                try:
+                    await send(bot, g, t(g.lang, "sp_resumed"))
+                except TelegramAPIError:
+                    pass
+            except Exception:  # noqa: BLE001
+                log.exception("could not resume a spy game")
+        return kept
+
+    ctx.spy_resume = resume_all
 
     def new_game(chat_id: int, host_id: int, host_name: str, reply_to: int, thread, lang: str) -> Game:
         counter[0] += 1
@@ -806,6 +870,7 @@ def build_spy_router(ctx: Ctx) -> Router:
             return
         await c.answer()
         if g.task:
+            g.user_stop = True
             g.task.cancel()
 
     @cbs.callback_query(F.data.regexp(r"^sp:wv:\d+$"))

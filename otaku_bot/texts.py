@@ -1876,6 +1876,8 @@ T["en"]["mf_rematch_started"] = "🔄 A new game started in the same message! Pr
 
 T["ar"]["mf_resumed"] = "🔄 <b>أُعيد تشغيل البوت وتُكمل اللعبة</b>\nنبدأ الليلة {r} من جديد."
 T["en"]["mf_resumed"] = "🔄 <b>The bot restarted; the game continues</b>\nNight {r} starts over."
+T["ar"]["sp_resumed"] = "🔄 <b>أُعيد تشغيل البوت وتُكمل اللعبة</b>\nنبدأ الجولة من جديد."
+T["en"]["sp_resumed"] = "🔄 <b>The bot restarted; the game continues</b>\nThe round starts over."
 T["ar"]["ag_restart"] = "⚠️ <b>توقفت هذه اللعبة</b> لأن البوت أُعيد تشغيله. ابدأ لعبة جديدة."
 T["en"]["ag_restart"] = "⚠️ <b>This game stopped</b> because the bot restarted. Start a new one."
 

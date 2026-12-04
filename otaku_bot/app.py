@@ -249,12 +249,16 @@ async def run(settings: Settings) -> None:
         log.warning("chess: bot username not known yet")
     from .expiry import restore as restore_deletes
     from .activegames import sweep as close_dead_games
-    resumed = await ctx.mafia_resume(bot) if ctx.mafia_resume else set()   # المافيا: تُستأنف من بداية ليلتها
+    resumed = set()
+    for hook in (ctx.mafia_resume, ctx.spy_resume):
+        resumed |= await hook(bot) if hook else set()   # المافيا: تُستأنف من بداية ليلتها
     await close_dead_games(bot, db, resumed)                                  # ألعاب ماتت مع إعادة التشغيل: تُغلق بإعلان
     restored = await restore_deletes(bot)                           # يكمل الحذف المؤجل اللي كان قبل إعادة التشغيل
     if restored:
         log.info("resumed %d scheduled deletions", restored)
     await start_chess_web(bot, ctx)                                 # خادم صفحة الشطرنج (Mini App)
+    from .memwatch import memory_loop
+    ctx.tasks.append(asyncio.create_task(memory_loop(lambda text: _tell_owners(bot, ctx, text))))   # تنبيه قرب نفاد الذاكرة
     ctx.tasks.append(asyncio.create_task(growth_loop(bot, ctx)))   # لقطة يومية لعدد مشتركي القناة
     ctx.tasks.append(asyncio.create_task(reminder_loop(bot, ctx)))   # تذكير يومي اختياري
     from .weekly import weekly_loop

@@ -1,6 +1,7 @@
 """كلمة «ايديي»: صورة حساب اللاعب مع بطاقة معلوماته ومعرّفه. لكل شخص مرة كل نصف ساعة."""
 from __future__ import annotations
 
+import asyncio
 import time
 
 from aiogram import F, Router
@@ -17,16 +18,17 @@ from .html_util import esc
 from .quiz import title_for
 
 COOLDOWN = 30 * 60
+CHALLENGE_SECS = 60                # زر «تحدّني» يعمل دقيقة واحدة فقط
 WORDS = {"ايديي", "أيديي", "ايدي", "أيدي", "ايديه", "my id", "myid"}
 TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
            "streak": "يوم متتالي", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز",
-           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو"},
+           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins",
-           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member"},
+           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me"},
 }
 
 
@@ -53,8 +55,8 @@ def build_myid_router(ctx: Ctx) -> Router:
         name = T["mafia"] if key.startswith("mafia") else t(L, "ar_title_" + key)
         return f"{name} · {st[key]['win']} {T['wins']}"
 
-    async def card(m: Message, L: str) -> tuple[str, float, str]:
-        user, uid = m.from_user, m.from_user.id
+    async def card(m: Message, user, L: str) -> tuple[str, float, str]:
+        uid = user.id
         p = db.user_profile(uid) or {}
         u = db.get_user(uid)
         T = TXT[L if L in TXT else "ar"]
@@ -119,23 +121,44 @@ def build_myid_router(ctx: Ctx) -> Router:
             for k in [k for k, v in last.items() if now - v > COOLDOWN]:
                 last.pop(k, None)
         db.upsert_user(uid, m.from_user.full_name)
-        text, best, title = await card(m, L)
-        markup = None
+        target = m.from_user                                     # الرد على رسالة شخص: بطاقته هو
+        rep = m.reply_to_message.from_user if m.reply_to_message else None
+        if rep and not rep.is_bot and rep.id != uid:
+            target = rep
+        own = target.id == uid
+        T = TXT[L if L in TXT else "ar"]
+        text, best, title = await card(m, target, L)
+        share_btn = None
+        challenge = None
         try:
             me = (await m.bot.get_me()).username
-            link = f"https://t.me/{me}?start=pf_{uid}"
+            link = f"https://t.me/{me}?start=pf_{target.id}"
             share = t(L, "prof_share", score=f"{best:.1f}", title=title)
-            markup = kb([btn(TXT[L if L in TXT else "ar"]["share"],
-                             url=f"https://t.me/share/url?url={quote(link)}&text={quote(share)}")])
+            share_btn = btn(T["share"], url=f"https://t.me/share/url?url={quote(link)}&text={quote(share)}")
+            if own:                                              # «تحدّني»: رابط يعمل دقيقة واحدة فقط
+                from .arcade import make_invite
+                code = make_invite(uid, "xo", ttl=CHALLENGE_SECS)
+                challenge = btn(T["challenge"], url=f"https://t.me/{me}?start=ar_{code}", style="success")
         except Exception:  # noqa: BLE001
             pass
+        markup = kb([x for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None
+        sent = None
         try:
-            photos = await m.bot.get_user_profile_photos(uid, limit=1)
+            photos = await m.bot.get_user_profile_photos(target.id, limit=1)
             if photos.total_count:
-                await m.reply_photo(photos.photos[0][-1].file_id, caption=text, parse_mode="HTML", reply_markup=markup)
-                return
+                sent = await m.reply_photo(photos.photos[0][-1].file_id, caption=text, parse_mode="HTML", reply_markup=markup)
         except Exception:  # noqa: BLE001  (لا صورة ظاهرة/خصوصية: نرسل النص)
+            sent = None
+        if sent is None:
+            sent = await m.reply(text, parse_mode="HTML", reply_markup=markup)
+        if challenge and share_btn:
+            ctx.tasks.append(asyncio.create_task(expire_challenge(m.bot, sent, kb([share_btn]))))
+
+    async def expire_challenge(bot, sent: Message, markup) -> None:
+        await asyncio.sleep(CHALLENGE_SECS)
+        try:
+            await bot.edit_message_reply_markup(chat_id=sent.chat.id, message_id=sent.message_id, reply_markup=markup)
+        except Exception:  # noqa: BLE001
             pass
-        await m.reply(text, parse_mode="HTML", reply_markup=markup)
 
     return r

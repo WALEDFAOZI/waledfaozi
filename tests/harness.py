@@ -139,9 +139,13 @@ class Harness:
         return Message(message_id=1, date=dt.datetime.now(), chat=Chat(id=user.id, type="private"),
                        from_user=user, text=text, entities=ents, photo=photo, caption=caption)
 
-    async def say(self, user, text):
+    async def say(self, user, text, reply_to=None):
         self.uid += 1
-        await self.dp.feed_update(self.bot, Update(update_id=self.uid, message=self._msg(user, text)))
+        m = self._msg(user, text)
+        if reply_to is not None:
+            m = m.model_copy(update={"reply_to_message": Message(message_id=0, date=dt.datetime.now(), chat=m.chat,
+                                                                 from_user=reply_to, text="x")})
+        await self.dp.feed_update(self.bot, Update(update_id=self.uid, message=m))
 
     async def photo(self, user, file_id="FILEID", caption=None):
         from aiogram.types import PhotoSize

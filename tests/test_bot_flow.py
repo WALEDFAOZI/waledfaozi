@@ -429,3 +429,32 @@ def test_myid_word_sends_a_profile_card_and_is_limited_to_once_per_half_hour():
         await h.say(other, "ايديي")
         assert "78" in h.session.texts()[-1]
     run(go())
+
+
+def test_myid_on_a_reply_shows_the_other_person_and_challenge_link_expires():
+    async def go():
+        from otaku_bot import arcade, myid
+        h = Harness()
+        a, b = h.user(81, "Aya"), h.user(82, "Bob")
+        h.db.upsert_user(b.id, b.first_name)
+        await h.say(a, "ايدي", reply_to=b)
+        text = h.session.texts()[-1]
+        assert "82" in text and "Bob" in text
+        last = h.session.calls[-1]
+        assert "start=ar_" not in str(last.reply_markup)            # لا «تحدّني» على بطاقة غيرك
+        await h.say(b, "ايديي")
+        assert "start=ar_" in str(h.session.calls[-1].reply_markup)
+        code = max(arcade.invite_expiry)
+        arcade.invite_expiry[code] = 0
+        assert arcade.invite_expiry[code] < __import__("time").time()
+        assert myid.CHALLENGE_SECS == 60
+    run(go())
+
+
+def test_memory_threshold_prefers_env_then_cgroup_limit(monkeypatch):
+    from otaku_bot import memwatch
+    monkeypatch.setenv("MEM_ALERT_MB", "123")
+    assert memwatch.threshold_mb() == 123
+    monkeypatch.delenv("MEM_ALERT_MB")
+    monkeypatch.setattr(memwatch, "limit_mb", lambda: 256)
+    assert memwatch.threshold_mb() == 217

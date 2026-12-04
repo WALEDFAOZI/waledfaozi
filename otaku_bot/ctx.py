@@ -18,6 +18,7 @@ class Ctx:
     subscribed: object = None   # دوال يضبطها bot.py: التحقق من الاشتراك وعرض شاشة الاشتراك
     gate: object = None
     start_hooks: dict = field(default_factory=dict)   # بدء لعبة من رابط الإضافة للمجموعة: {"mafia": async (message) -> None}
+    spy_resume: object = None     # مثل mafia_resume لـ«برا السالفة»
     mafia_resume: object = None   # async (bot) -> مفاتيح الألعاب المستأنفة بعد إعادة التشغيل
     stop_hooks: list = field(default_factory=list)   # دوال /stop: async (bot, chat_id, uid) -> "stopped" | "forbidden" | None
 

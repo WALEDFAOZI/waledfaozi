@@ -395,3 +395,34 @@ def test_categories_vote_pick_famous_topics_and_whole_word_name_filter():
         assert not [c for c in h.session.calls if getattr(c, "chat_id", None) == out and type(c).__name__ == "SendPhoto"]   # برا السالفة بلا صورة
         g.task.cancel()
     run(go())
+
+
+def test_spy_game_resumes_after_a_bot_restart():
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 5)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/spy", 11)
+        g = S.games[GROUP.id]
+        for u in users[1:]:
+            await gtap(h, u, f"sp:j:{g.gid}")
+        await gtap(h, users[0], f"sp:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "play" and g.round >= 1)
+        out = next(p.uid for p in g.players.values() if p.outsider)
+        char = g.char["en"]
+        g.task.cancel()                                               # إعادة تشغيل وليست إيقافًا من المضيف
+        assert await wait_until(lambda: GROUP.id not in S.games, 5)
+        S.games.clear()
+        kept = await h.ctx.spy_resume(h.bot)
+        assert kept == {f"spy:{GROUP.id}"}
+        g2 = S.games[GROUP.id]
+        assert g2 is not g and g2.char["en"] == char
+        assert next(p.uid for p in g2.players.values() if p.outsider) == out
+        assert await wait_until(lambda: g2.state == "play" and g2.round >= 1, 5)
+        assert any("وتُكمل اللعبة" in x for x in group_texts(h))
+        g2.user_stop = True
+        g2.task.cancel()
+        await wait_until(lambda: GROUP.id not in S.games, 5)
+        assert h.db.get_setting("spy_state") == "{}"
+    run(go())
