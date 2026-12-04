@@ -191,6 +191,9 @@ async def run(settings: Settings) -> None:
     ctx = Ctx(settings, db)
     log.info("loaded %d questions", n)
     from . import runguard
+    from . import VERSION as _VERSION
+    from .backup import backup_on_upgrade
+    ctx.tasks.append(asyncio.create_task(backup_on_upgrade(bot, ctx, _VERSION)))   # نسخة قبل أول تشغيل لإصدار جديد
     prev_exit = runguard.begin(settings.db_path)
     if prev_exit:                                                    # سبب إعادة التشغيل يصل للمالك بدل أن يخمّن
         ctx.tasks.append(asyncio.create_task(_tell_owners(bot, ctx, f"{prev_exit}\n💾 الذاكرة الآن: {runguard.rss_mb()} MB")))

@@ -68,6 +68,8 @@ def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] |
 async def post_due(bot: Bot, db, now: float | None = None) -> int:
     import time
     now = time.time() if now is None else now
+    if db.get_setting("gdaily_all", "1") != "1":          # مفتاح عام من لوحة المالك
+        return 0
     if _local(now).hour < POST_HOUR:
         return 0
     day = int((now + 3 * 3600) // 86400)

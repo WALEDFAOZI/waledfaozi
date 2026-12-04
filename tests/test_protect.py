@@ -167,7 +167,7 @@ def test_admin_can_trigger_chat_backup_and_sees_status():
     async def go():
         h = Harness(backup_chat=CHAT, admin_ids=(5,))
         o = h.user(5)
-        await h.tap(o, "ad:set")
+        await h.tap(o, "ad:set:c")
         assert "قناة النسخ الاحتياطي" in h.session.texts()[-1]
         await h.tap(o, "ad:cb")
         assert h.session.pinned is not None and "✅" in h.session.texts()[-1]
@@ -231,3 +231,16 @@ def test_wipe_guard_env_and_docs_mention_backup_chat():
     assert "BACKUP_CHAT_ID" in (ROOT / ".env.example").read_text(encoding="utf-8")
     s = Settings.from_env()
     assert s.backup_hours >= 1
+
+
+def test_backup_is_sent_to_owner_once_when_the_version_changes():
+    async def go():
+        from otaku_bot.backup import backup_on_upgrade
+        h = Harness(admin_ids=(5,))
+        assert not await backup_on_upgrade(h.bot, h.ctx, "v1")           # أول تشغيل: لا نسخة، فقط نسجّل الإصدار
+        assert not await backup_on_upgrade(h.bot, h.ctx, "v1")           # نفس الإصدار: لا شيء
+        assert await backup_on_upgrade(h.bot, h.ctx, "v2")               # إصدار جديد: نسخة للمالك
+        docs = [c for c in h.session.calls if type(c).__name__ == "SendDocument"]
+        assert len(docs) == 1 and docs[0].chat_id == 5 and "v1" in docs[0].caption and "v2" in docs[0].caption
+        assert not await backup_on_upgrade(h.bot, h.ctx, "v2")
+    run(go())

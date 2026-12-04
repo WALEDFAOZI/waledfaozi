@@ -24,7 +24,7 @@ from aiogram.types import CallbackQuery, FSInputFile, Message
 from . import anilist
 from .backup import chat_status_text, enabled as backup_enabled, last_backup_text, make_zip, send_chat_backup
 from .growth import growth_text, refresh_count
-from . import absence, gate_link
+from . import absence, gate_link, group_daily
 
 
 def arcade_remind_text(db) -> str:
@@ -132,15 +132,18 @@ class ClearPending(BaseMiddleware):
         return await handler(event, data)
 
 
-def home_kb(pending: int = 0):
+def home_kb(reports: int = 0, feedback: int = 0, suggestions: int = 0):
+    def n(label: str, k: int) -> str:
+        return f"{label} ({k})" if k else label
     return kb(
-        [btn("📊 الإحصائيات", "ad:stats"), btn("🚩 البلاغات", "ad:rep")],
+        [btn("📡 الحالة المباشرة", "ad:status"), btn("📊 الإحصائيات", "ad:stats")],
+        [btn(n("🚩 البلاغات", reports), "ad:rep"), btn(n("💬 الاقتراحات والملاحظات", feedback + suggestions), "ad:fb")],
+        [btn("👤 المستخدمون", "ad:us"), btn("👥 المجموعات", "ad:grs")],
         [btn("➕ سؤال جديد", "ad:add"), btn("🔎 بحث/تعديل سؤال", "ad:find")],
-        [btn(f"💬 الاقتراحات والملاحظات ({pending})", "ad:fb"), btn("📣 رسالة جماعية", "ad:bc")],
-        [btn("⚙️ الإعدادات", "ad:set"), btn("👥 المشرفون", "ad:adm")],
-        [btn("📚 المحتوى (صح/غلط، أنمي)", "ad:ct"), btn("🛡 العشائر", "ad:tm")],
+        [btn("📣 رسالة جماعية", "ad:bc"), btn("🎮 الألعاب", "ad:gm")],
+        [btn("📚 المحتوى", "ad:ct"), btn("🛡 العشائر", "ad:tm")],
         [btn("🖼 جلب أسئلة صور", "ad:img"), btn("💾 نسخة احتياطية", "ad:bak")],
-        [btn("👤 بحث عن مستخدم", "ad:us"), btn("🎮 الألعاب المتاحة", "ad:gm")],
+        [btn("⚙️ الإعدادات", "ad:set"), btn("👑 المشرفون", "ad:adm")],
     )
 
 
@@ -210,14 +213,36 @@ def build_admin_router(ctx: Ctx) -> Router:
                 text += "\n⚠️ تعذّر عرض الصورة" + ("" if q.image.startswith("tg:") else f"\n🔗 {esc(q.image)}")
         await target.answer(text, parse_mode="HTML", reply_markup=markup)
 
+    def home_parts() -> tuple[str, object]:
+        """لوحة التحكم: لمحة حيّة في الأعلى، والأزرار مجمّعة بحسب العمل."""
+        from . import VERSION, runguard
+        try:
+            s_, a_ = db.admin_stats(), db.activity_stats()
+            c_ = db.chat_counts()
+            text = ("🛠 <b>لوحة التحكم</b>\n━━━━━━━━━━━━━━━━\n"
+                    f"👥 <b>{ui.fmt(s_['users'])}</b> مستخدم · 🟢 نشطون اليوم <b>{a_['act_day']}</b> · جدد اليوم {s_['new_today']}\n"
+                    f"🏘 {c_['groups']} مجموعة · 📢 {c_['channels']} قناة · 🎮 جارٍ الآن: {running_games()}\n"
+                    f"🚩 بلاغات مفتوحة: {s_['open_reports']} · 💬 ملاحظات: {sum(db.feedback_counts().values())} · "
+                    f"📥 اقتراحات: {db.pending_count()}\n"
+                    f"💾 {runguard.rss_mb()}MB · 🏷 <code>{VERSION}</code>")
+        except Exception:  # noqa: BLE001  (لمحة فاشلة لا تعطّل اللوحة)
+            log.exception("admin home summary failed")
+            text = "🛠 <b>لوحة التحكم</b>"
+        return text, home_kb(db.admin_stats()["open_reports"],
+                             sum(db.feedback_counts().values()), db.pending_count())
+
+    def running_games() -> int:
+        from . import activegames
+        return len(activegames._load(db))
+
     @r.message(Command("admin"))
     async def cmd_admin(m: Message, state: FSMContext):
         await state.clear()
-        await m.answer("🛠 <b>لوحة التحكم</b>", parse_mode="HTML", reply_markup=home_kb(db.pending_count() + sum(db.feedback_counts().values())))
+        text, markup = home_parts()
+        await m.answer(text, parse_mode="HTML", reply_markup=markup)
 
-    @r.message(Command("status"))
-    async def cmd_status(m: Message):
-        """حالة التشغيل للمالك: النسخة، الذاكرة، مدة التشغيل، الألعاب الجارية، وآخر نهاية غير نظيفة."""
+    def status_text() -> str:
+        """حالة التشغيل: النسخة، الذاكرة، مدة التشغيل، الألعاب الجارية، وآخر نسخة احتياطية."""
         from . import VERSION, activegames, runguard
         up = int(time.time() - runguard.STARTED)
         d, rem = divmod(up, 86400)
@@ -236,14 +261,127 @@ def build_admin_router(ctx: Ctx) -> Router:
         for rec in activegames._load(db).values():
             games[rec.get("kind", "?")] = games.get(rec.get("kind", "?"), 0) + 1
         glines = "\n".join(f"• {k}: {n}" for k, n in sorted(games.items())) or "—"
-        await m.answer(f"📊 <b>حالة البوت</b>\n🏷 النسخة: <code>{VERSION}</code>\n⏱ يعمل منذ: {d}ي {h}س {rem // 60}د\n"
-                       f"💾 الذاكرة: <b>{mem}MB</b>{limit}\n🎮 الألعاب الجارية:\n{glines}", parse_mode="HTML")
+        return (f"📡 <b>حالة البوت</b>\n🏷 النسخة: <code>{VERSION}</code>\n⏱ يعمل منذ: {d}ي {h}س {rem // 60}د\n"
+                f"💾 الذاكرة: <b>{mem}MB</b>{limit}\n💽 آخر نسخة احتياطية: {last_backup_text(ctx)}\n"
+                f"🎮 الألعاب الجارية:\n{glines}")
+
+    @r.message(Command("status"))
+    async def cmd_status(m: Message):
+        await m.answer(status_text(), parse_mode="HTML")
+
+    @r.callback_query(F.data == "ad:status")
+    async def cb_status(c: CallbackQuery):
+        await c.answer()
+        await nav(c, status_text(), kb([btn("🔄 تحديث", "ad:status"), btn("📊 الإحصائيات", "ad:sx:now")], BACK))
 
     @r.callback_query(F.data == "ad:home")
     async def cb_home(c: CallbackQuery, state: FSMContext):
         await state.clear()
         await c.answer()
-        await nav(c, "🛠 <b>لوحة التحكم</b>", home_kb(db.pending_count() + sum(db.feedback_counts().values())))
+        text, markup = home_parts()
+        await nav(c, text, markup)
+
+    # ── المجموعات: عرض وإدارة ───────────────────────────────
+    GPAGE = 8
+
+    def ago(ts: float) -> str:
+        if not ts:
+            return "لم تلعب"
+        d = int((time.time() - ts) // 86400)
+        return "اليوم" if d <= 0 else f"قبل {d} يوم"
+
+    @r.callback_query(F.data.regexp(r"^ad:grs(:\d+)?$"))
+    async def cb_groups(c: CallbackQuery):
+        await c.answer()
+        page = int(c.data.split(":")[2]) if c.data.count(":") == 2 else 0
+        rows, total = db.groups_overview(GPAGE, page * GPAGE)
+        btns = [[btn(f"{'🔔' if group_daily.is_on(db, x['chat_id']) else '🔕'} {(x['title'] or str(x['chat_id']))[:26]} · 🎮{x['games']} · {ago(x['last'])}",
+                     f"ad:gr:{x['chat_id']}")] for x in rows]
+        nav_row = []
+        if page > 0:
+            nav_row.append(btn("◀️", f"ad:grs:{page - 1}"))
+        if (page + 1) * GPAGE < total:
+            nav_row.append(btn("▶️", f"ad:grs:{page + 1}"))
+        await nav(c, f"👥 <b>المجموعات</b> ({total})\n🔔 سؤال اليوم شغّال · 🔕 موقوف\nالأنشط أولًا. اضغط مجموعة لإدارتها:",
+                  kb(*btns, *([nav_row] if nav_row else []),
+                     [btn("🔔 سؤال اليوم للكل: " + ("✅ يعمل" if db.get_setting("gdaily_all", "1") == "1" else "⛔ موقوف"), "ad:gda")], BACK))
+
+    @r.callback_query(F.data == "ad:gda")
+    async def cb_gdaily_all(c: CallbackQuery):
+        on = db.get_setting("gdaily_all", "1") == "1"
+        db.set_setting("gdaily_all", "0" if on else "1")
+        await c.answer("⛔ أُوقف سؤال اليوم في كل المجموعات" if on else "✅ عاد سؤال اليوم", show_alert=True)
+        c.data = "ad:grs"
+        await cb_groups(c)
+
+    def group_view(chat_id: int):
+        row = db.conn.execute("SELECT title, lang, created_at FROM group_chats WHERE chat_id=?", (chat_id,)).fetchone()
+        if not row:
+            return None
+        st = db.conn.execute("SELECT COUNT(*) n, COUNT(DISTINCT tg_id) p, COALESCE(MAX(at),0) last FROM group_results WHERE chat_id=?",
+                             (chat_id,)).fetchone()
+        text = (f"👥 <b>{esc(row['title'] or '?')}</b>\n🆔 <code>{chat_id}</code> · 🌐 {row['lang']}\n"
+                f"🎮 {st['n']} نتيجة · 🙋 {st['p']} لاعب · آخر لعب: {ago(st['last'])}\n"
+                f"🔔 سؤال اليوم: <b>{'يعمل' if group_daily.is_on(db, chat_id) else 'موقوف'}</b>")
+        on = group_daily.is_on(db, chat_id)
+        markup = kb([btn("🔕 أوقف سؤال اليوم" if on else "🔔 شغّل سؤال اليوم", f"ad:grd:{chat_id}")],
+                    [btn("📣 أرسل رسالة", f"ad:grm:{chat_id}"), btn("⛔ أوقف اللعبة الجارية", f"ad:grx:{chat_id}")],
+                    [btn("🚪 اخرج من المجموعة", f"ad:grl:{chat_id}")],
+                    [btn("◀️ المجموعات", "ad:grs")], BACK)
+        return text, markup
+
+    @r.callback_query(F.data.regexp(r"^ad:gr:-?\d+$"))
+    async def cb_group(c: CallbackQuery):
+        await c.answer()
+        v = group_view(int(c.data.split(":")[2]))
+        if not v:
+            await nav(c, "المجموعة غير موجودة.", kb([btn("◀️ المجموعات", "ad:grs")], BACK))
+            return
+        await nav(c, *v)
+
+    @r.callback_query(F.data.regexp(r"^ad:grd:-?\d+$"))
+    async def cb_group_daily(c: CallbackQuery):
+        chat = int(c.data.split(":")[2])
+        db.set_setting(group_daily.KEY.format(chat=chat), "0" if group_daily.is_on(db, chat) else "1")
+        await c.answer("✅ تم")
+        v = group_view(chat)
+        if v:
+            await nav(c, *v)
+
+    @r.callback_query(F.data.regexp(r"^ad:grx:-?\d+$"))
+    async def cb_group_stop(c: CallbackQuery):
+        chat = int(c.data.split(":")[2])
+        res = None
+        for hook in ctx.stop_hooks:
+            res = await hook(c.bot, chat, c.from_user.id) or res
+        await c.answer("⛔ أُوقفت اللعبة الجارية" if res == "stopped" else "لا توجد لعبة جارية هناك", show_alert=True)
+
+    @r.callback_query(F.data.regexp(r"^ad:grm:-?\d+$"))
+    async def cb_group_msg(c: CallbackQuery, state: FSMContext):
+        await c.answer()
+        await state.set_state(Flow.wait)
+        await state.update_data(act="grmsg", chat=int(c.data.split(":")[2]))
+        await c.message.answer("أرسل نص الرسالة التي تُنشر في المجموعة (أو اضغط إلغاء):",
+                               reply_markup=kb([btn("إلغاء", f"ad:gr:{c.data.split(':')[2]}")]))
+
+    @r.callback_query(F.data.regexp(r"^ad:grl:-?\d+$"))
+    async def cb_group_leave(c: CallbackQuery):
+        await c.answer()
+        chat = c.data.split(":")[2]
+        await nav(c, "🚪 متأكد تبي البوت يخرج من هذه المجموعة؟ تُحذف من السجلات.",
+                  kb([btn("✅ نعم، اخرج", f"ad:grL:{chat}"), btn("إلغاء", f"ad:gr:{chat}")]))
+
+    @r.callback_query(F.data.regexp(r"^ad:grL:-?\d+$"))
+    async def cb_group_leave_yes(c: CallbackQuery):
+        chat = int(c.data.split(":")[2])
+        try:
+            await c.bot.leave_chat(chat)
+        except TelegramAPIError:
+            pass
+        db.forget_chat(chat)
+        await c.answer("🚪 خرج البوت", show_alert=True)
+        c.data = "ad:grs"
+        await cb_groups(c)
 
     @r.message(Command("flagged"))
     async def cmd_flagged(m: Message):
@@ -801,6 +939,15 @@ def build_admin_router(ctx: Ctx) -> Router:
             db.set_setting("required_channel", val)
             await m.answer(f"✅ القناة الآن: {val or 'معطّلة'}")
 
+        elif act == "grmsg":
+            chat = data.get("chat")
+            await state.clear()
+            try:
+                await m.bot.send_message(chat, text)
+                await m.answer("✅ نُشرت في المجموعة.", reply_markup=kb([btn("◀️ المجموعة", f"ad:gr:{chat}")], BACK))
+            except TelegramAPIError as e:
+                await m.answer(f"❌ تعذّر الإرسال: {e}", reply_markup=kb([btn("◀️ المجموعة", f"ad:gr:{chat}")], BACK))
+
         elif act == "absent_msg":
             await state.clear()
             if text in ("افتراضي", "default"):
@@ -822,47 +969,77 @@ def build_admin_router(ctx: Ctx) -> Router:
             await m.answer(f"✅ أضفت المشرف {text}")
 
     # ── الإعدادات ───────────────────────────────────────────
-    def settings_view():
+    def onoff(v: bool) -> str:
+        return "✅ يعمل" if v else "⛔ موقوف"
+
+    SET_PAGES = {"q": "⏱ الاختبارات", "r": "🚩 البلاغات", "a": "🤖 الأتمتة", "g": "👥 المجموعات", "c": "📢 القناة والنسخ"}
+
+    def settings_view(page: str = "main"):
+        """الإعدادات صفحات: رئيسية بملخص القيم الحالية، ثم صفحة لكل باب."""
         ch = ctx.channel() or "معطّل"
-        text = ("⚙️ <b>الإعدادات</b>\n\n"
-                f"⏱ مؤقت السؤال: <b>{ctx.timer() or 'بدون'}</b> ثانية\n"
-                f"⏳ الانتظار بين الاختبارات الكاملة: <b>{ctx.cooldown()}</b> دقيقة\n"
-                f"📢 قناة الاشتراك الإجباري: <b>{esc(ch)}</b>\n"
-                f"🚩 عتبة إشعار البلاغات: <b>{ctx.report_threshold()}</b> بلاغات مستقلة · "
-                f"حد المستخدم اليومي: <b>{ctx.reports_per_day()}</b>\n"
-                f"🔗 رابط دعوة القناة الخاص: {esc(gate_link.saved_url(db) or 'يُنشأ عند أول طلب اشتراك (أو من /diag)')}\n"
-                f"🔔 تذكير الدور في الألعاب الثنائية: <b>{arcade_remind_text(db)}</b>\n"
-                f"💾 النسخة الأسبوعية التلقائية: <b>{'✅ مفعّلة' if backup_enabled(ctx) else '❌ متوقفة'}</b> "
-                f"(آخر نسخة: {last_backup_text(ctx)})\n{chat_status_text(ctx)}")
-        markup = kb(
-            [btn("⏱ " + (str(v) if v else "بدون"), f"ad:st:{v}") for v in (0, 15, 20, 30, 45, 60)],
-            [btn(f"⏳ {v}", f"ad:cd:{v}") for v in (0, 10, 30, 60, 120)],
-            [btn(f"🚩 عتبة {v}", f"ad:rt:{v}") for v in (1, 2, 3, 5)],
-            [btn(f"🚩 يوميًا {v}", f"ad:rd:{v}") for v in (1, 3, 5, 10)],
-            [btn(f"🔔 {v}ث" if v else "🔔 بدون", f"ad:ar:{v}") for v in (0, 60, 90, 180)],
-            [btn("💾 تفعيل النسخ الأسبوعي", "ad:ab:1"), btn("💾 إيقافه", "ad:ab:0")],
-            [btn("🛟 أرسل نسخة لقناة النسخ الآن", "ad:cb")],
-            [btn("👥 ألعاب المجموعات: " + ("✅ تعمل (اضغط للإيقاف)" if db.get_setting("grp_enabled", "1") == "1" else "❌ متوقفة (اضغط للتشغيل)"), "ad:grp")],
-            [btn("👋 رسالة من يغادر القناة: " + ("✅ مفعّلة (اضغط للإيقاف)" if db.get_setting("leave_nudge", "1") == "1" else "❌ متوقفة (اضغط للتشغيل)"), "ad:ln")],
-            [btn("💤 تنبيه الغائبين: " + ("✅ مفعّل (اضغط للإيقاف)" if db.get_setting("absent_on", "0") == "1" else "❌ متوقف (اضغط للتشغيل)"), "ad:ag")],
-            [btn(("✅ " if absence.days(db) == v else "") + f"💤 {v} يوم", f"ad:agd:{v}") for v in (7, 15, 30, 60)],
-            [btn("✏️ تعديل رسالة الغياب", "ad:agm")],
-            [btn("📢 تغيير/تعطيل القناة", "ad:ch")], BACK)
-        return text, markup
+        back = [btn("◀️ الإعدادات", "ad:set")]
+        if page == "q":
+            return ("⏱ <b>إعدادات الاختبارات</b>\n\n"
+                    f"مؤقت السؤال: <b>{ctx.timer() or 'بدون'}</b> ثانية\n"
+                    f"الانتظار بين الاختبارات الكاملة: <b>{ctx.cooldown()}</b> دقيقة\n"
+                    f"تذكير الدور في الألعاب الثنائية: <b>{arcade_remind_text(db)}</b>",
+                    kb([btn(("✅ " if str(ctx.timer()) == str(v) else "") + "⏱ " + (str(v) if v else "بدون"), f"ad:st:{v}") for v in (0, 15, 20, 30, 45, 60)],
+                       [btn(("✅ " if str(ctx.cooldown()) == str(v) else "") + f"⏳ {v}", f"ad:cd:{v}") for v in (0, 10, 30, 60, 120)],
+                       [btn(f"🔔 {v}ث" if v else "🔔 بدون", f"ad:ar:{v}") for v in (0, 60, 90, 180)], back, BACK))
+        if page == "r":
+            return ("🚩 <b>إعدادات البلاغات</b>\n\n"
+                    f"عتبة إشعار البلاغات: <b>{ctx.report_threshold()}</b> بلاغات مستقلة\n"
+                    f"حد المستخدم اليومي: <b>{ctx.reports_per_day()}</b>",
+                    kb([btn(("✅ " if ctx.report_threshold() == v else "") + f"🚩 عتبة {v}", f"ad:rt:{v}") for v in (1, 2, 3, 5)],
+                       [btn(("✅ " if ctx.reports_per_day() == v else "") + f"🚩 يوميًا {v}", f"ad:rd:{v}") for v in (1, 3, 5, 10)], back, BACK))
+        if page == "a":
+            return ("🤖 <b>الأتمتة</b>\n\n"
+                    f"👋 رسالة من يغادر القناة: <b>{onoff(db.get_setting('leave_nudge', '1') == '1')}</b>\n"
+                    f"💤 تنبيه الغائبين: <b>{onoff(db.get_setting('absent_on', '0') == '1')}</b> · بعد <b>{absence.days(db)}</b> يوم\n"
+                    f"🔔 سؤال اليوم في المجموعات: <b>{onoff(db.get_setting('gdaily_all', '1') == '1')}</b>\n"
+                    f"💾 النسخة الأسبوعية: <b>{onoff(backup_enabled(ctx))}</b> (آخر نسخة: {last_backup_text(ctx)})",
+                    kb([btn("👋 رسالة المغادرة: " + onoff(db.get_setting("leave_nudge", "1") == "1"), "ad:ln")],
+                       [btn("💤 تنبيه الغائبين: " + onoff(db.get_setting("absent_on", "0") == "1"), "ad:ag")],
+                       [btn(("✅ " if absence.days(db) == v else "") + f"💤 {v} يوم", f"ad:agd:{v}") for v in (7, 15, 30, 60)],
+                       [btn("✏️ تعديل رسالة الغياب", "ad:agm")],
+                       [btn("🔔 سؤال اليوم للمجموعات: " + onoff(db.get_setting("gdaily_all", "1") == "1"), "ad:gda2")],
+                       [btn("💾 النسخ الأسبوعي: " + onoff(backup_enabled(ctx)), "ad:ab:" + ("0" if backup_enabled(ctx) else "1"))], back, BACK))
+        if page == "g":
+            return ("👥 <b>إعدادات المجموعات</b>\n\n"
+                    f"ألعاب المجموعات: <b>{onoff(db.get_setting('grp_enabled', '1') == '1')}</b>\n"
+                    f"سؤال اليوم للجميع: <b>{onoff(db.get_setting('gdaily_all', '1') == '1')}</b>",
+                    kb([btn("👥 ألعاب المجموعات: " + onoff(db.get_setting("grp_enabled", "1") == "1"), "ad:grp")],
+                       [btn("🔔 سؤال اليوم للكل: " + onoff(db.get_setting("gdaily_all", "1") == "1"), "ad:gda2")],
+                       [btn("👥 إدارة المجموعات", "ad:grs")], back, BACK))
+        if page == "c":
+            return ("📢 <b>القناة والنسخ</b>\n\n"
+                    f"📢 قناة الاشتراك الإجباري: <b>{esc(ch)}</b>\n"
+                    f"🔗 رابط دعوة القناة الخاص: {esc(gate_link.saved_url(db) or 'يُنشأ عند أول طلب اشتراك (أو من /diag)')}\n"
+                    f"💾 النسخة الأسبوعية: <b>{onoff(backup_enabled(ctx))}</b> (آخر نسخة: {last_backup_text(ctx)})\n{chat_status_text(ctx)}",
+                    kb([btn("📢 تغيير/تعطيل القناة", "ad:ch")], [btn("🛟 أرسل نسخة لقناة النسخ الآن", "ad:cb")],
+                       [btn("💾 نسخة احتياطية الآن", "ad:bak")], back, BACK))
+        text = ("⚙️ <b>الإعدادات</b>\n━━━━━━━━━━━━━━━━\n"
+                f"⏱ مؤقت السؤال: <b>{ctx.timer() or 'بدون'}</b>ث · ⏳ انتظار الاختبارات: <b>{ctx.cooldown()}</b>د\n"
+                f"🚩 عتبة البلاغات: <b>{ctx.report_threshold()}</b> · يوميًا: <b>{ctx.reports_per_day()}</b>\n"
+                f"👥 ألعاب المجموعات: {onoff(db.get_setting('grp_enabled', '1') == '1')} · 🔔 سؤال اليوم: {onoff(db.get_setting('gdaily_all', '1') == '1')}\n"
+                f"👋 رسالة المغادرة: {onoff(db.get_setting('leave_nudge', '1') == '1')} · 💤 الغائبون: {onoff(db.get_setting('absent_on', '0') == '1')}\n"
+                f"📢 القناة: <b>{esc(ch)}</b> · 💾 نسخة أسبوعية: {onoff(backup_enabled(ctx))}\n\nاختر بابًا:")
+        keys = list(SET_PAGES.items())
+        return text, kb(*[[btn(label, f"ad:set:{k}") for k, label in keys[i:i + 2]] for i in range(0, len(keys), 2)], BACK)
 
     @r.callback_query(F.data == "ad:ag")
     async def cb_absent_toggle(c: CallbackQuery):
         on = db.get_setting("absent_on", "0") == "1"
         db.set_setting("absent_on", "0" if on else "1")
         await c.answer("💤 أُوقف تنبيه الغائبين" if on else f"💤 فُعّل: من يغيب {absence.days(db)} يومًا يصله تنبيه", show_alert=True)
-        text, markup = settings_view()
+        text, markup = settings_view("a")
         await nav(c, text, markup)
 
     @r.callback_query(F.data.regexp(r"^ad:agd:\d+$"))
     async def cb_absent_days(c: CallbackQuery):
         db.set_setting("absent_days", c.data.split(":")[2])
         await c.answer(f"💤 المدة {c.data.split(':')[2]} يوم")
-        text, markup = settings_view()
+        text, markup = settings_view("a")
         await nav(c, text, markup)
 
     @r.callback_query(F.data == "ad:agm")
@@ -878,7 +1055,7 @@ def build_admin_router(ctx: Ctx) -> Router:
         on = db.get_setting("leave_nudge", "1") == "1"
         db.set_setting("leave_nudge", "0" if on else "1")
         await c.answer("👋 أُوقفت رسالة المغادرة" if on else "👋 عادت رسالة المغادرة", show_alert=True)
-        text, markup = settings_view()
+        text, markup = settings_view("a")
         await nav(c, text, markup)
 
     @r.callback_query(F.data == "ad:grp")
@@ -886,13 +1063,21 @@ def build_admin_router(ctx: Ctx) -> Router:
         on = db.get_setting("grp_enabled", "1") == "1"
         db.set_setting("grp_enabled", "0" if on else "1")
         await c.answer("👥 أُوقفت ألعاب المجموعات" if on else "👥 عادت ألعاب المجموعات", show_alert=True)
-        text, markup = settings_view()
+        text, markup = settings_view("g")
         await nav(c, text, markup)
 
-    @r.callback_query(F.data == "ad:set")
+    @r.callback_query(F.data.regexp(r"^ad:set(:[qragc])?$"))
     async def cb_settings(c: CallbackQuery):
         await c.answer()
-        text, markup = settings_view()
+        text, markup = settings_view(c.data.split(":")[2] if c.data.count(":") == 2 else "main")
+        await nav(c, text, markup)
+
+    @r.callback_query(F.data == "ad:gda2")
+    async def cb_gdaily_all_settings(c: CallbackQuery):
+        on = db.get_setting("gdaily_all", "1") == "1"
+        db.set_setting("gdaily_all", "0" if on else "1")
+        await c.answer("⛔ أُوقف سؤال اليوم في كل المجموعات" if on else "✅ عاد سؤال اليوم", show_alert=True)
+        text, markup = settings_view("a")
         await nav(c, text, markup)
 
     @r.callback_query(F.data.regexp(r"^ad:(st|cd|rt|rd|ar):\d+$"))
@@ -902,7 +1087,7 @@ def build_admin_router(ctx: Ctx) -> Router:
                "ar": "arcade_remind_secs"}[kind]
         db.set_setting(key, v)
         await c.answer("✅ تم الحفظ")
-        text, markup = settings_view()
+        text, markup = settings_view({"st": "q", "cd": "q", "ar": "q", "rt": "r", "rd": "r"}[kind])
         try:
             await c.message.edit_text(text, parse_mode="HTML", reply_markup=markup)
         except TelegramAPIError:
@@ -912,7 +1097,7 @@ def build_admin_router(ctx: Ctx) -> Router:
     async def cb_auto_backup(c: CallbackQuery):
         db.set_setting("auto_backup", c.data.split(":")[2])
         await c.answer("✅ تم الحفظ")
-        text, markup = settings_view()
+        text, markup = settings_view("a")
         await nav(c, text, markup)
 
     @r.callback_query(F.data == "ad:cb")

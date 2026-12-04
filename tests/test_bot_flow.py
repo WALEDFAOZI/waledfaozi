@@ -480,3 +480,38 @@ def test_myid_sent_as_a_group_or_channel_gets_a_card_for_that_chat():
         assert "قناة الأنمي" in text and "-1009" in text and "@animech" in text
     run(go())
 
+
+
+def test_admin_panel_every_button_opens_without_errors():
+    """يمرّ على كل أزرار اللوحة (الرئيسية والإعدادات وصفحاتها والمجموعات) فلا ينهار أي منها."""
+    async def go():
+        h = Harness(admin_ids=(5,))
+        o = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        h.db.touch_group(-7001, "شلة الأنمي")
+        h.db.add_group_result(-7001, 5, 10, "quiz", True)
+        await h.say(o, "/admin")
+        assert "لوحة التحكم" in h.session.texts()[-1] and "مستخدم" in h.session.texts()[-1]
+        seen = set()
+        todo = ["ad:home", "ad:status", "ad:stats", "ad:set", "ad:grs", "ad:gr:-7001"] + [f"ad:set:{p}" for p in "qragc"]
+        while todo:
+            data = todo.pop()
+            if data in seen:
+                continue
+            seen.add(data)
+            before = len(h.session.calls)
+            await h.tap(o, data)
+            assert len(h.session.calls) > before, data
+            markup = h.session.calls[-1].reply_markup
+            for row in (markup.inline_keyboard if markup else []):
+                for b in row:
+                    d = b.callback_data or ""
+                    # أزرار القراءة فقط: نفتحها. أزرار التغيير (تشغيل/إيقاف/مغادرة/إرسال) نتجاهلها هنا
+                    if d.startswith(("ad:set", "ad:gr:", "ad:grs", "ad:status", "ad:sx:", "ad:stats", "ad:home")) and d not in seen:
+                        todo.append(d)
+        assert {"ad:set:a", "ad:set:g", "ad:gr:-7001", "ad:sx:now"} <= seen
+        await h.tap(o, "ad:grd:-7001")                                   # إيقاف سؤال اليوم لمجموعة
+        assert h.db.get_setting("gdaily:-7001") == "0"
+        await h.tap(o, "ad:gda2")                                         # مفتاح عام
+        assert h.db.get_setting("gdaily_all") == "0"
+    run(go())

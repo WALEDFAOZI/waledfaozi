@@ -55,6 +55,16 @@ def make_zip(ctx: Ctx, dest_dir: Path) -> Path:
     return out
 
 
+async def backup_on_upgrade(bot: Bot, ctx: Ctx, version: str) -> bool:
+    """أول تشغيل بعد نشر إصدار جديد: نسخة احتياطية للمالك قبل أن يعمل الإصدار الجديد. يرجع True إن أُرسلت."""
+    prev = ctx.db.get_setting("last_version", "")
+    ctx.db.set_setting("last_version", version)
+    if not prev or prev == version:
+        return False                                  # أول تشغيل في التاريخ أو إعادة تشغيل لنفس الإصدار
+    sent = await send_backup(bot, ctx, f"🔄 ترقية البوت: {prev} ← {version}\nهذه نسخة قبل أن يبدأ الإصدار الجديد.")
+    return sent > 0
+
+
 def summary(ctx: Ctx) -> str:
     s = ctx.db.admin_stats(max_age=0)
     return (f"💾 نسخة احتياطية أسبوعية\n👥 {s['users']} مستخدم · 🔥 نشطون (7 أيام): {s['active_7d']}\n"
@@ -62,7 +72,7 @@ def summary(ctx: Ctx) -> str:
             "للاستعادة: فك الضغط وضع otaku.db مكان القاعدة ثم أعد التشغيل.")
 
 
-async def send_backup(bot: Bot, ctx: Ctx) -> int:
+async def send_backup(bot: Bot, ctx: Ctx, note: str = "") -> int:
     """يرسل النسخة لكل المالكين. يرجع عدد من وصلتهم. لا يسجّل «تمّت» إذا لم يصل لأحد (فيعيد المحاولة)."""
     owners = ctx.owner_ids()
     if not owners:
@@ -70,7 +80,7 @@ async def send_backup(bot: Bot, ctx: Ctx) -> int:
     sent = 0
     with tempfile.TemporaryDirectory() as d:
         path = make_zip(ctx, Path(d))
-        caption = summary(ctx)
+        caption = (note + "\n\n" if note else "") + summary(ctx)
         if path.stat().st_size > 49 * 1024 * 1024:
             caption += "\n⚠️ الملف كبير؛ قد يرفضه تليجرام."
         for owner in owners:

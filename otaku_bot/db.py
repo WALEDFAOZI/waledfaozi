@@ -1141,6 +1141,16 @@ class DB:
             sql, args = sql + " AND lang=?", (lang,)
         return [r["tg_id"] for r in self.conn.execute(sql, args)]
 
+    def groups_overview(self, limit: int = 8, offset: int = 0) -> tuple[list, int]:
+        """مجموعات البوت (بلا القنوات) الأنشط أولًا: (الصفوف، الإجمالي). لكل مجموعة: عدد الألعاب وآخر لعب."""
+        total = self.conn.execute("SELECT COUNT(*) n FROM group_chats WHERE chat_id NOT IN (SELECT chat_id FROM channel_links)").fetchone()["n"]
+        rows = self.conn.execute(
+            """SELECT g.chat_id, g.title, COUNT(r.at) games, COALESCE(MAX(r.at),0) last
+               FROM group_chats g LEFT JOIN group_results r ON r.chat_id=g.chat_id
+               WHERE g.chat_id NOT IN (SELECT chat_id FROM channel_links)
+               GROUP BY g.chat_id ORDER BY last DESC, g.created_at DESC LIMIT ? OFFSET ?""", (limit, offset)).fetchall()
+        return rows, total
+
     def forget_chat(self, chat_id: int) -> None:
         """يحذف الدردشة من السجلات عند خروج البوت منها أو منعه، فلا تبقى في الإرسال والإحصاءات."""
         with self.conn:
