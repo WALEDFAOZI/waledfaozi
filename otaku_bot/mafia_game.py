@@ -119,6 +119,7 @@ class Game:
     joker_uid: int | None = None      # المجنون الذي طُرد (هو الوحيد الذي يختار من يسحبه)
     last_out: int | None = None       # آخر لاعب طُرد بالتصويت (يُذكر في نهاية اللعبة)
     discuss_post: int | None = None   # رقم المنشور في القناة: نجد نسخته في التعليقات ونرد عليها
+    vote_comment: int | None = None   # رسالة التصويت في التعليقات: إليها يودي زر «مكان التصويت»
     discuss_group: int | None = None  # مجموعة التعليقات المربوطة بالقناة (احتياط إن لم تصل نسخة المنشور)
     chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
     vote_deadline: float = 0.0        # نهاية التصويت (يمدّدها المضيف بزر في رسالة اللعبة)
@@ -701,7 +702,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await show(bot, g, g.day_text, g.day_markup, status=True)
         else:
             await ledit(bot, g, g.day_mid, g.day_text, g.day_markup, media=event_photo("vote.jpg") or await live.banner_media(L, "mafia"))   # التصويت: صورة الحكم
-        await post_discuss(bot, g, g.day_text, vote_kb(g, L), photo="vote.jpg")   # بدأ التصويت: زر يودي لمكان التصويت
+        g.vote_comment = await post_discuss(bot, g, g.day_text, vote_kb(g, L), photo="vote.jpg") or g.vote_comment   # بدأ التصويت: زر يودي لمكان التصويت
         await notify_vote_start(bot, g, alive)
         g.vote_deadline = time.monotonic() + g.day_secs
         reminded = False
@@ -856,6 +857,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # ── إعلانات ───────────────────────────────────────────
     def vote_place_link(g: Game) -> str:
         """رابط رسالة التصويت الحيّة في القناة (أو القروب). القناة العامة: رابط يفتح للجميع."""
+        if g.scope == "channel" and g.discuss_post and g.vote_comment:      # القناة: الرابط يفتح رسالة التصويت داخل تعليقات المنشور
+            return comment_link(g.chat_username, g.chat_id, g.discuss_post, g.vote_comment)
         mid = g.live or g.day_mid or 1           # رسالة اللوبي نفسها (الحيّة) التي يصير فيها التصويت
         if g.chat_username:
             return f"https://t.me/{g.chat_username}/{mid}"
@@ -1292,7 +1295,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     STATE_KEY = "mafia_state"
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
              "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
-             "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group",
+             "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment",
              "chat_username", "repeat", "status_text", "specials")
 
     def _states() -> dict:
