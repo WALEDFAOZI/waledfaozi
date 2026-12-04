@@ -81,6 +81,9 @@ class Guard(BaseMiddleware):
         try:
             return await handler(event, data)
         except Exception as e:  # noqa: BLE001
+            if isinstance(e, TelegramBadRequest) and any(k in str(e).lower() for k in _STALE):
+                log.debug("ignored stale callback in handler: %s", e)      # ضغطة متأخرة على زر: ليست عطلًا ولا تستحق بلاغًا
+                return None
             log.exception("handler failed")
             if self.ctx is not None and getattr(event, "bot", None) is not None:
                 from .errors import report
