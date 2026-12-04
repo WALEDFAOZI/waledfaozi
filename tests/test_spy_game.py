@@ -426,3 +426,21 @@ def test_spy_game_resumes_after_a_bot_restart():
         await wait_until(lambda: GROUP.id not in S.games, 5)
         assert h.db.get_setting("spy_state") == "{}"
     run(go())
+
+
+def test_game_ends_when_host_does_not_press_next_in_time(monkeypatch):
+    """جولة عالقة بلا سؤال ولم يضغط المضيف «التالي»: تنتهي اللعبة لعدم تواجد المضيف."""
+    monkeypatch.setattr(S, "HOST_WAIT_SECS", 1)
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 4)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/spy", 11)
+        g = S.games[GROUP.id]
+        for u in users[1:]:
+            await gtap(h, u, f"sp:j:{g.gid}")
+        await gtap(h, users[0], f"sp:s:{g.gid}")
+        assert await wait_until(lambda: GROUP.id not in S.games, 15)
+        assert any("عدم تواجد المضيف" in x for x in group_texts(h))
+    run(go())

@@ -51,6 +51,7 @@ def vote_req_from(g) -> int:
     return min(ROUNDS, VOTE_REQ_BASE + max(0, len(g.players) - VOTE_REQ_MIN_PLAYERS))
 EXTRA_MAX = 10
 LOBBY_SECS = 180
+HOST_WAIT_SECS = 120     # جولة عالقة بلا سؤال/جواب ولم يضغط المضيف «التالي» خلال دقيقتين: تنتهي اللعبة
 SPY_IDLE_SECS = 900      # بدون أي نشاط لهذه المدة تُغلق اللعبة المتروكة
 NEXT_SECS = 60
 ASK_SECS = 60
@@ -94,6 +95,7 @@ class Game:
     question: str | None = None
     answer: str | None = None
     next_go: bool = False
+    host_gone: bool = False
     vote_req: set = field(default_factory=set)   # من طلب التصويت من بعد السؤال السابع
     vote_now: bool = False                       # الأغلبية طلبت التصويت: تنتهي الجولة وتبدأ مرحلة التصويت
     targeted: set = field(default_factory=set)   # من أجاب حتى الآن: يتناوب الجميع على الإجابة قبل أن يعود أحد
@@ -394,7 +396,11 @@ def build_spy_router(ctx: Ctx) -> Router:
         rows.append([btn(t(L, "sp_end_btn"), f"sp:x:{g.gid}")])    # «إلغاء اللعبة» دائمًا في الجولة
         next_kb = kb(*rows)
         await post(bot, g, t(L, "sp_ask_live", r=g.round, a=esc(an), b=esc(tn)), next_kb)
-        while g.question is None and not g.next_go and not g.vote_now:   # لا عداد: الجولة تنتقل بضغط «التالي» أو طلب التصويت
+        phase = time.monotonic()
+        while g.question is None and not g.next_go and not g.vote_now:   # الجولة تنتقل بضغط «التالي» أو طلب التصويت
+            if time.monotonic() - phase > HOST_WAIT_SECS:               # المضيف غائب: دقيقتان بلا سؤال ولا «التالي»
+                g.idle = g.host_gone = True
+                return
             if is_idle(g):
                 g.idle = True
                 return
@@ -402,7 +408,11 @@ def build_spy_router(ctx: Ctx) -> Router:
         if g.next_go or g.question is None:                 # «التالي» أو انتهى الوقت بلا سؤال: الجولة التالية
             return
         await show(bot, g, t(L, "sp_answer_live", a=esc(an), b=esc(tn)), next_kb)      # الجواب يعدّل رسالة الجولة نفسها
+        phase = time.monotonic()
         while g.answer is None and not g.next_go and not g.vote_now:
+            if time.monotonic() - phase > HOST_WAIT_SECS:
+                g.idle = g.host_gone = True
+                return
             if is_idle(g):
                 g.idle = True
                 return
@@ -508,7 +518,7 @@ def build_spy_router(ctx: Ctx) -> Router:
                 if g.idle or g.vote_now:
                     break
             if g.idle:
-                await show(bot, g, t(L, "sp_idle"), None)
+                await show(bot, g, t(L, "sp_host_gone" if g.host_gone else "sp_idle"), None)
                 return
             await voting(bot, g)
         except asyncio.CancelledError:

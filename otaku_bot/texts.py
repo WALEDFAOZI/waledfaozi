@@ -1893,3 +1893,6 @@ T["en"]["absent_nudge"] = ("👋 We miss you, {name}!\nIt's been {days} days.\n"
                            "Send /start to begin again 👇")
 T["ar"]["absent_open_btn"] = "🎮 ارجع العب"
 T["en"]["absent_open_btn"] = "🎮 Play now"
+
+T["ar"]["sp_host_gone"] = "⏹ انتهت اللعبة لعدم تواجد المضيف (دقيقتان بلا ضغط «التالي»)."
+T["en"]["sp_host_gone"] = "⏹ The game ended because the host was away (2 minutes without pressing Next)."
