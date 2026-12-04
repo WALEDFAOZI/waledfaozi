@@ -1886,8 +1886,10 @@ T["en"]["mo_again_btn"] = "🔄 Play again"
 
 # ── تنبيه الغياب (الرسالة الافتراضية؛ المالك يعدّلها من الإعدادات): {name} و{days} يُستبدلان ──
 T["ar"]["absent_nudge"] = ("👋 اشتقنا لك يا {name}!\nلك {days} يومًا بعيد عن البوت.\n"
-                           "ارجع العب سؤال اليوم أو تحدَّ صديقك، وشوف ترتيبك الآن 🏆")
+                           "ارجع العب سؤال اليوم أو تحدَّ صديقك، وشوف ترتيبك الآن 🏆\n\n"
+                           "أرسل /start عشان نبدأ من جديد 👇")
 T["en"]["absent_nudge"] = ("👋 We miss you, {name}!\nIt's been {days} days.\n"
-                           "Come back for today's question or challenge a friend, and check your rank 🏆")
+                           "Come back for today's question or challenge a friend, and check your rank 🏆\n\n"
+                           "Send /start to begin again 👇")
 T["ar"]["absent_open_btn"] = "🎮 ارجع العب"
 T["en"]["absent_open_btn"] = "🎮 Play now"
