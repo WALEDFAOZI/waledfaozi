@@ -535,7 +535,7 @@ T["ar"].update({
     "ch_publish_fail": "ما قدرت أنشر في القناة. تأكد أن البوت أدمن فيها بصلاحية نشر وتعديل الرسائل.",
     "ch_started_toast": "🚀 نُشرت غرفة المشاركة في القناة!",
     "ch_started": "✅ نُشرت المسابقة في القناة. المشاركة مفتوحة 3 دقائق.\nتحكّم من هنا:",
-    "gp_lobby_ch": "🎮 <b>مسابقة: {kind}</b>\n\n⏳ تبدأ بعد <b>{left}</b> ثانية — اضغط «شارك»!\n👥 المشاركون: <b>{n}</b>\n<i>سؤال كل 30 ثانية، والأسرع يكسب نقاطًا أكثر.</i>",
+    "gp_lobby_ch": "🎮 <b>مسابقة: {kind}</b>\n\n⏳ تبدأ بعد <b>{left}</b> ثانية — اضغط «شارك»!\n👥 المشاركون: <b>{n}</b>{names}\n<i>سؤال كل 30 ثانية، والأسرع يكسب نقاطًا أكثر.</i>",
 })
 T["en"].update({
     "btn_channel_game": "📢 Channel challenge",
@@ -545,7 +545,7 @@ T["en"].update({
     "ch_publish_fail": "I couldn't post in the channel. Make sure the bot is an admin with post & edit rights.",
     "ch_started_toast": "🚀 The join post is live in the channel!",
     "ch_started": "✅ The contest is posted in the channel. Joining is open for 3 minutes.\nControl it here:",
-    "gp_lobby_ch": "🎮 <b>Contest: {kind}</b>\n\n⏳ Starts in <b>{left}</b>s — tap “Join”!\n👥 Players: <b>{n}</b>\n<i>A question every 30s; faster answers earn more points.</i>",
+    "gp_lobby_ch": "🎮 <b>Contest: {kind}</b>\n\n⏳ Starts in <b>{left}</b>s — tap “Join”!\n👥 Players: <b>{n}</b>{names}\n<i>A question every 30s; faster answers earn more points.</i>",
 })
 for L in ("ar", "en"):
     T[L]["gp_final"] = T[L]["gp_final"].replace("{w}\n\n{rows}", "{w}\n👥 {n}\n\n{rows}")

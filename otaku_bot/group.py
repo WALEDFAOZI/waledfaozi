@@ -320,7 +320,7 @@ def build_group_router(ctx: Ctx) -> Router:
 
     def lobby_text(g: Game, left: int) -> str:
         return t(g.lang, "gp_lobby" if g.scope == "group" else "gp_lobby_ch", kind=t(g.lang, f"gpk_{g.kind}"), host=esc(g.host_name), left=max(0, left),
-                 n=len(g.players), names=pnames(g), min=g.min_players)
+                 n=len(g.players), names=pnames(g, 12 if g.scope == "group" else 15), min=g.min_players)
 
     def sub_row(L: str) -> list:
         """زر «اشترك في قناة البوت» تحت الخيارات والنتيجة (إن كانت قناة الاشتراك مضبوطة)."""
