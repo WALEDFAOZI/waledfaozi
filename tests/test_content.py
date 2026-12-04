@@ -62,14 +62,21 @@ def test_player_names_are_direction_isolated_inside_sentences():
     assert s == "⁨Moayad &lt;b&gt;⁩"          # معزول الاتجاه ومهروب HTML
 
 
+def _same_picture(data: bytes, asset_name: str) -> bool:
+    """اللافتات الكبيرة تُصغَّر إلى 1280 عرضًا (حد تليجرام): نتحقق أنها نفس الصورة بنفس النسبة وبحجم أخف."""
+    import io
+    from PIL import Image
+    src = ROOT / "assets" / "banners" / asset_name
+    a, b = Image.open(src), Image.open(io.BytesIO(data))
+    return b.width <= 1280 and abs(a.width / a.height - b.width / b.height) < 0.01 and len(data) <= src.stat().st_size
+
+
 def test_arabic_quote_banner_uses_the_ready_made_image():
     import asyncio
     from otaku_bot import live
     live._BANNER.clear()
-    img = (ROOT / "assets" / "banners" / "quote_ar.jpg").read_bytes()
-    assert asyncio.run(live.banner("ar", "quote")) == img
-    img_en = (ROOT / "assets" / "banners" / "quote_en.jpg").read_bytes()
-    assert asyncio.run(live.banner("en", "quote")) == img_en
+    assert _same_picture(asyncio.run(live.banner("ar", "quote")), "quote_ar.jpg")
+    assert _same_picture(asyncio.run(live.banner("en", "quote")), "quote_en.jpg")
 
 
 def test_more_character_and_anime_names_have_arabic():
@@ -95,6 +102,6 @@ def test_arabic_sudden_banner_uses_the_ready_made_image():
     import asyncio
     from otaku_bot import live
     live._BANNER.clear()
-    img = (ROOT / "assets" / "banners" / "sudden_ar.jpg").read_bytes()
-    assert asyncio.run(live.banner("ar", "sudden")) == img
-    assert asyncio.run(live.banner("en", "sudden")) != img
+    ar = asyncio.run(live.banner("ar", "sudden"))
+    assert _same_picture(ar, "sudden_ar.jpg")
+    assert asyncio.run(live.banner("en", "sudden")) != ar

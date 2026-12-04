@@ -74,7 +74,22 @@ ASSET_DIR = Path(__file__).resolve().parent.parent / "assets" / "banners"
 def asset_banner(lang: str, kind: str) -> bytes | None:
     """لافتة جاهزة (مرسومة خارجيًا) تُفضَّل على المرسومة بالكود: assets/banners/<النوع>_<اللغة>.jpg."""
     f = ASSET_DIR / f"{kind}_{lang}.jpg"
-    return f.read_bytes() if f.is_file() else None
+    if not f.is_file():
+        return None
+    data = f.read_bytes()
+    if len(data) > 600_000:                                  # تليجرام يصغّر الصور إلى 1280 على أي حال: نصغّرها مبكرًا (ذاكرة ورفع أخف)
+        try:
+            import io
+            from PIL import Image
+            im = Image.open(io.BytesIO(data))
+            if im.width > 1280:
+                im = im.convert("RGB").resize((1280, round(im.height * 1280 / im.width)), Image.LANCZOS)
+                buf = io.BytesIO()
+                im.save(buf, format="JPEG", quality=88, optimize=True)
+                data = buf.getvalue()
+        except Exception:  # noqa: BLE001
+            pass
+    return data
 
 
 async def banner(lang: str, kind: str = "quiz") -> bytes:
@@ -116,6 +131,7 @@ async def send(bot: Bot, chat_id: int, text: str, markup=None, lang: str = "ar",
             m = await bot.send_photo(chat_id, photo, caption=fit(text), parse_mode="HTML", **kw)
             if m.photo:
                 _BANNER_ID[key] = m.photo[-1].file_id
+                _BANNER.pop(key, None)                       # المعرّف يكفي بعد الآن: نحرّر بايتات اللافتة من الذاكرة
             return m.message_id
         except TelegramRetryAfter as e:
             await asyncio.sleep(min(e.retry_after, 10))

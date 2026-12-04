@@ -15,7 +15,23 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, features
 
 from .config import ROOT
 
-S = 2                         # دقة مضاعفة ثم تصغير (anti-aliasing)
+def _scale() -> int:
+    """دقة الرسم المضاعفة (anti-aliasing). CARD_SCALE=1 يقلّل ذاكرة الرسم لأقل من الربع (للاستضافات الصغيرة)؛ وتلقائيًا 1 إن كان سقف الذاكرة ≤ 512MB."""
+    v = os.getenv("CARD_SCALE", "").strip()
+    if v in ("1", "2"):
+        return int(v)
+    for f in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            lim = int(Path(f).read_text().strip())
+            if 0 < lim <= 512 * 1024 * 1024:
+                return 1
+        except (OSError, ValueError):
+            pass
+    return 2
+
+
+S = _scale()
+
 BLACK = (24, 18, 38)          # «حبر» المانغا: أسود مائل للبنفسجي أنعم من الأسود الصرف
 PAPER = (255, 250, 240)
 

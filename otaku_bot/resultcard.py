@@ -203,8 +203,12 @@ def make_template_card(bg_path: str, rows: list[tuple[str, str, str]], stats: li
         kind_main = "tjx" if has_tj() else "ar"
         bg = Image.open(bg_path).convert("RGB")
         w, h = bg.size
-        c = Canvas(w, h, "template-result")
-        c.img.paste(bg.resize((w * S, h * S)).convert("RGBA"))
+        c = Canvas(1, 1, "template-result")                  # لا نحجز لوحة سوداء كاملة ثم نرميها: نبني اللوحة من الخلفية مباشرة
+        c.w, c.h = w, h
+        big = bg.resize((w * S, h * S))
+        del bg
+        c.img = big.convert("RGBA")
+        del big
         c.d = ImageDraw.Draw(c.img)
         x0, y0, x1, y1 = panel
         n = len(rows)

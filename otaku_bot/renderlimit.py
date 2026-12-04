@@ -14,6 +14,17 @@ def _slot() -> asyncio.Semaphore:
     return _SLOT[1]
 
 
+def _trim() -> None:
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:  # noqa: BLE001 - غير متاح خارج glibc: لا يهم
+        pass
+
+
 async def render(fn, *args, **kw):
     async with _slot():
-        return await asyncio.to_thread(fn, *args, **kw)
+        try:
+            return await asyncio.to_thread(fn, *args, **kw)
+        finally:
+            _trim()
