@@ -329,6 +329,39 @@ async def chan_play_out(h, users, timeout=10.0):
     return False
 
 
+def test_channel_host_can_shorten_or_extend_the_join_time():
+    async def go():
+        h = Harness(channel="@Anime1Galaxy")
+        h.session.member = True
+        owner = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        await bot_added_to_channel(h, owner)
+        group.CH_LOBBY_SECONDS = 180
+        await h.tap(owner, f"ch:n:{CHAN.id}:quiz")
+        ctl = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == 5 and "تحكّم" in (c.text or "")][-1]
+        assert f"ch:tm:{CHAN.id}:-" in buttons(ctl) and f"ch:tm:{CHAN.id}:+" in buttons(ctl)
+        import gc
+        import time
+
+        def find():
+            return next((o for o in gc.get_objects() if isinstance(o, group.Game) and o.chat_id == CHAN.id and o.state == "lobby"), None)
+        for _ in range(100):                                          # lobby_phase يضبط الموعد عند أول دورة
+            gm = find()
+            if gm is not None and gm.lobby_end:
+                break
+            await asyncio.sleep(0.05)
+        before = gm.lobby_end
+        await h.tap(owner, f"ch:tm:{CHAN.id}:+")
+        assert 25 < gm.lobby_end - before < 35                      # +30 ثانية
+        for _ in range(12):
+            await h.tap(owner, f"ch:tm:{CHAN.id}:-")
+        assert 25 < gm.lobby_end - time.monotonic() <= 31           # لا ينزل عن 30 ثانية
+        await h.tap(h.user(6, "Eve"), f"ch:tm:{CHAN.id}:+")         # غير المالك: مرفوض
+        assert gm.lobby_end - time.monotonic() <= 31
+        await h.tap(owner, f"ch:x:{CHAN.id}")
+    run(go())
+
+
 def test_channel_contest_flow_single_live_message_and_final_top():
     async def go():
         h = Harness(channel="@Anime1Galaxy")

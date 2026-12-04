@@ -1865,6 +1865,12 @@ T["en"]["mf_vote_self_line"] = "↩️ <i>Did not vote (counts for no one): {nam
 T["ar"]["mf_unreachable"] = "🚫 <b>لم يفتح البوت بالخاص أو حظره، فاستُبعد كأنه مات:</b>\n{names}"
 T["en"]["mf_unreachable"] = "🚫 <b>Did not open the bot in private or blocked it, so they are out as if dead:</b>\n{names}"
 
+T["ar"]["ch_time_less"] = "➖ 30 ثانية"
+T["en"]["ch_time_less"] = "➖ 30s"
+T["ar"]["ch_time_more"] = "➕ 30 ثانية"
+T["en"]["ch_time_more"] = "➕ 30s"
+T["ar"]["ch_time_now"] = "⏱ المتبقي للمشاركة: {m}:{s}"
+T["en"]["ch_time_now"] = "⏱ Time left to join: {m}:{s}"
 T["ar"]["mf_rematch_started"] = "🔄 بدأت لعبة جديدة في نفس الرسالة! سيصل المشاركين إشعار للانضمام."
 T["en"]["mf_rematch_started"] = "🔄 A new game started in the same message! Previous players get a join notice."
 

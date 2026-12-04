@@ -94,6 +94,7 @@ class Game:
     live_photo: bool = False
     live_media: str | None = None      # ما تعرضه الرسالة الحيّة الآن: "banner" أو معرّف/رابط الصورة
     lobby_secs: float = 30
+    lobby_end: float = 0.0          # موعد نهاية المشاركة (قابل للتعديل من أزرار المضيف في القنوات)
     q_secs: float = 15
     max_players: int = 40
     min_players: int = 2
@@ -369,10 +370,10 @@ def build_group_router(ctx: Ctx) -> Router:
 
     # ── سير اللعبة ─────────────────────────────────────────
     async def lobby_phase(bot: Bot, g: Game) -> None:
-        end = time.monotonic() + g.lobby_secs
+        g.lobby_end = time.monotonic() + g.lobby_secs
         last = 0.0
         while not g.start_now:
-            left = end - time.monotonic()
+            left = g.lobby_end - time.monotonic()
             if left <= 0:
                 break
             now = time.monotonic()
@@ -954,6 +955,7 @@ def build_group_router(ctx: Ctx) -> Router:
         g.task = asyncio.create_task(run(c.bot, g))
         await c.answer(t(L, "ch_started_toast"))
         await c.message.answer(t(L, "ch_started"), parse_mode="HTML", reply_markup=kb(
+            [btn(t(L, "ch_time_less"), f"ch:tm:{chat_id}:-"), btn(t(L, "ch_time_more"), f"ch:tm:{chat_id}:+")],
             [btn(t(L, "gp_start_now"), f"ch:s:{chat_id}"), btn(t(L, "gp_cancel"), f"ch:x:{chat_id}")]))
 
     @pm.callback_query(F.data.regexp(r"^ch:t:-?\d+$"))
@@ -991,6 +993,24 @@ def build_group_router(ctx: Ctx) -> Router:
             g.wake.set()
         elif act == "x" and g.task:
             g.task.cancel()
+
+    @pm.callback_query(F.data.regexp(r"^ch:tm:-?\d+:[+-]$"))
+    async def cb_channel_time(c: CallbackQuery):
+        """المضيف يقصّر أو يطوّل وقت المشاركة (30 ثانية لكل ضغطة، من 30 ثانية إلى 10 دقائق من الآن)."""
+        _, _, cid, sign = c.data.split(":")
+        chat_id = int(cid)
+        L = db.get_lang(c.from_user.id)
+        g = games.get(chat_id)
+        if not g or g.state != "lobby" or not g.lobby_end or not await can_manage(c.bot, chat_id, c.from_user.id):
+            await c.answer(t(L, "gp_gone"), show_alert=True)
+            return
+        now = time.monotonic()
+        left = g.lobby_end - now
+        new_left = min(600, max(30, left + (30 if sign == "+" else -30)))
+        g.lobby_end = now + new_left
+        g.wake.set()
+        mins, secs = divmod(int(new_left + 0.5), 60)
+        await c.answer(t(L, "ch_time_now", m=mins, s=f"{secs:02d}"))
 
     @cb.callback_query()
     async def cb_fallback(c: CallbackQuery):
