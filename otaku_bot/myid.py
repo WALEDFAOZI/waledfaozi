@@ -24,11 +24,11 @@ TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
            "streak": "يوم متتالي", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز",
-           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني (10 أسئلة)"},
+           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني (10 أسئلة)", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins",
-           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)"},
+           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)", "channel": "Channel", "group": "Group", "members": "Members"},
 }
 
 
@@ -107,7 +107,10 @@ def build_myid_router(ctx: Ctx) -> Router:
 
     @r.message(F.text.func(lambda s: s.strip(" !؟?.").lower() in WORDS))
     async def cmd_myid(m: Message):
-        if not m.from_user or m.from_user.is_bot or m.sender_chat is not None:
+        if m.sender_chat is not None:                              # باسم قناة أو مجموعة (أو مشرف مخفي)
+            await chat_card(m)
+            return
+        if not m.from_user or m.from_user.is_bot:
             return
         uid = m.from_user.id
         L = db.get_lang(uid)
@@ -153,6 +156,39 @@ def build_myid_router(ctx: Ctx) -> Router:
             sent = await m.reply(text, parse_mode="HTML", reply_markup=markup)
         if challenge and share_btn:
             ctx.tasks.append(asyncio.create_task(expire_challenge(m.bot, sent, kb([share_btn]))))
+
+    async def chat_card(m: Message) -> None:
+        """بطاقة القناة/المجموعة التي أُرسلت الرسالة باسمها. المهلة لكل قناة أو مجموعة."""
+        sc = m.sender_chat
+        L = db.group_lang(m.chat.id) if m.chat.type in ("group", "supergroup") else "ar"
+        now = time.time()
+        wait = COOLDOWN - (now - last.get(sc.id, -1e9))
+        if wait > 0:
+            await m.reply(TXT[L if L in TXT else "ar"]["wait"].format(m=int(wait // 60) + 1))
+            return
+        last[sc.id] = now
+        T = TXT[L if L in TXT else "ar"]
+        kind = {"channel": T["channel"], "supergroup": T["group"], "group": T["group"]}.get(sc.type, sc.type)
+        handle = f" · @{esc(sc.username)}" if sc.username else ""
+        rows = [f"📌 {kind}"]
+        photo = None
+        try:
+            full = await m.bot.get_chat(sc.id)
+            photo = full.photo.big_file_id if full.photo else None
+            if full.description:
+                rows.append(f"📝 {esc(full.description[:120])}")
+            rows.append(f"👥 {T['members']}: {await m.bot.get_chat_member_count(sc.id)}")
+        except Exception:  # noqa: BLE001
+            pass
+        text = (f"🪪 <b>{esc(sc.title or '?')}</b>{handle}\n🆔 <code>{sc.id}</code>\n"
+                f"<blockquote expandable>" + "\n".join(rows) + "</blockquote>")
+        if photo:
+            try:
+                await m.reply_photo(photo, caption=text, parse_mode="HTML")
+                return
+            except Exception:  # noqa: BLE001
+                pass
+        await m.reply(text, parse_mode="HTML")
 
     async def expire_challenge(bot, sent: Message, markup) -> None:
         await asyncio.sleep(CHALLENGE_SECS)

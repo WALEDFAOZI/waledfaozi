@@ -465,3 +465,17 @@ def test_memory_threshold_prefers_env_then_cgroup_limit(monkeypatch):
     monkeypatch.delenv("MEM_ALERT_MB")
     monkeypatch.setattr(memwatch, "limit_mb", lambda: 256)
     assert memwatch.threshold_mb() == 217
+
+
+def test_myid_sent_as_a_group_or_channel_gets_a_card_for_that_chat():
+    async def go():
+        from aiogram.types import Chat, Update
+        h = Harness()
+        a = h.user(91, "Anon")
+        h.uid += 1
+        ch = Chat(id=-1009, type="channel", title="قناة الأنمي", username="animech")
+        m = h._msg(a, "ايديي").model_copy(update={"sender_chat": ch})
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+        text = h.session.texts()[-1]
+        assert "قناة الأنمي" in text and "-1009" in text and "@animech" in text
+    run(go())
