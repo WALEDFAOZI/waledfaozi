@@ -1896,3 +1896,5 @@ T["en"]["absent_open_btn"] = "🎮 Play now"
 
 T["ar"]["sp_host_gone"] = "⏹ انتهت اللعبة لعدم تواجد المضيف (دقيقتان بلا ضغط «التالي»)."
 T["en"]["sp_host_gone"] = "⏹ The game ended because the host was away (2 minutes without pressing Next)."
+T["ar"]["mf_skip_win"] = '🤝 <b>「 قرار الجماعة: تخطّي 」</b>\nاختارت الأغلبية ألا تُطرد أحدًا اليوم، فتنتهي الجلسة بلا إعدام. عيونكم مفتوحة... فالليل قادم.'
+T["en"]["mf_skip_win"] = '🤝 <b>The council chose to skip</b>\nThe majority would rather expel nobody today. Stay alert, night is coming.'

@@ -123,6 +123,7 @@ class Game:
     cmt_post: int | None = None       # المجموعة = تعليقات منشور: رقم المنشور في القناة
     cmt_chan: int | None = None       # ومعرّف القناة
     cmt_user: str | None = None       # واسم القناة العام إن وُجد
+    skip_won: bool = False            # الحكم انتهى بتخطّي الأغلبية (لا تعادل)
     discuss_group: int | None = None  # مجموعة التعليقات المربوطة بالقناة (احتياط إن لم تصل نسخة المنشور)
     chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
     vote_deadline: float = 0.0        # نهاية التصويت (يمدّدها المضيف بزر في رسالة اللعبة)
@@ -743,6 +744,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             lines = [t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}" for u, n in results]
             await show(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)), None)
             await post_discuss(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)))
+        g.skip_won = bool(skips) and skips >= max(tally.values(), default=0)
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
         return M.vote({p.uid for p in alive_players(g)}, ballots, weights, skips)
 
@@ -862,8 +864,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """رابط رسالة التصويت الحيّة في القناة (أو القروب). القناة العامة: رابط يفتح للجميع."""
         if g.scope == "group" and g.cmt_post and g.cmt_chan:                  # مجموعة التعليقات: الرابط على شكل ‎t.me/القناة/المنشور?comment=
             return comment_link(g.cmt_user, g.cmt_chan, g.cmt_post, g.live or g.day_mid or 1)
-        if g.scope == "channel" and g.discuss_post and g.vote_comment:      # القناة: الرابط يفتح رسالة التصويت داخل تعليقات المنشور
-            return comment_link(g.chat_username, g.chat_id, g.discuss_post, g.vote_comment)
         mid = g.live or g.day_mid or 1           # رسالة اللوبي نفسها (الحيّة) التي يصير فيها التصويت
         if g.chat_username:
             return f"https://t.me/{g.chat_username}/{mid}"
@@ -1205,7 +1205,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         text += "\n" + role_line(g, out)
                     pic = "exec_killer.jpg" if last == "killer" else None if last == "joker" else "exec_citizen.jpg"
                     if g.scope == "channel":
-                        await show(bot, g, public, None)                        # الخبر للمشاركين خاصةً
+                        await show(bot, g, text, None)                          # الخبر للمشاركين خاصةً: بنفس كشف التعليقات (قاتل/مجنون)
                         try:
                             await post_discuss(bot, g, text, photo=pic)             # الكشف (للقاتل/المجنون) في التعليقات، مع الصورة
                         except TelegramAPIError:
@@ -1228,14 +1228,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             await finish(bot, g, w)
                             return
                 else:
+                    key, pic = ("mf_skip_win", "skip_vote.jpg") if g.skip_won else ("mf_no_exec", "no_exec.jpg")   # تخطّي الأغلبية صورة خاصة، والتعادل صورته
                     try:
-                        await show(bot, g, t(L, "mf_no_exec"), None, photo="no_exec.jpg")        # تعادل أو تخطي: بصورة
+                        await show(bot, g, t(L, key), None, photo=pic)        # بصورة
                     except TelegramAPIError:
-                        await show(bot, g, t(L, "mf_no_exec"), None)
+                        await show(bot, g, t(L, key), None)
                     try:
-                        await post_discuss(bot, g, t(L, "mf_no_exec"), photo="no_exec.jpg")
+                        await post_discuss(bot, g, t(L, key), photo=pic)
                     except TelegramAPIError:
-                        await post_discuss(bot, g, t(L, "mf_no_exec"))
+                        await post_discuss(bot, g, t(L, key))
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
                     return
