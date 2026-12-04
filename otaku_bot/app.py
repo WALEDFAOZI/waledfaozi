@@ -247,7 +247,8 @@ async def run(settings: Settings) -> None:
         log.warning("chess: bot username not known yet")
     from .expiry import restore as restore_deletes
     from .activegames import sweep as close_dead_games
-    await close_dead_games(bot, db)                                  # ألعاب ماتت مع إعادة التشغيل: تُغلق بإعلان
+    resumed = await ctx.mafia_resume(bot) if ctx.mafia_resume else set()   # المافيا: تُستأنف من بداية ليلتها
+    await close_dead_games(bot, db, resumed)                                  # ألعاب ماتت مع إعادة التشغيل: تُغلق بإعلان
     restored = await restore_deletes(bot)                           # يكمل الحذف المؤجل اللي كان قبل إعادة التشغيل
     if restored:
         log.info("resumed %d scheduled deletions", restored)

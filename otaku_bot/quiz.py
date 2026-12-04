@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .config import CALIBRATION_WEIGHT, LEVELS, PER_LEVEL, TITLES, TITLES_EN
 

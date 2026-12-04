@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import random
 import time
-from dataclasses import dataclass, field
 from urllib.parse import quote
 
 from aiogram import Bot, F, Router
@@ -68,8 +67,10 @@ def build_swap_router(ctx: Ctx) -> Router:
         if not lv_cache:
             lv_cache.update(levels())
         options = [lvl for lvl, chars in lv_cache.items() if len(chars) >= 2]
-        level = rng.choice(options)
-        a, b = rng.sample(lv_cache[level], 2)
+        if options:
+            a, b = rng.sample(lv_cache[rng.choice(options)], 2)
+        else:                                                    # لا مستوى فيه شخصيتان: نختار من كل الشخصيات بدل الانهيار
+            a, b = rng.sample([ch for chars in lv_cache.values() for ch in chars], 2)
         return a, b
 
     async def dm(bot: Bot, uid: int, text: str, markup=None) -> None:

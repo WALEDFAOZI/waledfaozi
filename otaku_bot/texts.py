@@ -1874,6 +1874,8 @@ T["en"]["ch_time_now"] = "⏱ Time left to join: {m}:{s}"
 T["ar"]["mf_rematch_started"] = "🔄 بدأت لعبة جديدة في نفس الرسالة! سيصل المشاركين إشعار للانضمام."
 T["en"]["mf_rematch_started"] = "🔄 A new game started in the same message! Previous players get a join notice."
 
+T["ar"]["mf_resumed"] = "🔄 <b>أُعيد تشغيل البوت وتُكمل اللعبة</b>\nنبدأ الليلة {r} من جديد."
+T["en"]["mf_resumed"] = "🔄 <b>The bot restarted; the game continues</b>\nNight {r} starts over."
 T["ar"]["ag_restart"] = "⚠️ <b>توقفت هذه اللعبة</b> لأن البوت أُعيد تشغيله. ابدأ لعبة جديدة."
 T["en"]["ag_restart"] = "⚠️ <b>This game stopped</b> because the bot restarted. Start a new one."
 

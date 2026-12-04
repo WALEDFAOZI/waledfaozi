@@ -157,10 +157,12 @@ def test_host_rules_and_invalid_configurations_are_refused():
         for u in users:
             await h.say(u, f"/start mf_{g.gid}")
         for _ in range(3):
-            await h.tap(users[0], f"mf:k:{g.gid}:+")                       # 4 قتلة من 5 = مرفوض
-        assert g.killers >= 2
+            await h.tap(users[0], f"mf:k:{g.gid}:+")                       # لا يتجاوز السقف: قاتل واحد من 5
+        assert g.killers == 1
+        g.killers = 2                                                       # إعداد فاسد مفروض يدويًا
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert g.state == "lobby"                                           # لا تبدأ بإعدادات فاسدة
+        g.killers = 1
         await h.tap(users[0], f"mf:k:{g.gid}:-")
         await h.tap(users[0], f"mf:r:{g.gid}:doctor")                      # 1 قاتل + طبيب + 3 مواطنين = صالح
         await h.tap(users[0], f"mf:s:{g.gid}")
@@ -266,3 +268,33 @@ def test_mute_button_and_muted_set_are_wired():
     from otaku_bot import texts
     assert texts.T["ar"]["mf_mute_btn"] and texts.T["en"]["mf_mute_btn"]
     assert MG.MUTED.isdisjoint(set()) or isinstance(MG.MUTED, set)
+
+
+def test_game_resumes_from_the_start_of_its_night_after_a_bot_restart():
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 90)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night")
+        roles = {u: p.role for u, p in g.players.items()}
+        g.task.cancel()                                                    # إعادة تشغيل: ليست إيقافًا من المضيف
+        assert await wait_until(lambda: GROUP.id not in MG.games, 5)
+        assert not any("توقفت الحكاية" in x for x in group_texts(h))     # لا رسالة إلغاء
+        MG.games.clear()
+        kept = await h.ctx.mafia_resume(h.bot)
+        assert kept == {f"mafia:{GROUP.id}"}
+        g2 = MG.games[GROUP.id]
+        assert g2 is not g and {u: p.role for u, p in g2.players.items()} == roles
+        assert await wait_until(lambda: g2.state == "night" and g2.round == 1, 5)
+        assert any("أُعيد تشغيل البوت وتُكمل" in x for x in group_texts(h))
+        g2.user_stop = True
+        g2.task.cancel()
+        await wait_until(lambda: GROUP.id not in MG.games, 5)
+        assert h.db.get_setting("mafia_state") == "{}"                   # الإيقاف المقصود يمسح اللقطة
+    run(go())

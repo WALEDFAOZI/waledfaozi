@@ -4,12 +4,12 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from aiogram import F, Router
-from aiogram.filters import StateFilter
+
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
-from .bot import btn, chan_row, esc, kb
+from .bot import btn, esc, kb
 from .content import BANNED
 from .ctx import Ctx
 from .texts import t

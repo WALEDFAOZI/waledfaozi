@@ -24,6 +24,15 @@ def test_config_rules():
         M.Config(killers=1, specials=["witch"]).validate(6)                     # دور غير معروف
 
 
+def test_config_blocks_killers_winning_right_after_the_first_night_kill():
+    with pytest.raises(M.ConfigError):
+        M.Config(killers=2).validate(5)          # 5 لاعبين وقاتلان: بعد أول ضحية يتساوون ويفوزون قبل أي تصويت
+    M.Config(killers=2).validate(6)              # 6: بعد الضحية 2 ضد 3 فتستمر اللعبة
+    for n in range(M.MIN_PLAYERS, M.MAX_PLAYERS + 1):
+        k, sp = M.auto_config(n)                 # الإعداد التلقائي يمرّ دائمًا
+        assert 2 * k + 1 < n
+
+
 def test_assignment_matches_config_and_only_killers_repeat():
     rng = random.Random(3)
     ids = list(range(1, 11))

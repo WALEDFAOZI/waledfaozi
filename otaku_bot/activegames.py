@@ -40,12 +40,14 @@ def clear(db, kind: str, chat_id: int, gid: int | None = None) -> None:
         _save(db, data)
 
 
-async def sweep(bot: Bot, db) -> int:
+async def sweep(bot: Bot, db, keep: frozenset | set = frozenset()) -> int:
     """عند التشغيل: يغلق كل لعبة بقي سجلها (ماتت مع إعادة التشغيل). يرجع عددها."""
     data = _load(db)
+    saved = {k: v for k, v in data.items() if k in keep}      # ألعاب استؤنفت: تبقى مسجّلة
+    data = {k: v for k, v in data.items() if k not in keep}
     if not data:
         return 0
-    _save(db, {})
+    _save(db, saved)
     for rec in data.values():
         L = rec.get("lang") or "ar"
         notice = t(L, "ag_restart")

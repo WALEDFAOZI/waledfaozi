@@ -58,8 +58,8 @@ class Config:
         citizens = n_players - self.killers - len(self.specials)
         if citizens < MIN_CITIZENS:
             raise ConfigError(f"لازم يكون في {MIN_CITIZENS} مواطنين على الأقل (الآن {max(citizens, 0)})")
-        if self.killers >= n_players - self.killers:
-            raise ConfigError("عدد القتلة لازم يكون أقل من بقية اللاعبين، وإلا يفوز القتلة من البداية")
+        if 2 * self.killers + 1 >= n_players:      # بعد أول ضربة ليلية يتساوى القتلة مع الباقين فيفوزون قبل أي تصويت
+            raise ConfigError("عدد القتلة كبير على هذا العدد: سيفوز القتلة بعد أول ليلة. قلّل القتلة أو زد اللاعبين")
 
 
 def auto_config(n_players: int) -> tuple[int, list[str]]:

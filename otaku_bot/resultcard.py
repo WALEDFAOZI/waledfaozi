@@ -273,7 +273,6 @@ def make_spy_card(out_name: str, topic: str, outcome: str, rows: list[tuple[str,
     """بطاقة نهاية «برا السالفة»: من كان برا السالفة، والسالفة، ما حدث له، ونقاط كل لاعب (والمجموع من الجولة الثانية).
     rows = [(الاسم، نقاط الجولة، المجموع أو None)]. labels: عناوين الحقول (عربي/إنجليزي). يرجع JPEG أو None."""
     try:
-        from PIL import ImageDraw
         from .art import has_tj
         if not find_font():
             return None
@@ -289,7 +288,6 @@ def make_spy_card(out_name: str, topic: str, outcome: str, rows: list[tuple[str,
         c = Canvas(w, h, "spy-card")
         c.gradient((30, 14, 64), (24, 120, 150))
         gold, soft = (255, 214, 110), (226, 232, 248)
-        layer = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0)) if False else None
         c.text((w / 2, 62), strip_emoji(lb["title"]), kind_main, 56, fill=(255, 255, 255), stroke=0)
         # بطاقتا المعلومات
         y0 = 120

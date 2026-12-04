@@ -7,16 +7,16 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from urllib.parse import quote
 import logging
 import math
-import random
 import time
 from dataclasses import dataclass, field
 
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
-from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
+from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandStart
 from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParameters
 
@@ -121,6 +121,7 @@ class Game:
     chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
     vote_deadline: float = 0.0        # نهاية التصويت (يمدّدها المضيف بزر في رسالة اللعبة)
     day_markup: object = None
+    user_stop: bool = False           # أوقفها المضيف/المالك (وليس إعادة تشغيل البوت): لا تُستأنف
     repeat: int = 0                   # كم مرة تتكرر اللعبة تلقائيًا بعد انتهائها (بعد AUTO_REPEAT_SECS ثانية)
 
 
@@ -242,6 +243,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return None
         if uid != g.host_id and not ctx.is_admin(uid):
             return "forbidden"
+        g.user_stop = True
         g.task.cancel()
         return "stopped"
     ctx.stop_hooks.append(stop_hook)
@@ -1059,69 +1061,72 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await _delete([notice])
             asyncio.create_task(_later())
 
-    async def run(bot: Bot, g: Game) -> None:
+    async def run(bot: Bot, g: Game, resume: bool = False) -> None:
         L = g.lang
+        kept = False
         try:
-            await lobby_phase(bot, g)
-            if g.state != "lobby":
-                return
+            if not resume:
+                await lobby_phase(bot, g)
+                if g.state != "lobby":
+                    return
+                while True:
+                    if g.gone:
+                        return
+                    if len(g.players) < M.MIN_PLAYERS:
+                        await end_too_few(bot, g)
+                        return
+                    # من لم يفتح البوت بالخاص أو حظره: يأخذ دور مواطن ويُستبعد فورًا كأنه مات (لا يعطّل اللعبة)
+                    reach = [u for u in list(g.players) if await can_dm(bot, u)]
+                    unreachable = [u for u in g.players if u not in reach]
+                    if len(reach) < M.MIN_PLAYERS:
+                        await end_too_few(bot, g)
+                        return
+                    if g.auto:
+                        g.killers, g.specials = M.auto_config(len(reach))
+                    cfg = M.Config(killers=g.killers, specials=list(g.specials))
+                    try:
+                        roles = M.assign(reach, cfg, rng)
+                    except M.ConfigError as e:
+                        await show(bot, g, t(L, "mf_config_err", e=esc(str(e))), None)
+                        return
+                    for uid, role in roles.items():
+                        g.players[uid].role = role
+                    for uid in unreachable:
+                        g.players[uid].role, g.players[uid].alive, g.players[uid].absent = "citizen", False, True
+                    if unreachable:
+                        await show(bot, g, t(L, "mf_unreachable", names="، ".join(esc(g.players[u].name) for u in unreachable)), None)
+                    failed = []
+                    killer_count = sum(1 for q in g.players.values() if q.role == "killer")
+                    for p in list(g.players.values()):
+                        if p.uid in unreachable:
+                            continue                                              # لا يستلم دورًا: استُبعد
+                        text = t(L, "mf_role_dm", icon=ICON[p.role], role=t(L, "mf_r_" + p.role),
+                                 desc=t(L, "mf_desc_" + p.role), team=t(L, "mf_team_" + M.ROLES[p.role][1]))
+                        if p.role == "killer" and killer_count > 1:            # القتلة يعرفون بعض
+                            mates = [esc(q.name) for q in g.players.values() if q.role == "killer" and q.uid != p.uid]
+                            text += "\n" + t(L, "mo_killer_mates", names="، ".join(mates))
+                        ok = await dm(bot, p.uid, text, photo=f"roles/{p.role}.jpg" if L == "ar" else None)   # بطاقة الدور (عربي)
+                        if not ok:
+                            failed.append(p.uid)
+                    if not failed:
+                        break
+                    names = "، ".join(esc(g.players[u].name) for u in failed)
+                    for u in failed:                              # لا يصل إليه دوره: يُستبعد
+                        g.players.pop(u, None)
+                    g.start_now = False
+                    g.dirty = True
+                    await show(bot, g, t(L, "mf_dm_removed", names=names, s=DM_RETRY_SECS), None)
+                    await lobby_phase(bot, g, DM_RETRY_SECS)      # اللوبي يُفتح من جديد لمدة قصيرة لينضم غيرهم
+                    if g.state != "lobby" or g.gone:
+                        return
+                roles_map = {p.uid: p.role for p in g.players.values()}
+                owners = {g.host_id} | {u for u in g.players}
+                for uid in [u for u in owners if u and ctx.is_admin(u)]:     # مالك البوت: زر يكشف له الأدوار في الخاص
+                    Lo = db.get_lang(uid)
+                    await dm(bot, uid, t(Lo, "mf_owner_roles_msg"),                         # رسالة واحدة بزر: يكشف الأدوار فيها نفسها
+                             kb([btn(t(Lo, "mf_owner_roles_btn"), f"mf:ar:{g.gid}", style="primary")]))
             while True:
-                if g.gone:
-                    return
-                if len(g.players) < M.MIN_PLAYERS:
-                    await end_too_few(bot, g)
-                    return
-                # من لم يفتح البوت بالخاص أو حظره: يأخذ دور مواطن ويُستبعد فورًا كأنه مات (لا يعطّل اللعبة)
-                reach = [u for u in list(g.players) if await can_dm(bot, u)]
-                unreachable = [u for u in g.players if u not in reach]
-                if len(reach) < M.MIN_PLAYERS:
-                    await end_too_few(bot, g)
-                    return
-                if g.auto:
-                    g.killers, g.specials = M.auto_config(len(reach))
-                cfg = M.Config(killers=g.killers, specials=list(g.specials))
-                try:
-                    roles = M.assign(reach, cfg, rng)
-                except M.ConfigError as e:
-                    await show(bot, g, t(L, "mf_config_err", e=esc(str(e))), None)
-                    return
-                for uid, role in roles.items():
-                    g.players[uid].role = role
-                for uid in unreachable:
-                    g.players[uid].role, g.players[uid].alive, g.players[uid].absent = "citizen", False, True
-                if unreachable:
-                    await show(bot, g, t(L, "mf_unreachable", names="، ".join(esc(g.players[u].name) for u in unreachable)), None)
-                failed = []
-                killer_count = sum(1 for q in g.players.values() if q.role == "killer")
-                for p in list(g.players.values()):
-                    if p.uid in unreachable:
-                        continue                                              # لا يستلم دورًا: استُبعد
-                    text = t(L, "mf_role_dm", icon=ICON[p.role], role=t(L, "mf_r_" + p.role),
-                             desc=t(L, "mf_desc_" + p.role), team=t(L, "mf_team_" + M.ROLES[p.role][1]))
-                    if p.role == "killer" and killer_count > 1:            # القتلة يعرفون بعض
-                        mates = [esc(q.name) for q in g.players.values() if q.role == "killer" and q.uid != p.uid]
-                        text += "\n" + t(L, "mo_killer_mates", names="، ".join(mates))
-                    ok = await dm(bot, p.uid, text, photo=f"roles/{p.role}.jpg" if L == "ar" else None)   # بطاقة الدور (عربي)
-                    if not ok:
-                        failed.append(p.uid)
-                if not failed:
-                    break
-                names = "، ".join(esc(g.players[u].name) for u in failed)
-                for u in failed:                              # لا يصل إليه دوره: يُستبعد
-                    g.players.pop(u, None)
-                g.start_now = False
-                g.dirty = True
-                await show(bot, g, t(L, "mf_dm_removed", names=names, s=DM_RETRY_SECS), None)
-                await lobby_phase(bot, g, DM_RETRY_SECS)      # اللوبي يُفتح من جديد لمدة قصيرة لينضم غيرهم
-                if g.state != "lobby" or g.gone:
-                    return
-            roles_map = {p.uid: p.role for p in g.players.values()}
-            owners = {g.host_id} | {u for u in g.players}
-            for uid in [u for u in owners if u and ctx.is_admin(u)]:     # مالك البوت: زر يكشف له الأدوار في الخاص
-                Lo = db.get_lang(uid)
-                await dm(bot, uid, t(Lo, "mf_owner_roles_msg"),                         # رسالة واحدة بزر: يكشف الأدوار فيها نفسها
-                         kb([btn(t(Lo, "mf_owner_roles_btn"), f"mf:ar:{g.gid}", style="primary")]))
-            while True:
+                save_state(g)                                   # لقطة قبل كل ليلة: إن أُعيد التشغيل نكمل من هنا
                 await night_phase(bot, g)
                 res = resolve_night(g)
                 g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
@@ -1208,7 +1213,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     await finish(bot, g, None)
                     return
         except asyncio.CancelledError:
-            await show(bot, g, t(L, "mf_stopped"), None)
+            if g.user_stop or g.round == 0 and g.state == "lobby":
+                await show(bot, g, t(L, "mf_stopped"), None)
+            else:
+                kept = True                                   # إعادة تشغيل البوت: اللقطة تبقى لتُستأنف اللعبة
             raise
         except Exception as e:  # noqa: BLE001
             log.exception("mafia crashed in %s", g.chat_id)
@@ -1248,8 +1256,63 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass
             if games.get(g.chat_id) is g:
                 games.pop(g.chat_id, None)
-            activegames.clear(db, "mafia", g.chat_id, g.gid)
+            if not kept:
+                drop_state(g)
+                activegames.clear(db, "mafia", g.chat_id, g.gid)
             cooldown[g.chat_id] = time.monotonic()
+
+    # ── حفظ اللعبة واستئنافها بعد إعادة تشغيل البوت ───────────────
+    STATE_KEY = "mafia_state"
+    SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
+             "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
+             "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group",
+             "chat_username", "repeat", "status_text", "specials")
+
+    def _states() -> dict:
+        try:
+            return json.loads(db.get_setting(STATE_KEY) or "{}")
+        except ValueError:
+            return {}
+
+    def save_state(g: Game) -> None:
+        data = _states()
+        d = {k: getattr(g, k) for k in SAVED}
+        d["players"] = [[p.uid, p.name, p.alive, p.role, p.absent] for p in g.players.values()]
+        d["checked"] = sorted(g.checked)
+        data[str(g.chat_id)] = d
+        db.set_setting(STATE_KEY, json.dumps(data, ensure_ascii=False))
+
+    def drop_state(g: Game) -> None:
+        data = _states()
+        if data.get(str(g.chat_id), {}).get("gid") == g.gid:
+            data.pop(str(g.chat_id), None)
+            db.set_setting(STATE_KEY, json.dumps(data, ensure_ascii=False))
+
+    async def resume_all(bot: Bot) -> set[str]:
+        """عند التشغيل: كل لعبة لها لقطة تكمل من بداية ليلتها. يرجع مفاتيح activegames التي استؤنفت (لا تُغلق)."""
+        data = _states()
+        db.set_setting(STATE_KEY, "{}")
+        kept: set[str] = set()
+        for d in data.values():
+            try:
+                g = Game(**{k: d[k] for k in SAVED})
+                g.players = {u: Player(u, n, a, r, ab) for u, n, a, r, ab in d["players"]}
+                g.checked = set(d.get("checked", []))
+                g.state = "night"
+                counter[0] = max(counter[0], g.gid)
+                games[g.chat_id] = g
+                activegames.mark(db, "mafia", g.chat_id, g.gid, g.live, g.host_id, g.lang)
+                kept.add(f"mafia:{g.chat_id}")
+                g.task = asyncio.create_task(run(bot, g, resume=True))
+                try:
+                    await send(bot, g, t(g.lang, "mf_resumed", r=g.round + 1))
+                except TelegramAPIError:
+                    pass
+            except Exception:  # noqa: BLE001
+                log.exception("could not resume a mafia game")
+        return kept
+
+    ctx.mafia_resume = resume_all
 
     def new_game(chat_id: int, scope: str, host_id: int, host_name: str, reply_to, thread, lang: str) -> Game:
         counter[0] += 1
@@ -1398,7 +1461,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.auto = False
         if op == "+":
-            g.killers = min(g.killers + 1, max(1, min(M.MAX_KILLERS, len(g.players) - 1)))
+            g.killers = min(g.killers + 1, max(1, min(M.MAX_KILLERS, (len(g.players) - 2) // 2)))
         elif op == "-":
             g.killers = max(1, g.killers - 1)
         g.dirty = True
@@ -1518,6 +1581,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         await c.answer()
         if g.task:
+            g.user_stop = True
             g.task.cancel()
 
     @cbs.callback_query(F.data.regexp(r"^mf:jk:\d+:\d+$"))
