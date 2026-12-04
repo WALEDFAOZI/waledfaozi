@@ -136,6 +136,8 @@ def build_dispatcher(ctx: Ctx) -> Dispatcher:
     dp.include_router(build_chess_router(ctx))    # الشطرنج (Mini App): الخاص والمجموعات والقنوات
     dp.include_router(build_online_router(ctx))   # لعب أونلاين
     dp.include_router(build_mafia_online_router(ctx))  # مافيا أونلاين (طابور + غرف خاصة)
+    from .myid import build_myid_router
+    dp.include_router(build_myid_router(ctx))     # «ايديي»: بطاقة الحساب
     dp.include_router(build_group_router(ctx))    # المجموعات: قبل الباقي، والباقي مقيّد بالخاص
     dp.include_router(build_games_router(ctx))
     dp.include_router(build_recommend_router(ctx))

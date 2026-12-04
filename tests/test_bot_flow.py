@@ -413,3 +413,19 @@ def test_start_menu_shows_all_player_buttons_and_each_works():
         c2 = last_menu_call(h)
         assert "ct:images" in {b.callback_data for row in c2.reply_markup.inline_keyboard for b in row}
     run(go())
+
+
+def test_myid_word_sends_a_profile_card_and_is_limited_to_once_per_half_hour():
+    async def go():
+        h = Harness()
+        u = h.user(77, "Zed")
+        await h.say(u, "ايديي")
+        first = h.session.texts()[-1]
+        assert "77" in first and "Zed" in first and "🆔" in first
+        n = len(h.session.calls)
+        await h.say(u, "ايديي")
+        assert "دقيقة" in h.session.texts()[-1] and len(h.session.calls) == n + 1
+        other = h.user(78, "Amy")
+        await h.say(other, "ايديي")
+        assert "78" in h.session.texts()[-1]
+    run(go())
