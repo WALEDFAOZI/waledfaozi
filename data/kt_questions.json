@@ -75,11 +75,6 @@
 "id": 15
 },
 {
-"ar": "ما أفضل أغنية افتتاحية سمعتها في أنمي؟",
-"en": "What's the best anime opening song you've heard?",
-"id": 16
-},
-{
 "ar": "هل تحب الأنمي الكوميدي ولا الدرامي أكثر؟",
 "en": "Do you like comedy anime or drama anime more?",
 "id": 17
@@ -93,11 +88,6 @@
 "ar": "ما الأنمي الذي تمنيت لو كان له موسم ثانٍ؟",
 "en": "Which anime did you wish had a second season?",
 "id": 19
-},
-{
-"ar": "هل سبق وبكيت من أغنية في أنمي؟",
-"en": "Have you ever cried because of an anime song?",
-"id": 20
 },
 {
 "ar": "ما الحلقة التي لا تنساها أبدًا؟",
@@ -128,11 +118,6 @@
 "ar": "ما أكثر أنمي تضحك معه؟",
 "en": "Which anime makes you laugh the most?",
 "id": 26
-},
-{
-"ar": "هل سبق وتابعت أنمي بسبب الموسيقى فقط؟",
-"en": "Have you ever watched an anime just for its music?",
-"id": 27
 },
 {
 "ar": "ما المكان الذي تفضل تشوف فيه الأنمي؟",
@@ -345,11 +330,6 @@
 "id": 69
 },
 {
-"ar": "هل تعرف أغنية نهاية أنمي تحبها؟",
-"en": "Do you know an anime ending song you love?",
-"id": 70
-},
-{
 "ar": "ما أكثر حوار أثّر فيك؟",
 "en": "Which dialogue affected you the most?",
 "id": 71
@@ -468,11 +448,6 @@
 "ar": "من أكثر شخصية تستحق موسمًا كاملًا عنها؟",
 "en": "Which character deserves a whole season of their own?",
 "id": 94
-},
-{
-"ar": "ما أكثر أنمي تتذكر فيه الموسيقى الختامية؟",
-"en": "Which anime do you remember the ending music of?",
-"id": 95
 },
 {
 "ar": "هل تحب المشاهد الصامتة في الأنمي؟",
@@ -655,11 +630,6 @@
 "id": 131
 },
 {
-"ar": "ما الأنمي الذي تحب تسمع أغانيه في السيارة؟",
-"en": "Which anime's songs do you like to listen to in the car?",
-"id": 132
-},
-{
 "ar": "هل سبق وتمنيت تكون أنمي كامل؟",
 "en": "Have you ever wished you were a whole anime?",
 "id": 133
@@ -738,11 +708,6 @@
 "ar": "هل تقدر تتخيل حياتك بدون أنمي؟",
 "en": "Can you imagine your life without anime?",
 "id": 148
-},
-{
-"ar": "ما الافتتاحية التي تحفظها كلها عن ظهر قلب؟",
-"en": "Which opening do you know by heart completely?",
-"id": 149
 },
 {
 "ar": "ما أول مشهد يخطر في بالك لما تسمع اسم أنمي معين؟",
@@ -988,11 +953,6 @@
 "ar": "هل تحب الأنمي اللي فيه مهن غريبة؟",
 "en": "Do you like anime with unusual jobs?",
 "id": 198
-},
-{
-"ar": "ما أكثر أنمي تتذكر أغانيه بعد سنين؟",
-"en": "Which anime's songs do you still remember after years?",
-"id": 199
 },
 {
 "ar": "هل تفضل الأنمي الذي يعطيك إجابات أو الذي يترك أسئلة؟",
@@ -2020,19 +1980,9 @@
 "id": 404
 },
 {
-"ar": "وش أكثر أغنية أنمي تسمعها وأنت تمشي؟",
-"en": "Which anime song do you listen to while walking?",
-"id": 405
-},
-{
 "ar": "لو تقدر تصمم بطاقة شخصية لنفسك كأنها من أنمي، كيف تكون؟",
 "en": "If you designed a character card for yourself like an anime, what would it look like?",
 "id": 406
-},
-{
-"ar": "وش أكثر شي تحب تشوفه في افتتاحيات الأنمي؟",
-"en": "What do you like most to see in anime openings?",
-"id": 407
 },
 {
 "ar": "لو تقدر تضيف حلقة لأنمي ينتهي، أي أنمي؟",
@@ -2380,11 +2330,6 @@
 "id": 476
 },
 {
-"ar": "وش أكثر أغنية تحب تسمعها وأنت تقرأ مانغا؟",
-"en": "Which song do you like listening to while reading manga?",
-"id": 477
-},
-{
 "ar": "لو تقدر تختار قوة تنقذ بها عالم أنمي، وش بتكون؟",
 "en": "If you could choose a power to save an anime world, what would it be?",
 "id": 478
@@ -2540,11 +2485,6 @@
 "id": 508
 },
 {
-"ar": "هل تذكر أغنية عربية من مسلسل أنمي قديم؟",
-"en": "Do you remember an Arabic song from an old anime series?",
-"id": 509
-},
-{
 "ar": "وش أكثر جملة من الدبلجة العربية تضحكك لحد الحين؟",
 "en": "Which line from an Arabic dub still makes you laugh?",
 "id": 510
@@ -2600,11 +2540,6 @@
 "id": 520
 },
 {
-"ar": "هل تحب تسمع الأغاني الختامية في الحلقات؟",
-"en": "Do you like listening to the closing songs of episodes?",
-"id": 521
-},
-{
 "ar": "وش أكثر شخصية تحبها لأنها تشبه أحد من أهلك؟",
 "en": "Which character do you love because they remind you of someone in your family?",
 "id": 522
@@ -2653,11 +2588,6 @@
 "ar": "وش أكثر شخصية كنت تقلدها وأنت صغير؟",
 "en": "Which character did you imitate as a kid?",
 "id": 531
-},
-{
-"ar": "هل تتذكر أغنية بداية أنمي كنت تحبها وأنت صغير؟",
-"en": "Do you remember an opening song you loved as a kid?",
-"id": 532
 },
 {
 "ar": "وش أكثر شيء أعجبك في نهاية أنمي أول ما خلصته؟",
@@ -3128,11 +3058,6 @@
 "ar": "هل تفضل أنمي فيه قتال ولا أنمي حياة يومية هادئة؟",
 "en": "Do you prefer anime with fights or calm everyday life?",
 "id": 626
-},
-{
-"ar": "وش أكثر أنمي تحس إن أغانيه تستاهل ألبوم كامل؟",
-"en": "Which anime's songs deserve a full album?",
-"id": 627
 },
 {
 "ar": "هل سبق وتخيلت نفسك كاتب أنمي؟",
@@ -3650,11 +3575,6 @@
 "id": 730
 },
 {
-"ar": "تفضل أغنية نهاية حزينة ولا نهاية مفتوحة؟",
-"en": "Would you rather have a sad ending song or an open ending?",
-"id": 731
-},
-{
 "ar": "تفضل أنمي من ساعة ولا أنمي من عشرين حلقة؟",
 "en": "Would you rather watch a one-hour anime or a twenty-episode one?",
 "id": 732
@@ -3698,11 +3618,6 @@
 "ar": "تفضل تقابل شخصية أنمي ولا تسافر لليابان؟",
 "en": "Would you rather meet an anime character or travel to Japan?",
 "id": 740
-},
-{
-"ar": "تفضل أغنية مفتاحية طويلة ولا قصيرة؟",
-"en": "Would you rather have a long or short opening song?",
-"id": 741
 },
 {
 "ar": "تفضل شخصية قوية وقليلة الكلام ولا ضعيفة وصريحة؟",
@@ -4023,11 +3938,6 @@
 "ar": "تفضل أنمي فيه علاقات عائلية قوية ولا علاقات صداقة قوية؟",
 "en": "Would you rather anime with strong family bonds or strong friendships?",
 "id": 805
-},
-{
-"ar": "تفضل أغنية افتتاحية حماسية ولا هادئة؟",
-"en": "Would you rather an energetic opening song or a calm one?",
-"id": 806
 },
 {
 "ar": "تفضل أنمي ينتهي بنهاية سعيدة للجميع ولا نهاية حزينة للبعض؟",
