@@ -6,7 +6,12 @@ import time
 from aiogram import F, Router
 from aiogram.types import Message
 
+from urllib.parse import quote
+
 from . import progress
+from .bot import badge_label, btn, invite_badge, kb
+from .personality import saved_type
+from .texts import cat_label, t
 from .ctx import Ctx
 from .html_util import esc
 from .quiz import title_for
@@ -14,8 +19,14 @@ from .quiz import title_for
 COOLDOWN = 30 * 60
 WORDS = {"ايديي", "أيديي", "ايدي", "أيدي", "ايديه", "my id", "myid"}
 TXT = {
-    "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز"},
-    "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements"},
+    "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
+           "streak": "يوم متتالي", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
+           "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز",
+           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا"},
+    "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
+           "streak": "day streak", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
+           "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins",
+           "share": "📤 Share my card", "mafia": "🔪 Mafia"},
 }
 
 
@@ -24,23 +35,75 @@ def build_myid_router(ctx: Ctx) -> Router:
     r = Router(name="myid")
     last: dict[int, float] = {}
 
-    def card(uid: int, user, L: str) -> str:
+    def group_rank(chat_id: int, uid: int) -> tuple[int, int] | None:
+        rows = db.conn.execute(
+            """SELECT r.tg_id, SUM(r.points) pts FROM group_results r JOIN users u ON u.tg_id=r.tg_id
+               WHERE r.chat_id=? AND r.tg_id NOT IN (SELECT tg_id FROM admins) AND u.lb_hidden=0
+               GROUP BY r.tg_id ORDER BY pts DESC""", (chat_id,)).fetchall()
+        for i, x in enumerate(rows, 1):
+            if x["tg_id"] == uid:
+                return i, len(rows)
+        return None
+
+    def top_game(uid: int, T: dict, L: str) -> str | None:
+        st = db.personal_game_stats(uid)
+        if not st:
+            return None
+        key = max(st, key=lambda k: sum(st[k].values()))
+        name = T["mafia"] if key.startswith("mafia") else t(L, "ar_title_" + key)
+        return f"{name} · {st[key]['win']} {T['wins']}"
+
+    async def card(m: Message, L: str) -> tuple[str, float, str]:
+        user, uid = m.from_user, m.from_user.id
         p = db.user_profile(uid) or {}
         u = db.get_user(uid)
         T = TXT[L if L in TXT else "ar"]
         best = p.get("best") or 0
-        lv = progress.level_of(u["xp"]) if u else 1
+        title = title_for(best, L) if best else T["none"]
+        xp = u["xp"] if u else 0
+        lv = progress.level_of(xp)
         name = esc(user.full_name)
         handle = f" · @{esc(user.username)}" if user.username else ""
         acc = f"{round(100 * p['correct'] / p['answers'])}%" if p.get("answers") else "—"
         rank = f"#{p['rank']}" if p.get("rank") else "—"
-        ach = len(db.achievements_of(uid))
-        return (f"🪪 <b>{name}</b>{handle}\n"
-                f"🆔 <code>{uid}</code>\n"
-                f"━━━━━━━━━━━━━━\n"
-                f"🏆 <b>{best:.1f}</b> · {esc(title_for(best, L)) if best else T['none']}\n"
-                f"🥇 {rank} · ⭐ Lv.{lv} · 🎯 {acc}\n"
-                f"📝 {p.get('tests', 0)} {T['tests']} · 🎖 {ach} {T['ach']}")
+        lo, hi = progress.xp_for(lv), progress.xp_for(lv + 1)
+        head = f"🪪 <b>{name}</b>{handle}\n🆔 <code>{uid}</code>"
+        rows = [f"🏆 <b>{best:.1f}</b> · {esc(title)} · 🥇 {rank}",
+                f"⭐ Lv.{lv} {progress.bar((xp - lo) / max(1, hi - lo))} · 🎯 {acc}"]
+        if u and u["streak"]:
+            rows.append(f"🔥 {u['streak']} {T['streak']}")
+        if p.get("weekly_rank"):
+            rows.append(f"📅 {T['week']}: #{p['weekly_rank']}")
+        if p.get("cats"):
+            rows.append(f"📚 {T['best']}: {esc(cat_label(L, p['cats'][0][0]))} {p['cats'][0][1] * 100:.0f}%")
+        g = top_game(uid, T, L)
+        if g:
+            rows.append(f"🎮 {T['game']}: {g}")
+        ib = invite_badge(db.invite_count(uid))
+        if ib:
+            rows.append(f"💎 {T['inv']}: {badge_label(ib, L)}")
+        code = saved_type(db, uid)
+        if code:
+            rows.append(f"🧬 {T['type']}: {esc(code)}")
+        if u and u["team_id"]:
+            tm = db.get_team(u["team_id"])
+            if tm:
+                rows.append(f"👥 {T['team']}: {esc(tm['name'])}")
+        rows.append(f"📝 {p.get('tests', 0)} {T['tests']} · 🎖 {len(db.achievements_of(uid))} {T['ach']}")
+        if m.chat.type in ("group", "supergroup"):
+            gr = group_rank(m.chat.id, uid)
+            if gr:
+                rows.append(f"🏁 {T['grp']}: #{gr[0]}/{gr[1]}")
+            try:
+                mem = await m.bot.get_chat_member(m.chat.id, uid)
+                if mem.status == "creator":
+                    rows.append(f"👑 {esc(getattr(mem, 'custom_title', None) or T['owner'])}")
+                elif mem.status == "administrator":
+                    rows.append(f"🛡 {esc(getattr(mem, 'custom_title', None) or T['admin'])}")
+            except Exception:  # noqa: BLE001
+                pass
+        text = head + "\n<blockquote expandable>" + "\n".join(rows) + "</blockquote>"
+        return text, best, title
 
     @r.message(F.text.func(lambda s: s.strip(" !؟?.").lower() in WORDS))
     async def cmd_myid(m: Message):
@@ -58,14 +121,23 @@ def build_myid_router(ctx: Ctx) -> Router:
             for k in [k for k, v in last.items() if now - v > COOLDOWN]:
                 last.pop(k, None)
         db.upsert_user(uid, m.from_user.full_name)
-        text = card(uid, m.from_user, L)
+        text, best, title = await card(m, L)
+        markup = None
+        try:
+            me = (await m.bot.get_me()).username
+            link = f"https://t.me/{me}?start=pf_{uid}"
+            share = t(L, "prof_share", score=f"{best:.1f}", title=title)
+            markup = kb([btn(TXT[L if L in TXT else "ar"]["share"],
+                             url=f"https://t.me/share/url?url={quote(link)}&text={quote(share)}")])
+        except Exception:  # noqa: BLE001
+            pass
         try:
             photos = await m.bot.get_user_profile_photos(uid, limit=1)
             if photos.total_count:
-                await m.reply_photo(photos.photos[0][-1].file_id, caption=text, parse_mode="HTML")
+                await m.reply_photo(photos.photos[0][-1].file_id, caption=text, parse_mode="HTML", reply_markup=markup)
                 return
         except Exception:  # noqa: BLE001  (لا صورة ظاهرة/خصوصية: نرسل النص)
             pass
-        await m.reply(text, parse_mode="HTML")
+        await m.reply(text, parse_mode="HTML", reply_markup=markup)
 
     return r
