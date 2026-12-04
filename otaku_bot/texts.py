@@ -1883,3 +1883,11 @@ T["en"]["ag_restart"] = "⚠️ <b>This game stopped</b> because the bot restart
 
 T["ar"]["mo_again_btn"] = "🔄 العب مرة أخرى"
 T["en"]["mo_again_btn"] = "🔄 Play again"
+
+# ── تنبيه الغياب (الرسالة الافتراضية؛ المالك يعدّلها من الإعدادات): {name} و{days} يُستبدلان ──
+T["ar"]["absent_nudge"] = ("👋 اشتقنا لك يا {name}!\nلك {days} يومًا بعيد عن البوت.\n"
+                           "ارجع العب سؤال اليوم أو تحدَّ صديقك، وشوف ترتيبك الآن 🏆")
+T["en"]["absent_nudge"] = ("👋 We miss you, {name}!\nIt's been {days} days.\n"
+                           "Come back for today's question or challenge a friend, and check your rank 🏆")
+T["ar"]["absent_open_btn"] = "🎮 ارجع العب"
+T["en"]["absent_open_btn"] = "🎮 Play now"

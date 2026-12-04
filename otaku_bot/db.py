@@ -172,7 +172,7 @@ MIGRATIONS = {
               "last_remind_day": "INTEGER NOT NULL DEFAULT 0", "xp": "INTEGER NOT NULL DEFAULT 0",
               "freezes": "INTEGER NOT NULL DEFAULT 0", "team_id": "INTEGER",
               "lb_hidden": "INTEGER NOT NULL DEFAULT 0", "tie_pts": "INTEGER NOT NULL DEFAULT 0",
-              "tie_score": "REAL NOT NULL DEFAULT 0"},
+              "tie_score": "REAL NOT NULL DEFAULT 0", "last_seen": "REAL", "nudged_at": "REAL"},
     "duels": {"target": "INTEGER", "tie": "INTEGER NOT NULL DEFAULT 0"},
     "sessions": {
         "mode": "TEXT NOT NULL DEFAULT 'full'", "counted": "INTEGER NOT NULL DEFAULT 1",
@@ -203,6 +203,7 @@ class DB:
         self.conn.executescript(INDEXES)
         self.conn.commit()
         # كاشات في الذاكرة لما يُقرأ في كل تحديث (فلا نلمس القرص): الإعدادات، المشرفون، اللغة، بنك الأسئلة
+        self._seen: dict[int, float] = {}
         self._settings = {r["key"]: r["value"] for r in self.conn.execute("SELECT key,value FROM settings")}
         self._admins = {r["tg_id"] for r in self.conn.execute("SELECT tg_id FROM admins")}
         self._lang: dict[int, str] = {}
@@ -1152,6 +1153,34 @@ class DB:
             return [r["chat_id"] for r in self.conn.execute(
                 "SELECT chat_id FROM channel_links WHERE user_id NOT IN (SELECT tg_id FROM admins)")]
         return [r["chat_id"] for r in self.conn.execute("SELECT chat_id FROM group_chats")]
+
+    def touch_seen(self, tg_id: int, now: float | None = None) -> None:
+        """آخر ظهور للمستخدم (يُكتب كل ساعة كحد أقصى لكل شخص حتى لا نثقل القاعدة)."""
+        now = time.time() if now is None else now
+        if now - self._seen.get(tg_id, 0) < 3600:
+            return
+        self._seen[tg_id] = now
+        with self.conn:
+            self.conn.execute("UPDATE users SET last_seen=? WHERE tg_id=?", (now, tg_id))
+
+    def init_last_seen(self, now: float | None = None) -> None:
+        """من ليس له تسجيل بعد (مستخدمون قدامى) يُعدّ ظاهرًا الآن: لا يصله تنبيه غياب جماعي عند أول تفعيل."""
+        with self.conn:
+            self.conn.execute("UPDATE users SET last_seen=? WHERE last_seen IS NULL", (time.time() if now is None else now,))
+
+    def absent_targets(self, days: int, limit: int = 30, now: float | None = None) -> list:
+        """غائبون ≥ days يومًا ولم يُنبَّهوا منذ آخر ظهور (يُنبَّه مرة واحدة لكل غياب)."""
+        now = time.time() if now is None else now
+        return self.conn.execute(
+            """SELECT tg_id, name, lang, last_seen FROM users
+               WHERE blocked=0 AND last_seen IS NOT NULL AND last_seen < ?
+               AND (nudged_at IS NULL OR nudged_at < last_seen)
+               AND tg_id NOT IN (SELECT tg_id FROM admins)
+               ORDER BY last_seen ASC LIMIT ?""", (now - days * 86400, limit)).fetchall()
+
+    def mark_nudged(self, tg_id: int, now: float | None = None) -> None:
+        with self.conn:
+            self.conn.execute("UPDATE users SET nudged_at=? WHERE tg_id=?", (time.time() if now is None else now, tg_id))
 
     def can_message(self, tg_id: int) -> bool:
         """المستخدم معروف للبوت ولم يحظره، فيمكن مراسلته في الخاص."""

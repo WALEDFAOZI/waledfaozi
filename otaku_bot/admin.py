@@ -24,7 +24,7 @@ from aiogram.types import CallbackQuery, FSInputFile, Message
 from . import anilist
 from .backup import chat_status_text, enabled as backup_enabled, last_backup_text, make_zip, send_chat_backup
 from .growth import growth_text, refresh_count
-from . import gate_link
+from . import absence, gate_link
 
 
 def arcade_remind_text(db) -> str:
@@ -801,6 +801,16 @@ def build_admin_router(ctx: Ctx) -> Router:
             db.set_setting("required_channel", val)
             await m.answer(f"✅ القناة الآن: {val or 'معطّلة'}")
 
+        elif act == "absent_msg":
+            await state.clear()
+            if text in ("افتراضي", "default"):
+                db.set_setting("absent_msg", "")
+                await m.answer("✅ رجعت الرسالة الافتراضية")
+            else:
+                db.set_setting("absent_msg", text)
+                await m.answer("✅ حُفظت. هكذا تظهر:\n\n" + absence.message(db, "ar", m.from_user.full_name, absence.days(db)),
+                               parse_mode="HTML")
+
         elif act == "addadmin":
             await state.clear()
             if not ctx.is_owner(m.from_user.id):
@@ -834,8 +844,34 @@ def build_admin_router(ctx: Ctx) -> Router:
             [btn("🛟 أرسل نسخة لقناة النسخ الآن", "ad:cb")],
             [btn("👥 ألعاب المجموعات: " + ("✅ تعمل (اضغط للإيقاف)" if db.get_setting("grp_enabled", "1") == "1" else "❌ متوقفة (اضغط للتشغيل)"), "ad:grp")],
             [btn("👋 رسالة من يغادر القناة: " + ("✅ مفعّلة (اضغط للإيقاف)" if db.get_setting("leave_nudge", "1") == "1" else "❌ متوقفة (اضغط للتشغيل)"), "ad:ln")],
+            [btn("💤 تنبيه الغائبين: " + ("✅ مفعّل (اضغط للإيقاف)" if db.get_setting("absent_on", "0") == "1" else "❌ متوقف (اضغط للتشغيل)"), "ad:ag")],
+            [btn(("✅ " if absence.days(db) == v else "") + f"💤 {v} يوم", f"ad:agd:{v}") for v in (7, 15, 30, 60)],
+            [btn("✏️ تعديل رسالة الغياب", "ad:agm")],
             [btn("📢 تغيير/تعطيل القناة", "ad:ch")], BACK)
         return text, markup
+
+    @r.callback_query(F.data == "ad:ag")
+    async def cb_absent_toggle(c: CallbackQuery):
+        on = db.get_setting("absent_on", "0") == "1"
+        db.set_setting("absent_on", "0" if on else "1")
+        await c.answer("💤 أُوقف تنبيه الغائبين" if on else f"💤 فُعّل: من يغيب {absence.days(db)} يومًا يصله تنبيه", show_alert=True)
+        text, markup = settings_view()
+        await nav(c, text, markup)
+
+    @r.callback_query(F.data.regexp(r"^ad:agd:\d+$"))
+    async def cb_absent_days(c: CallbackQuery):
+        db.set_setting("absent_days", c.data.split(":")[2])
+        await c.answer(f"💤 المدة {c.data.split(':')[2]} يوم")
+        text, markup = settings_view()
+        await nav(c, text, markup)
+
+    @r.callback_query(F.data == "ad:agm")
+    async def cb_absent_msg(c: CallbackQuery, state: FSMContext):
+        await c.answer()
+        cur = db.get_setting("absent_msg", "") or t("ar", "absent_nudge")
+        await state.set_state(Flow.wait)
+        await state.update_data(act="absent_msg")
+        await c.message.answer("الرسالة الحالية:\n\n" + esc(cur) + "\n\nأرسل النص الجديد. استعمل {name} لاسم الشخص و{days} لعدد الأيام.\nأو أرسل «افتراضي» للعودة للرسالة الأصلية:")
 
     @r.callback_query(F.data == "ad:ln")
     async def cb_leave_nudge_toggle(c: CallbackQuery):

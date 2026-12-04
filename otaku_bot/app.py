@@ -79,6 +79,9 @@ class Guard(BaseMiddleware):
                 log.warning("late update: delivered %.1fs after it was sent (polling/network/Conflict delay, not handler speed): %s",
                             age, getattr(event, "text", None))
         try:
+            u = getattr(event, "from_user", None)
+            if u is not None and self.ctx is not None and not u.is_bot:
+                self.ctx.db.touch_seen(u.id)               # آخر ظهور: لتنبيه الغائبين
             return await handler(event, data)
         except Exception as e:  # noqa: BLE001
             log.exception("handler failed")
@@ -136,6 +139,8 @@ def build_dispatcher(ctx: Ctx) -> Dispatcher:
     dp.include_router(build_chess_router(ctx))    # الشطرنج (Mini App): الخاص والمجموعات والقنوات
     dp.include_router(build_online_router(ctx))   # لعب أونلاين
     dp.include_router(build_mafia_online_router(ctx))  # مافيا أونلاين (طابور + غرف خاصة)
+    from .group_daily import build_group_daily_router
+    dp.include_router(build_group_daily_router(ctx))   # سؤال اليوم للمجموعات (/gdaily)
     from .myid import build_myid_router
     dp.include_router(build_myid_router(ctx))     # «ايديي»: بطاقة الحساب
     dp.include_router(build_group_router(ctx))    # المجموعات: قبل الباقي، والباقي مقيّد بالخاص
@@ -257,6 +262,10 @@ async def run(settings: Settings) -> None:
     if restored:
         log.info("resumed %d scheduled deletions", restored)
     await start_chess_web(bot, ctx)                                 # خادم صفحة الشطرنج (Mini App)
+    from .group_daily import daily_loop
+    ctx.tasks.append(asyncio.create_task(daily_loop(bot, ctx)))   # سؤال اليوم في المجموعات المفعّلة
+    from .absence import absence_loop
+    ctx.tasks.append(asyncio.create_task(absence_loop(bot, ctx)))   # تنبيه الغائبين (إن فعّله المالك)
     from .memwatch import memory_loop
     ctx.tasks.append(asyncio.create_task(memory_loop(lambda text: _tell_owners(bot, ctx, text))))   # تنبيه قرب نفاد الذاكرة
     ctx.tasks.append(asyncio.create_task(growth_loop(bot, ctx)))   # لقطة يومية لعدد مشتركي القناة

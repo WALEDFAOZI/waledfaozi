@@ -1,0 +1,169 @@
+"""سؤال اليوم في المجموعات (للمجموعات فقط، لا القنوات): يفعّله مشرف المجموعة بـ /gdaily.
+كل يوم بعد الساعة 13:00 بتوقيت مكة يُنشر سؤال واحد بأزرار. من يجب صح يأخذ نقاطًا، وأول من يصيب يحصل على مكافأة."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import random
+
+from aiogram import Bot, F, Router
+from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, Message
+
+from . import board, progress
+from .bot import btn, kb
+from .ctx import Ctx
+from .html_util import esc
+from .texts import t
+from .timeutil import _local
+
+log = logging.getLogger(__name__)
+POST_HOUR = 13
+PTS_RIGHT, PTS_FIRST = 10, 10
+KEY = "gdaily:{chat}"
+SENT = "gdaily_sent:{chat}"
+FIRST = "gdaily_first:{chat}:{day}"
+TXT = {
+    "ar": {"title": "❓ <b>سؤال اليوم</b>", "first": "🏆 الأسرع: {name} (+{pts})", "right": "✅ صح! +{pts} نقطة",
+           "first_right": "✅ صح وأنت الأسرع! +{pts} نقطة", "wrong": "❌ إجابتك غلط. حاول غدًا!", "again": "أجبت على سؤال اليوم من قبل",
+           "old": "⏳ هذا السؤال انتهى", "on": "✅ فُعّل سؤال اليوم: ينزل كل يوم بعد الساعة 1 ظهرًا (توقيت مكة).",
+           "off": "⏹ أُوقف سؤال اليوم.", "admin_only": "هذا الأمر للمشرفين فقط.", "groups_only": "هذا الأمر للمجموعات فقط."},
+    "en": {"title": "❓ <b>Question of the day</b>", "first": "🏆 Fastest: {name} (+{pts})", "right": "✅ Correct! +{pts} points",
+           "first_right": "✅ Correct and fastest! +{pts} points", "wrong": "❌ Wrong. Try again tomorrow!", "again": "You already answered today's question",
+           "old": "⏳ This question has ended", "on": "✅ Daily question enabled: posted every day after 1 PM (Mecca time).",
+           "off": "⏹ Daily question disabled.", "admin_only": "Admins only.", "groups_only": "Groups only."},
+}
+
+
+def pick(db, chat_id: int, day: int, L: str):
+    """سؤال المجموعة لليوم: ثابت لليوم نفسه (بذرة = المجموعة واليوم) فلا نحتاج حفظ الجواب."""
+    pool = sorted((q for q in db.all_questions() if q.image is None and q.active and (L == "ar" or q.q_en)), key=lambda q: q.id)
+    return random.Random(f"{chat_id}:{day}").choice(pool) if pool else None
+
+
+def enabled_chats(db) -> list[int]:
+    return [int(k.split(":", 1)[1]) for k, v in list(db._settings.items()) if k.startswith("gdaily:") and v == "1"]
+
+
+def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] | None:
+    q = pick(db, chat_id, day, L)
+    if not q:
+        return None
+    opts = q.opts(L)
+    text = TXT[L]["title"] + "\n\n" + esc(q.text(L))
+    rows = [[btn(f"{'ABCD'[i]}) {o[:40]}", f"gdq:{day}:{i}") for i, o in list(enumerate(opts))[j:j + 2]] for j in range(0, len(opts), 2)]
+    return text, kb(*rows)
+
+
+async def post_due(bot: Bot, db, now: float | None = None) -> int:
+    import time
+    now = time.time() if now is None else now
+    if _local(now).hour < POST_HOUR:
+        return 0
+    day = int((now + 3 * 3600) // 86400)
+    sent = 0
+    for chat in enabled_chats(db):
+        if db.get_setting(SENT.format(chat=chat)) == str(day):
+            continue
+        db.set_setting(SENT.format(chat=chat), str(day))     # أولًا: لا يتكرر لو تعثّر الإرسال
+        L = db.group_lang(chat)
+        msg = question_message(db, chat, day, L)
+        if not msg:
+            continue
+        try:
+            await bot.send_message(chat, msg[0], parse_mode="HTML", reply_markup=msg[1])
+            sent += 1
+        except TelegramForbiddenError:
+            db.set_setting(KEY.format(chat=chat), "0")        # أُخرج البوت: نوقفها
+        except TelegramAPIError:
+            pass
+        await asyncio.sleep(0.1)
+    return sent
+
+
+async def daily_loop(bot: Bot, ctx: Ctx) -> None:
+    while True:
+        try:
+            await post_due(bot, ctx.db)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            log.exception("group daily failed")
+        await asyncio.sleep(600)
+
+
+def build_group_daily_router(ctx: Ctx) -> Router:
+    db = ctx.db
+    r = Router(name="group_daily")
+    answered: dict[tuple[int, int], set[int]] = {}
+
+    def T(chat_id: int) -> dict:
+        return TXT.get(db.group_lang(chat_id), TXT["ar"])
+
+    @r.message(Command("gdaily"))
+    async def cmd_gdaily(m: Message):
+        if m.chat.type not in ("group", "supergroup"):
+            await m.reply(TXT["ar"]["groups_only"])
+            return
+        T_ = T(m.chat.id)
+        ok = bool(m.from_user and ctx.is_admin(m.from_user.id))
+        if not ok and m.from_user:
+            try:
+                ok = (await m.bot.get_chat_member(m.chat.id, m.from_user.id)).status in ("creator", "administrator")
+            except TelegramAPIError:
+                ok = False
+        if not ok:
+            await m.reply(T_["admin_only"])
+            return
+        db.touch_group(m.chat.id, m.chat.title)
+        key = KEY.format(chat=m.chat.id)
+        on = db.get_setting(key) != "1"
+        db.set_setting(key, "1" if on else "0")
+        await m.reply(T_["on" if on else "off"])
+
+    @r.callback_query(F.data.regexp(r"^gdq:\d+:\d$"))
+    async def cb_answer(c: CallbackQuery):
+        chat = c.message.chat.id
+        if c.message.chat.type not in ("group", "supergroup"):
+            await c.answer()
+            return
+        _, day_s, i_s = c.data.split(":")
+        day, i, uid = int(day_s), int(i_s), c.from_user.id
+        T_, L = T(chat), db.group_lang(chat)
+        if day != db.today():
+            await c.answer(T_["old"], show_alert=True)
+            return
+        seen = answered.setdefault((chat, day), set())
+        if uid in seen:
+            await c.answer(T_["again"], show_alert=True)
+            return
+        q = pick(db, chat, day, L)
+        if not q:
+            await c.answer()
+            return
+        seen.add(uid)
+        for k in [k for k in answered if k[1] < day]:
+            answered.pop(k, None)
+        db.upsert_user(uid, c.from_user.full_name)
+        if i != q.answer:
+            await c.answer(T_["wrong"], show_alert=True)
+            return
+        fkey = FIRST.format(chat=chat, day=day)
+        first = not db.get_setting(fkey)
+        pts = PTS_RIGHT + (PTS_FIRST if first else 0)
+        if first:
+            db.set_setting(fkey, str(uid))
+        if not db.is_admin(uid):
+            db.add_group_result(chat, uid, pts, "daily", first)
+            progress.record(db, uid, "group", correct=1, won=first)
+        await c.answer(T_["first_right" if first else "right"].format(pts=pts), show_alert=True)
+        if first:
+            try:
+                base = c.message.html_text if c.message.html_text else c.message.text
+                await c.message.edit_text(base + "\n\n" + T_["first"].format(name=board.name_html(c.from_user.full_name), pts=pts),
+                                          parse_mode="HTML", reply_markup=c.message.reply_markup)
+            except TelegramAPIError:
+                pass
+
+    return r
