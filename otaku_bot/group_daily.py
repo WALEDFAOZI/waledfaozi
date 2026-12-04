@@ -1,4 +1,4 @@
-"""سؤال اليوم في المجموعات (للمجموعات فقط، لا القنوات): يفعّله مشرف المجموعة بـ /gdaily.
+"""سؤال اليوم في المجموعات (للمجموعات فقط، لا القنوات): يعمل تلقائيًا في كل مجموعة، ومشرفها يوقفه (ويعيده) بـ /gdaily.
 كل يوم بعد الساعة 13:00 بتوقيت مكة يُنشر سؤال واحد بأزرار. من يجب صح يأخذ نقاطًا، وأول من يصيب يحصل على مكافأة."""
 from __future__ import annotations
 
@@ -27,11 +27,13 @@ FIRST = "gdaily_first:{chat}:{day}"
 TXT = {
     "ar": {"title": "❓ <b>سؤال اليوم</b>", "first": "🏆 الأسرع: {name} (+{pts})", "right": "✅ صح! +{pts} نقطة",
            "first_right": "✅ صح وأنت الأسرع! +{pts} نقطة", "wrong": "❌ إجابتك غلط. حاول غدًا!", "again": "أجبت على سؤال اليوم من قبل",
-           "old": "⏳ هذا السؤال انتهى", "on": "✅ فُعّل سؤال اليوم: ينزل كل يوم بعد الساعة 1 ظهرًا (توقيت مكة).",
+           "old": "⏳ هذا السؤال انتهى", "on": "✅ عاد سؤال اليوم: ينزل كل يوم بعد الساعة 1 ظهرًا (توقيت مكة).",
+           "hint": "<i>⏹ للمشرفين: /gdaily لإيقاف سؤال اليوم</i>",
            "off": "⏹ أُوقف سؤال اليوم.", "admin_only": "هذا الأمر للمشرفين فقط.", "groups_only": "هذا الأمر للمجموعات فقط."},
     "en": {"title": "❓ <b>Question of the day</b>", "first": "🏆 Fastest: {name} (+{pts})", "right": "✅ Correct! +{pts} points",
            "first_right": "✅ Correct and fastest! +{pts} points", "wrong": "❌ Wrong. Try again tomorrow!", "again": "You already answered today's question",
-           "old": "⏳ This question has ended", "on": "✅ Daily question enabled: posted every day after 1 PM (Mecca time).",
+           "old": "⏳ This question has ended", "on": "✅ Daily question is back: posted every day after 1 PM (Mecca time).",
+           "hint": "<i>⏹ Admins: /gdaily turns the daily question off</i>",
            "off": "⏹ Daily question disabled.", "admin_only": "Admins only.", "groups_only": "Groups only."},
 }
 
@@ -42,8 +44,15 @@ def pick(db, chat_id: int, day: int, L: str):
     return random.Random(f"{chat_id}:{day}").choice(pool) if pool else None
 
 
+def is_on(db, chat_id: int) -> bool:
+    """يعمل تلقائيًا في كل مجموعة؛ المشرف يوقفه بـ /gdaily."""
+    return db.get_setting(KEY.format(chat=chat_id)) != "0"
+
+
 def enabled_chats(db) -> list[int]:
-    return [int(k.split(":", 1)[1]) for k, v in list(db._settings.items()) if k.startswith("gdaily:") and v == "1"]
+    """مجموعات البوت (بلا القنوات) التي لم يوقف مشرفها السؤال."""
+    rows = db.conn.execute("SELECT chat_id FROM group_chats WHERE chat_id NOT IN (SELECT chat_id FROM channel_links)").fetchall()
+    return [r["chat_id"] for r in rows if is_on(db, r["chat_id"])]
 
 
 def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] | None:
@@ -51,7 +60,7 @@ def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] |
     if not q:
         return None
     opts = q.opts(L)
-    text = TXT[L]["title"] + "\n\n" + esc(q.text(L))
+    text = TXT[L]["title"] + "\n\n" + esc(q.text(L)) + "\n\n" + TXT[L]["hint"]
     rows = [[btn(f"{'ABCD'[i]}) {o[:40]}", f"gdq:{day}:{i}") for i, o in list(enumerate(opts))[j:j + 2]] for j in range(0, len(opts), 2)]
     return text, kb(*rows)
 
@@ -118,7 +127,7 @@ def build_group_daily_router(ctx: Ctx) -> Router:
             return
         db.touch_group(m.chat.id, m.chat.title)
         key = KEY.format(chat=m.chat.id)
-        on = db.get_setting(key) != "1"
+        on = not is_on(db, m.chat.id)
         db.set_setting(key, "1" if on else "0")
         await m.reply(T_["on" if on else "off"])
 

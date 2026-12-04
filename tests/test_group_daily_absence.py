@@ -35,8 +35,11 @@ def test_group_daily_posts_once_a_day_only_to_enabled_groups():
     async def go():
         h = Harness()
         seed_question(h)
-        h.db.set_setting("gdaily:-4001", "1")
-        h.db.set_setting("gdaily:-4002", "0")
+        h.db.touch_group(-4001, "A")
+        h.db.touch_group(-4002, "B")
+        h.db.touch_group(-4003, "قناة")
+        h.db.link_channel(-4003, 1, "قناة")                                       # القنوات لا يصلها السؤال
+        h.db.set_setting("gdaily:-4002", "0")                                     # مجموعة أوقفه مشرفها
         now = _noon_mecca_day()
         assert await group_daily.post_due(h.bot, h.db, now) == 1
         assert await group_daily.post_due(h.bot, h.db, now + 600) == 0         # مرة واحدة في اليوم
@@ -73,7 +76,8 @@ def test_gdaily_command_toggles_for_admins_only():
         h.ctx.claim_code = "abc"
         owner, rando = h.user(5, "Owner"), h.user(6, "Rando")
         await h.say(owner, "/claim abc")
-        for u, expect in ((rando, None), (owner, "1")):
+        h.db.touch_group(-4001, "A")
+        for u, expect in ((rando, None), (owner, "0"), (owner, "1")):
             h.uid += 1
             m = Message(message_id=7, date=dt.datetime.now(), chat=GROUP, from_user=u, text="/gdaily",
                         entities=[MessageEntity(type="bot_command", offset=0, length=7)])
