@@ -530,3 +530,22 @@ def test_myid_filter_ignores_messages_without_text():
                     photo=[PhotoSize(file_id="a", file_unique_id="b", width=1, height=1)])
         await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
     run(go())
+
+
+def test_myid_as_reply_to_a_channel_post_shows_the_senders_own_card():
+    """ايديي ردًّا على منشور قناة (نسخة تلقائية من 777000): بطاقة الكاتب لا بطاقة «Telegram»."""
+    import datetime as dt
+    from aiogram.types import Chat, Message, Update, User
+    from harness import Harness, run
+    async def go():
+        h = Harness()
+        g = Chat(id=-3777, type="supergroup", title="g")
+        post = Message(message_id=40, date=dt.datetime.now(), chat=g, is_automatic_forward=True,
+                       from_user=User(id=777000, is_bot=False, first_name="Telegram"), text="منشور")
+        me = User(id=55, is_bot=False, first_name="سامي")
+        h.uid += 1
+        m = Message(message_id=41, date=dt.datetime.now(), chat=g, from_user=me, text="ايديي", reply_to_message=post)
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+        out = " ".join((getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls)
+        assert "سامي" in out and "777000" not in out and "Telegram" not in out
+    run(go())

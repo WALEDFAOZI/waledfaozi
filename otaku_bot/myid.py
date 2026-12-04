@@ -126,8 +126,10 @@ def build_myid_router(ctx: Ctx) -> Router:
                 last.pop(k, None)
         db.upsert_user(uid, m.from_user.full_name)
         target = m.from_user                                     # الرد على رسالة شخص: بطاقته هو
-        rep = m.reply_to_message.from_user if m.reply_to_message else None
-        if rep and not rep.is_bot and rep.id != uid:
+        rt = m.reply_to_message
+        channel_post = rt is not None and (getattr(rt, "is_automatic_forward", False) or rt.sender_chat is not None)   # رد على منشور قناة: بطاقة الكاتب نفسه
+        rep = rt.from_user if (rt and not channel_post) else None
+        if rep and not rep.is_bot and rep.id != uid and rep.id != 777000:
             target = rep
         own = target.id == uid
         T = TXT[L if L in TXT else "ar"]
