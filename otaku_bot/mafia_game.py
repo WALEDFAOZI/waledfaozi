@@ -1128,6 +1128,27 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     pass
             await dm(bot, uid, result, ukb)
 
+    async def finish_safe(bot: Bot, g: Game, w: str | None) -> None:
+        """النهاية لا تضيع أبدًا: إن فشلت خطوة في بطاقة/تسليم النتيجة، تُرسَل النتيجة نصًا بسيطًا ويُبلَّغ المالك."""
+        try:
+            await finish(bot, g, w)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.exception("mafia finish failed in %s", g.chat_id)
+            await report(bot, ctx, "المافيا", e, f"فشل إعلان النهاية · المحادثة {g.chat_id} · الجولة {g.round}")
+            g.state = "done"
+            L = g.lang
+            try:
+                head = t(L, f"mf_end_{w}") if w else t(L, "mf_end_draw")
+                reveal = "\n".join(f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}" for p in g.players.values())
+                text = head.split("\n")[0] + "\n\n" + reveal
+                kw = {"message_thread_id": g.thread} if (g.thread and g.scope == "group") else {}
+                await bot.send_message(g.chat_id, text, parse_mode="HTML", **kw)
+                await post_discuss(bot, g, text)
+            except Exception:  # noqa: BLE001
+                log.exception("plain result also failed")
+
     # ── الحلقة الرئيسية ───────────────────────────────────
     async def end_too_few(bot: Bot, g: Game) -> None:
         """لم يكتمل العدد: تُحذف رسالة اللوبي من القناة/المجموعة، وفي المجموعة يبقى التنبيه ثوانٍ ثم يُحذف."""
@@ -1249,7 +1270,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 current_roles = {p.uid: p.role for p in g.players.values()}
                 w = M.winner(current_roles, {p.uid for p in alive_players(g)})
                 if w:
-                    await finish(bot, g, w)
+                    await finish_safe(bot, g, w)
                     return
                 out = await day_phase(bot, g)
                 last = None
@@ -1295,7 +1316,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         current_roles = {p.uid: p.role for p in g.players.values()}
                         w = M.winner(current_roles, {p.uid for p in alive_players(g)})
                         if w:
-                            await finish(bot, g, w)
+                            await finish_safe(bot, g, w)
                             return
                 else:
                     key, pic = ("mf_skip_win", "skip_vote.jpg") if g.skip_won else ("mf_no_exec", "no_exec.jpg")   # تخطّي الأغلبية صورة خاصة، والتعادل صورته
@@ -1316,10 +1337,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 current_roles = {p.uid: p.role for p in g.players.values()}
                 w = M.winner(current_roles, {p.uid for p in alive_players(g)}, last_voted=last)
                 if w:
-                    await finish(bot, g, w)
+                    await finish_safe(bot, g, w)
                     return
                 if g.round >= MAX_ROUNDS:
-                    await finish(bot, g, None)
+                    await finish_safe(bot, g, None)
                     return
         except asyncio.CancelledError:
             if g.user_stop or g.round == 0 and g.state == "lobby":

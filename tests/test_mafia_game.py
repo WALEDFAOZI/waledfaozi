@@ -356,3 +356,44 @@ def test_name_taken_helper_ignores_case_and_spaces():
     from otaku_bot import mafia as M2
     assert M2.name_taken(["Ali  Baba", "X"], " ali baba ")
     assert not M2.name_taken(["Ali"], "Ali2")
+
+
+
+def test_finish_step_failure_still_posts_plain_result_and_no_crash_message():
+    """لو انفجرت خطوة في إعلان النهاية، تصل النتيجة نصًا ولا تظهر «توقفت اللعبة بسبب خطأ فني»."""
+    class Boom(dict):
+        def __setitem__(self, k, v):
+            raise RuntimeError("boom")
+
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        host = users[0]
+        await gcmd(h, host, "/mafia", 77)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(host, f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        killer = next(u for u, r in roles.items() if r == "killer")
+        victim = next(u for u, r in roles.items() if r == "citizen")
+        await h.tap(next(x for x in users if x.id == killer), f"mf:n:{g.gid}:killer:{victim}")
+        for u in users:
+            if roles[u.id] in ("doctor", "detective"):
+                await h.tap(u, f"mf:n:{g.gid}:{roles[u.id]}:{u.id}")
+        assert await wait_until(lambda: g.voting), g.state
+        old = MG.REMATCH
+        MG.REMATCH = Boom()
+        try:
+            for u in [u for u in users if g.players[u.id].alive and u.id != killer]:
+                await gtap(h, u, f"mf:v:{g.gid}:{killer}")
+            assert await wait_until(lambda: g.state == "done"), g.state
+            assert await wait_until(lambda: any("فاز المواطنون" in x for x in group_texts(h)), 10)
+            assert not any("توقفت اللعبة" in x for x in group_texts(h))
+        finally:
+            MG.REMATCH = old
+    run(go())
