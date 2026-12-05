@@ -135,6 +135,8 @@ def test_online_room_of_ten_has_a_sniper_who_can_shoot():
         by = {u.id: u for u in users}
         other = next(x for x in room.seats.values() if x.role == "citizen")
         await h.tap(by[kl.uid], f"mo:n:{room.rid}:killer:{other.uid}")       # القاتل لا يصيب القناص في هذا الاختبار
+        for d in (x for x in room.seats.values() if x.role == "doctor"):      # الطبيب لا يحمي القاتل (حتى لا تضيع الرصاصة)
+            await h.tap(by[d.uid], f"mo:n:{room.rid}:doctor:{other.uid}")
         await h.tap(by[sn.uid], f"mo:n:{room.rid}:sniper:{kl.uid}")
         assert await wait_until(lambda: not room.seats[kl.uid].alive, 15)
         assert room.seats[sn.uid].alive and room.ammo == 1

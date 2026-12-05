@@ -41,6 +41,7 @@ TALK_SECS = 180
 VOTE_SECS = 60
 MSG_GAP = 3.0         # ثوانٍ بين رسالتين من اللاعب نفسه
 MSG_MAX = 300         # أقصى طول للرسالة
+MAX_ROUNDS = 15
 ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯"}
 
 
@@ -544,7 +545,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                         await joker_pick(bot, room, out)
                 else:
                     await broadcast(bot, room, "mf_no_exec", photo="no_exec.jpg")
-                if _finished(room):
+                if _finished(room) or room.round >= MAX_ROUNDS:        # سقف الجولات: تعادل بدل لعبة بلا نهاية
                     return await finish(bot, room)
         except Exception as e:  # noqa: BLE001
             log.exception("online mafia room %s failed", room.rid)
@@ -639,7 +640,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         me = (await bot.get_me()).username
         for s in room.seats.values():
             L = L_(s.uid)
-            key = "mo_end_town" if w == M.TOWN else "mo_end_mafia"
+            key = "mf_end_draw" if w is None else "mo_end_town" if w == M.TOWN else "mo_end_mafia"
             text = t(L, key) + "\n━━━━━━━━━━━━━━━━\n" + reveal
             again = kb([btn(t(L, "mo_again_btn"), "mo:j", style="success")],                    # «العب مرة أخرى»: زر بعد النهاية فقط
                        [btn(t(L, "mf_card_btn"), url=f"https://t.me/{me}?startgroup=mafia&admin=delete_messages+invite_users")])

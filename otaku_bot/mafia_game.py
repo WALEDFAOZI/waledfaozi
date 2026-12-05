@@ -51,6 +51,7 @@ NIGHT_SECS = 60        # قتل المافيا
 DISCUSS_SECS = 120    # نقاش الصباح قبل فتح التصويت
 DAY_SECS = 60         # التصويت
 MAX_ROUNDS = 15
+QUIET_LIMIT = 3          # جولات متتالية بلا قتل ولا طرد قبل أن يختار القدر لاعبًا يخرج
 COOLDOWN_SECS = 60
 EDIT_GAP = 3.0
 DM_RETRY_SECS = 90      # إن تعذّر إرسال الدور لبعض اللاعبين: يُفتح اللوبي من جديد لهذه المدة
@@ -123,6 +124,7 @@ class Game:
     cmt_post: int | None = None       # المجموعة = تعليقات منشور: رقم المنشور في القناة
     cmt_chan: int | None = None       # ومعرّف القناة
     cmt_user: str | None = None       # واسم القناة العام إن وُجد
+    quiet: int = 0                    # جولات متتالية بلا قتل ولا طرد
     ammo: int = M.SNIPER_AMMO         # رصاصات القناص المتبقية
     skip_won: bool = False            # الحكم انتهى بتخطّي الأغلبية (لا تعادل)
     discuss_group: int | None = None  # مجموعة التعليقات المربوطة بالقناة (احتياط إن لم تصل نسخة المنشور)
@@ -944,6 +946,23 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             return None
 
+    async def fate_pick(bot: Bot, g: Game) -> None:
+        """ثلاث جولات هادئة: يخرج لاعب عشوائي حتى لا تتجمد اللعبة."""
+        g.quiet = 0
+        pool = alive_players(g)
+        if len(pool) < 3:
+            return
+        v = rng.choice(pool)
+        v.alive = False
+        text = t(g.lang, "mf_quiet_death", name=esc(v.name))
+        if g.reveal_death:
+            text += "\n" + role_line(g, v.uid)
+        Lv = db.get_lang(v.uid)
+        await dm(bot, v.uid, t(Lv, "mf_you_died"), mute_kb(g, v.uid), photo="you_died.jpg")
+        await show(bot, g, text, None, photo="night_kill.jpg")
+        await post_discuss(bot, g, text, photo="night_kill.jpg")
+        await flush_news(bot, g)
+
     async def announce_morning(bot: Bot, g: Game, res: M.Result) -> None:
         L = g.lang
         if res.victims:
@@ -1205,6 +1224,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
                 for v in [*res.victims, *res.sniper_dead]:
                     g.players[v].alive = False
+                night_deaths = bool(res.victims or res.sniper_dead)
                 await announce_morning(bot, g, res)
                 if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
                     pid = g.night_actions.get("doctor")
@@ -1285,6 +1305,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
                     return
+                g.quiet = 0 if (night_deaths or out is not None) else g.quiet + 1
+                if g.quiet >= QUIET_LIMIT:                     # ثلاث جولات بلا قتل ولا طرد: القدر يختار لاعبًا يخرج
+                    await fate_pick(bot, g)
                 current_roles = {p.uid: p.role for p in g.players.values()}
                 w = M.winner(current_roles, {p.uid for p in alive_players(g)}, last_voted=last)
                 if w:
@@ -1348,7 +1371,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
              "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
              "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
-             "chat_username", "repeat", "status_text", "specials", "ammo")
+             "chat_username", "repeat", "status_text", "specials", "ammo", "quiet")
 
     def _states() -> dict:
         try:
