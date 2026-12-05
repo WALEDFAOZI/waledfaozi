@@ -116,7 +116,7 @@ class Result:
     victims: list = field(default_factory=list)  # كل من مات في الليل
     saved: bool = False                # هل أنقذه الطبيب
     detective: tuple[int, str] | None = None   # (الهدف، الفريق) لو كشف المحقق
-    sniper: tuple[int, int, str] | None = None  # (القناص، الهدف، النتيجة: mafia | citizen | saved) إن أطلق
+    sniper: tuple[int, int, str] | None = None  # (القناص، الهدف، النتيجة: mafia | citizen | saved | beaten) إن أطلق
     sniper_dead: list = field(default_factory=list)   # من مات برصاصة القناص (الهدف، وربما القناص نفسه)
 
 
@@ -147,6 +147,8 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
         tgt = night.snipe
         if tgt in protected:                                  # الطبيب يحمي من الرصاصة أيضًا: الرصاصة تضيع
             shot = (night.sniper, tgt, "saved")
+        elif tgt in victims:                                  # المافيا سبقته على نفس الهدف: لا خبر علني ولا تُستهلك الرصاصة
+            shot = (night.sniper, tgt, "beaten")
         elif roles.get(tgt) == "killer":                      # أصاب مافيا: يموت وهو يكمل
             shot = (night.sniper, tgt, "mafia")
             sniper_dead.append(tgt)

@@ -318,7 +318,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if not (sniper_uid and room.ammo > 0 and isinstance(snipe, int) and snipe):
             snipe, sniper_uid = None, None
         res = M.resolve_night(roles, alive_ids, M.Night(kills=kills, protect=protect, check=check, snipe=snipe, sniper=sniper_uid))
-        if res.sniper:
+        if res.sniper and res.sniper[2] != "beaten":
             room.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب
         room.last_protect = doc
         return res, roles
@@ -507,9 +507,11 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                         await say(bot, v, t(L_(v), "mf_you_died"), photo="you_died.jpg")
                 elif res.saved:
                     await broadcast(bot, room, "mf_morning_saved", photo="night_saved.jpg")
-                elif not res.sniper:
+                elif not res.sniper or res.sniper[2] == "beaten":
                     await broadcast(bot, room, "mf_morning_quiet")
-                if res.sniper:                                 # خبر القناص: من أطلق وعلى من وما النتيجة
+                if res.sniper and res.sniper[2] == "beaten":   # المافيا سبقت القناص: رسالة خاصة له فقط
+                    await say(bot, res.sniper[0], t(L_(res.sniper[0]), "mf_sniper_beaten", name=esc(room.seats[res.sniper[1]].name)))
+                elif res.sniper:                                 # خبر القناص: من أطلق وعلى من وما النتيجة
                     sn, tg, out_ = res.sniper
                     key = {"mafia": "mf_morning_sn_mafia", "citizen": "mf_morning_sn_citizen", "saved": "mf_morning_sn_saved"}[out_]
                     await broadcast(bot, room, key, sniper=esc(room.seats[sn].name), name=esc(room.seats[tg].name),

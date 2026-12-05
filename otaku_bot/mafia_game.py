@@ -689,8 +689,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             snipe, sniper_uid = None, None
         res = M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective"),
                                                     snipe=snipe, sniper=sniper_uid))
-        if res.sniper:
-            g.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب
+        if res.sniper and res.sniper[2] != "beaten":
+            g.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب (لا إن سبقته المافيا)
         return res
 
     # ── النهار ────────────────────────────────────────────
@@ -976,7 +976,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                          photo="you_died.jpg")                          # «تم قتلك»: بصورة
         elif res.saved:
             text = t(L, "mf_morning_saved")
-        elif res.sniper:
+        elif res.sniper and res.sniper[2] != "beaten":
             text = None                                     # ليلة هادئة إلا من رصاصة القناص: رسالة القناص وحدها
         else:
             text = t(L, "mf_morning_quiet")
@@ -984,7 +984,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             pic = "night_kill.jpg" if res.victims else "night_saved.jpg" if res.saved else None
             await show(bot, g, text, None, photo=pic)
             await post_discuss(bot, g, text, photo=pic)
-        if res.sniper:                                      # رسالة القناص منفصلة بصورتها: من أطلق وعلى من وما النتيجة
+        if res.sniper and res.sniper[2] == "beaten":        # المافيا سبقت القناص: لا شيء علني، رسالة خاصة للقناص فقط
+            await dm(bot, g.players[res.sniper[0]].uid, t(db.get_lang(g.players[res.sniper[0]].uid), "mf_sniper_beaten",
+                                                          name=esc(g.players[res.sniper[1]].name)))
+        elif res.sniper:                                    # رسالة القناص منفصلة بصورتها: من أطلق وعلى من وما النتيجة
             sn, tg, out = res.sniper
             key = {"mafia": "mf_morning_sn_mafia", "citizen": "mf_morning_sn_citizen", "saved": "mf_morning_sn_saved"}[out]
             stext = t(L, key, sniper=esc(g.players[sn].name), name=esc(g.players[tg].name))

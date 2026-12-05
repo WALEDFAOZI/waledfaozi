@@ -343,3 +343,10 @@ def test_skip_tied_with_players_counts_as_a_tie_not_a_skip_decision():
     assert M.vote({1, 2, 3, 4, 5, 6, 7, 8, 9}, {1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5}, None, 3) is None
     src = open(MG.__file__, encoding="utf-8").read()
     assert "skips > max(tally.values(), default=0)" in src
+
+
+def test_sniper_and_mafia_same_target_is_private_to_the_sniper():
+    from otaku_bot import mafia as M2
+    roles = {1: "killer", 2: "sniper", 3: "citizen", 4: "citizen"}
+    r = M2.resolve_night(roles, [1, 2, 3, 4], M2.Night(kills=[3], snipe=3, sniper=2))
+    assert r.victims == [3] and r.sniper == (2, 3, "beaten") and r.sniper_dead == []
