@@ -63,6 +63,11 @@ def test_sniper_in_a_real_game_shoots_mafia_and_loses_a_bullet():
         kl = next(p for p in g.players.values() if p.role == "killer")
         assert g.ammo == 2
         su = next(u for u in users if u.id == sn.uid)
+        cit = next(p for p in g.players.values() if p.role == "citizen")
+        for p in g.players.values():                     # الطبيب لا يحمي القاتل، والقاتل لا يصيب القناص (يتغير عشوائيًا بلا هذا)
+            if p.role == "doctor":
+                await h.tap(next(u for u in users if u.id == p.uid), f"mf:n:{g.gid}:doctor:{cit.uid}")
+        await h.tap(next(u for u in users if u.id == kl.uid), f"mf:n:{g.gid}:killer:{cit.uid}")
         await h.tap(su, f"mf:n:{g.gid}:sniper:{kl.uid}")
         assert await wait_until(lambda: g.state == "day" or g.state == "done" or not g.players[kl.uid].alive, 20)
         assert g.ammo == 1
