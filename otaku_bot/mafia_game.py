@@ -768,7 +768,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             lines = [t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}" for u, n in results]
             await show(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)), None)
             await post_discuss(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)))
-        g.skip_won = bool(skips) and skips >= max(tally.values(), default=0)
+        g.skip_won = bool(skips) and skips > max(tally.values(), default=0)   # التخطّي وحده الأكثر؛ التساوي معه = تعادل
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
         return M.vote({p.uid for p in alive_players(g)}, ballots, weights, skips)
 

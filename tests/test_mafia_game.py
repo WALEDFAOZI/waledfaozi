@@ -335,3 +335,11 @@ def test_vote_place_link_in_comments_group_points_to_channel_comment():
     from otaku_bot import mafia_game as MG
     assert MG.comment_link("Anime1Galaxy", -1001, 123306, 15722355) == "https://t.me/Anime1Galaxy/123306?comment=15722355"
     assert MG.comment_link(None, -1001234, 5, 9) == "https://t.me/c/1234/5?comment=9"
+
+
+def test_skip_tied_with_players_counts_as_a_tie_not_a_skip_decision():
+    """3 أصوات تخطٍّ = 3 أصوات لاعبَين: «تعادل» لا «قرار الجماعة: تخطّي»."""
+    from otaku_bot import mafia as M
+    assert M.vote({1, 2, 3, 4, 5, 6, 7, 8, 9}, {1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5}, None, 3) is None
+    src = open(MG.__file__, encoding="utf-8").read()
+    assert "skips > max(tally.values(), default=0)" in src
