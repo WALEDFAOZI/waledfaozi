@@ -406,6 +406,7 @@ def test_auto_repeat_starts_a_new_game_in_the_same_message_after_the_delay():
             message=Message(message_id=3, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
         g = MG.games[CH.id]
         MG.AUTO_REPEAT_SECS = 1
+        g.discuss_group = -100777                                           # قناة بتعليقات
         for u in users:
             await h.say(u, f"/start mf_{g.gid}")
         await h.dp.feed_update(h.bot, Update(update_id=51, callback_query=CQ(
@@ -437,8 +438,10 @@ def test_auto_repeat_starts_a_new_game_in_the_same_message_after_the_delay():
         assert await wu(lambda: CH.id not in MG.games, 30)
         assert g.gid in MG.REMATCH, "النتيجة لازم تحفظ بيانات الإعادة"
         result_mid = MG.REMATCH[g.gid]["mid"]
+        n_before = len(h.session.calls)
         assert await wu(lambda: CH.id in MG.games and MG.games[CH.id].gid != g.gid, 10)   # بعد الثواني: لعبة جديدة تلقائيًا
         nxt = MG.games[CH.id]
+        assert any(getattr(c, "chat_id", None) == -100777 for c in h.session.calls[n_before:]), "الإعادة لازم ترسل إشعار البدء في التعليقات"
         assert nxt.live == result_mid and nxt.state == "lobby" and nxt.repeat == 0
         assert nxt.killers == g.killers and nxt.lobby_secs == g.lobby_secs                 # نفس الإعدادات
         nxt.task.cancel()

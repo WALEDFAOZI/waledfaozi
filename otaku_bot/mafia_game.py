@@ -1738,6 +1738,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.vote_deadline += 60
         await c.answer(t(L, "mf_extended"))
 
+    async def announce_start_comments(bot: Bot, g: "Game", L: str) -> None:
+        """إشعار بدء لعبة جديدة في تعليقات منشور القناة مع زر يودي للوبي (البدء الأول والإعادة التلقائية/اليدوية)."""
+        if not (g.discuss_post or g.discuss_group):
+            return
+        start_btn = kb([btn("🎮 اللعبة", url=f"https://t.me/{g.me}?start=mf_{g.gid}")]) if g.me else None
+        result = await post_discuss(bot, g, t(L, "mf_started_post"), start_btn, photo="mafia_start.jpg")
+        if not result and g.discuss_group:                              # تعذّر الرد على المنشور: نرسل في مجموعة التعليقات نفسها (لا في القناة)
+            try:
+                await bot.send_message(g.discuss_group, t(L, "mf_started_post"), parse_mode="HTML", reply_markup=start_btn)
+            except TelegramAPIError:
+                pass
+
     async def start_rematch(bot: Bot, gid: int) -> bool:
         """لعبة جديدة في نفس رسالة النتيجة (بنفس الإعدادات). تُستعمل من زر «إعادة اللعبة» ومن التكرار التلقائي."""
         info = REMATCH.pop(gid, None)
@@ -1754,6 +1766,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.repeat = max(0, info.get("repeat", 0) - 1) if info.get("auto_run") else info.get("repeat", 0)
         g.live = info["mid"]                                  # نفس الرسالة تتحول إلى اللوبي
         await open_lobby(bot, g)
+        if g.scope == "channel":
+            await announce_start_comments(bot, g, g.lang)
         # من شارك في اللعبة السابقة يوصله إشعار خاص فيه زر الانضمام للعبة الجديدة
         join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
         for uid in info.get("players", []):
@@ -2043,14 +2057,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not await open_lobby(m.bot, g):
             await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
             return
-        # إشعار البدء في التعليقات مع زر يودي للوبي
-        start_btn = kb([btn("🎮 اللعبة", url=f"https://t.me/{g.me}?start=mf_{g.gid}")]) if g.me else None
-        result = await post_discuss(m.bot, g, t(L, "mf_started_post"), start_btn, photo="mafia_start.jpg")
-        if not result and g.discuss_group:                              # تعذّر الرد على المنشور: نرسل في مجموعة التعليقات نفسها (لا في القناة)
-            try:
-                await m.bot.send_message(g.discuss_group, t(L, "mf_started_post"), parse_mode="HTML", reply_markup=start_btn)
-            except TelegramAPIError:
-                pass
+        await announce_start_comments(m.bot, g, L)
         if not g.cfg_msg:                                              # إعدادات المضيف تحمل رابط النقاش؛ إن تعذّر إرسالها نرسل الرابط وحده
             await m.answer(t(L, "mf_post_started", link=url), parse_mode="HTML")
 
