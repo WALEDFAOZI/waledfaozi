@@ -524,17 +524,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # حدود الأوقات (ثانية) وخطوة التعديل لكل مرحلة
     TIMES = {"lobby": (30, 600, 30), "night": (15, 300, 15), "discuss": (30, 600, 30), "day": (15, 300, 15)}
 
-    TIME_ICON = {"lobby": "⏳", "night": "🔪", "discuss": "💬", "day": "🗳"}
-
     def times_rows(g: Game) -> list:
-        """المدد في صفّين: كل مدة ➖ رمز+ثواني ➕ (الرموز مشروحة في نص الإعدادات)."""
+        """كل مدة في سطر باسمها: ➖ الاسم: القيمة ➕."""
+        L = g.lang
         val = {"lobby": g.lobby_secs, "night": g.night_secs, "discuss": g.discuss_secs, "day": g.day_secs}
-
-        def cell(kind: str) -> list:
-            return [btn("➖", f"mf:tm:{g.gid}:{kind}:-"),
-                    btn(f"{TIME_ICON[kind]} {val[kind]}", f"mf:tm:{g.gid}:{kind}:0"),
-                    btn("➕", f"mf:tm:{g.gid}:{kind}:+")]
-        return [cell("lobby") + cell("night"), cell("discuss") + cell("day")]
+        return [[btn("➖", f"mf:tm:{g.gid}:{kind}:-"),
+                 btn(t(L, f"mf_tm_{kind}", s=val[kind]), f"mf:tm:{g.gid}:{kind}:0"),
+                 btn("➕", f"mf:tm:{g.gid}:{kind}:+")] for kind in ("lobby", "night", "discuss", "day")]
 
     def config_markup(g: Game):
         L = g.lang
