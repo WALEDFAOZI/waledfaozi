@@ -23,10 +23,12 @@ def fast_all():
     mold = (MO.QUEUE_SECS, MO.NIGHT_SECS, MO.TALK_SECS, MO.VOTE_SECS, MO.MSG_GAP, MO.FILL_SECS)
     MO.QUEUE_SECS, MO.NIGHT_SECS, MO.TALK_SECS, MO.VOTE_SECS, MO.MSG_GAP, MO.FILL_SECS = 1, 6, 1, 1, 0, 1
     MG.games.clear(); MG.cooldown.clear()
+    MG.JOKER_SECS = 2
     MO.queue.clear(); MO.rooms.clear(); MO.user_room.clear(); MO.queue_token[0] += 1; MO.fill_pending[0] = False
     yield
     MG.LOBBY_SECS, MG.NIGHT_SECS, MG.DAY_SECS, MG.DISCUSS_SECS, MG.EDIT_GAP, MG.COOLDOWN_SECS, MG.MAX_ROUNDS = old
     MO.QUEUE_SECS, MO.NIGHT_SECS, MO.TALK_SECS, MO.VOTE_SECS, MO.MSG_GAP, MO.FILL_SECS = mold
+    MG.JOKER_SECS = 60
     for g in list(MG.games.values()):
         if g.task and not g.task.done():
             g.task.cancel()

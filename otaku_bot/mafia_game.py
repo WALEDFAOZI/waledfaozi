@@ -51,6 +51,7 @@ NIGHT_SECS = 60        # قتل المافيا
 DISCUSS_SECS = 120    # نقاش الصباح قبل فتح التصويت
 DAY_SECS = 60         # التصويت
 MAX_ROUNDS = 15
+JOKER_SECS = 60          # مهلة اختيار المجنون لمن يسحبه معه
 QUIET_LIMIT = 3          # جولات متتالية بلا قتل ولا طرد قبل أن يختار القدر لاعبًا يخرج
 COOLDOWN_SECS = 60
 EDIT_GAP = 3.0
@@ -372,11 +373,11 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.state, g.joker_pick, g.joker_uid = "joker", None, joker_uid
         rows = [[btn(p.name[:24], f"mf:jk:{g.gid}:{p.uid}")] for p in others]
-        await show(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60), kb(*rows), status=True,
+        await show(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=JOKER_SECS), kb(*rows), status=True,
                    photo="joker_out.jpg")
-        await post_discuss(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=60),   # رسالة منفصلة في التعليقات
+        await post_discuss(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=JOKER_SECS),   # رسالة منفصلة في التعليقات
                            vote_kb(g, L), photo="joker_out.jpg")                                      # + زر «مكان التصويت»: يودي لرسالة اختيار المجنون
-        deadline = time.monotonic() + 60
+        deadline = time.monotonic() + JOKER_SECS
         while time.monotonic() < deadline and g.joker_pick is None and not g.gone:
             await asyncio.sleep(0.5)
         victim = g.joker_pick if g.joker_pick is not None else rng.choice(sorted(p.uid for p in others))
