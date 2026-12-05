@@ -523,27 +523,27 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # حدود الأوقات (ثانية) وخطوة التعديل لكل مرحلة
     TIMES = {"lobby": (30, 600, 30), "night": (15, 300, 15), "discuss": (30, 600, 30), "day": (15, 300, 15)}
 
+    TIME_ICON = {"lobby": "⏳", "night": "🔪", "discuss": "💬", "day": "🗳"}
+
     def times_rows(g: Game) -> list:
-        L = g.lang
+        """المدد في صفّين: كل مدة ➖ رمز+ثواني ➕ (الرموز مشروحة في نص الإعدادات)."""
         val = {"lobby": g.lobby_secs, "night": g.night_secs, "discuss": g.discuss_secs, "day": g.day_secs}
-        rows = []
-        for kind in ("lobby", "night", "discuss", "day"):
-            lo, hi, step = TIMES[kind]
-            rows.append([btn("➖", f"mf:tm:{g.gid}:{kind}:-"),
-                         btn(t(L, f"mf_tm_{kind}", s=val[kind]), f"mf:tm:{g.gid}:{kind}:0"),
-                         btn("➕", f"mf:tm:{g.gid}:{kind}:+")])
-        return rows
+
+        def cell(kind: str) -> list:
+            return [btn("➖", f"mf:tm:{g.gid}:{kind}:-"),
+                    btn(f"{TIME_ICON[kind]} {val[kind]}", f"mf:tm:{g.gid}:{kind}:0"),
+                    btn("➕", f"mf:tm:{g.gid}:{kind}:+")]
+        return [cell("lobby") + cell("night"), cell("discuss") + cell("day")]
 
     def config_markup(g: Game):
         L = g.lang
-        rows = [[btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")],
-                [btn(t(L, "mf_reveal_cfg") + (" ✅" if g.reveal_death else ""), f"mf:rd:{g.gid}")]]
-        rows += [[btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
-                  btn("➕", f"mf:k:{g.gid}:+")]]
+        rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
+        rows = [[btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}"), btn(rep, f"mf:rp:{g.gid}")],
+                [btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
+                 btn("➕", f"mf:k:{g.gid}:+")]]
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
-        rows += [r for r in (sp[:2], sp[2:4], sp[4:]) if r]
+        rows += [sp[:3], sp[3:]]
         rows += times_rows(g)
-        rows.append([btn(t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}"), f"mf:rp:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
             return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
