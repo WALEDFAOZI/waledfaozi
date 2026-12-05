@@ -1941,3 +1941,6 @@ T["en"]["mf_day_live_head"] = '☀️ <b>Day {r}</b>\n⏳ {s}s\n🔪 Mafia left:
 
 T["ar"]["mf_sniper_beaten"] = "🎯 <b>المافيا سبقتك!</b>\nقتلت المافيا <b>{name}</b> قبل أن تطلق رصاصتك عليه، وهذا في صالحك: كنت ستقتل مواطنًا بريئًا بالخطأ. رصاصتك لم تُستهلك."
 T["en"]["mf_sniper_beaten"] = "🎯 <b>The mafia beat you to it!</b>\nThe mafia killed <b>{name}</b> before your bullet landed. That's lucky: you'd have killed an innocent citizen. Your bullet was not spent."
+
+T["ar"]["mf_cfg_auto"] = "🎲 القتلة والأدوار الخاصة: <b>تلقائي حسب عدد اللاعبين</b>\n(اضغط «تلقائي» لإيقافه وتحديدها يدويًا)"
+T["en"]["mf_cfg_auto"] = "🎲 Killers and special roles: <b>automatic by player count</b>\n(tap Auto to turn it off and pick them manually)"

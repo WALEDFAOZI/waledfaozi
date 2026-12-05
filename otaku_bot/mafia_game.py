@@ -519,7 +519,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def config_text(g: Game) -> str:
         L = g.lang
         head = [t(L, "mf_post_started", link=g.discuss_url), ""] if (g.scope == "channel" and g.discuss_url) else []
-        return "\n".join(head + [t(L, "mf_cfg_title"), "", roles_line(g, L), "", t(L, "mf_cfg_hint")])
+        return "\n".join(head + [t(L, "mf_cfg_title"), "", t(L, "mf_cfg_auto") if g.auto else roles_line(g, L), "", t(L, "mf_cfg_hint")])
 
     # حدود الأوقات (ثانية) وخطوة التعديل لكل مرحلة
     TIMES = {"lobby": (30, 600, 30), "night": (15, 300, 15), "discuss": (30, 600, 30), "day": (15, 300, 15)}
