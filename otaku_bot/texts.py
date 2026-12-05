@@ -1924,3 +1924,5 @@ T["ar"]["mo_pick_sniper"] = "🎯 اختر هدف رصاصتك الليلة، أ
 T["en"]["mo_pick_sniper"] = "🎯 Pick your target tonight, or hold fire (two bullets for the whole game):"
 T["ar"]["mf_sniper_exec"] = "⚖️ <b>「 حكم الجماعة: إعدام القناص 」</b>\nأُعدم القناص <b>{sniper}</b> لأنه قتل مواطنًا بريئًا. الدم لا يُغسل بالدم."
 T["en"]["mf_sniper_exec"] = "⚖️ <b>The council's verdict: the sniper is executed</b>\nSniper <b>{sniper}</b> was executed for killing an innocent citizen."
+T["ar"]["mf_doc_success"] = "🩺 <b>نجحت مهمتك!</b>\nحميتَ <b>{name}</b> من الموت هذه الليلة، ونجا بفضلك. سرّك محفوظ."
+T["en"]["mf_doc_success"] = "🩺 <b>Mission accomplished!</b>\nYou protected <b>{name}</b> from death tonight, and they survived thanks to you. Your secret is safe."

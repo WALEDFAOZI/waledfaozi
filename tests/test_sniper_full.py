@@ -227,3 +227,15 @@ def test_chaos_online_mafia_room_of_eleven(seed):
             assert await wait_until(lambda: not MO.rooms, 25), "غرفة أونلاين علقت"
             assert not ec.errors, ec.errors[:3]
     run(go())
+
+
+def test_doctor_gets_a_private_message_when_the_protection_succeeds():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        g, by = await start_group_game(h)
+        cit = next(p for p in g.players.values() if p.role == "citizen")
+        doc = next(p for p in g.players.values() if p.role == "doctor")
+        await night_taps(h, g, by, cit.uid, protect=cit.uid)
+        assert await wait_until(lambda: any("نجحت مهمتك" in c.text for c in dms_to(h, doc.uid)), 20)
+    run(go())

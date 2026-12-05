@@ -512,11 +512,17 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                     sn, tg, out_ = res.sniper
                     key = {"mafia": "mf_morning_sn_mafia", "citizen": "mf_morning_sn_citizen", "saved": "mf_morning_sn_saved"}[out_]
                     await broadcast(bot, room, key, sniper=esc(room.seats[sn].name), name=esc(room.seats[tg].name),
-                                    photo="sniper_citizen.jpg" if out_ == "citizen" else "sniper_mafia.jpg" if out_ == "mafia" else "night_kill.jpg" if res.sniper_dead else "night_saved.jpg")
+                                    photo="sniper_citizen.jpg" if out_ == "citizen" else "sniper_mafia.jpg" if out_ == "mafia" else "night_kill.jpg" if res.sniper_dead else "sniper_saved.jpg")
                     if out_ == "citizen":                      # إعلان إعدام القناص لقتله مواطنًا
                         await broadcast(bot, room, "mf_sniper_exec", sniper=esc(room.seats[sn].name), photo="sniper_exec.jpg")
                     for v in res.sniper_dead:
                         await say(bot, v, t(L_(v), "mf_sniper_self_died" if (v == sn and out_ == "citizen") else "mf_you_shot"))
+                if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
+                    pid = room.night_actions.get("doctor")
+                    for s in alive(room):
+                        if s.role == "doctor" and pid in room.seats:
+                            await say(bot, s.uid, t(L_(s.uid), "mf_doc_success", name=esc(room.seats[pid].name)),
+                                      photo="doctor_saved.jpg")
                 if res.detective:                              # نتيجة التحقيق تصل في الصباح، وللمحقق الحيّ فقط
                     for s in alive(room):
                         if s.role == "detective":

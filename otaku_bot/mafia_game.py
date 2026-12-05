@@ -382,7 +382,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.joker_pick = victim
         Lv = db.get_lang(g.players[victim].uid)
         await dm(bot, g.players[victim].uid, t(Lv, "mf_you_joker"), mute_kb(g, g.players[victim].uid),
-                 photo="joker_took.jpg" if Lv == "ar" else None)
+                 photo="joker_took.jpg")
         g.state = "day"
         took = t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name))
         if g.players[victim].role == "killer":                  # من المافيا: يُكشف
@@ -957,7 +957,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             for v in res.victims:                           # كل قتيل يتلقى رسالته الدرامية في الخاص
                 Lv = db.get_lang(g.players[v].uid)
                 await dm(bot, g.players[v].uid, t(Lv, "mf_you_died"), mute_kb(g, g.players[v].uid),
-                         photo="you_died.jpg" if Lv == "ar" else None)                          # «تم قتلك»: بصورة
+                         photo="you_died.jpg")                          # «تم قتلك»: بصورة
         elif res.saved:
             text = t(L, "mf_morning_saved")
         elif res.sniper:
@@ -974,7 +974,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 Lv = db.get_lang(g.players[v].uid)
                 dm_key = "mf_sniper_self_died" if v == sn and out == "citizen" else "mf_you_shot"
                 await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid))
-        pic = "sniper_citizen.jpg" if (res.sniper and res.sniper[2] == "citizen") else "sniper_mafia.jpg" if (res.sniper and res.sniper[2] == "mafia" and not res.victims) else "night_kill.jpg" if (res.victims or res.sniper_dead) else "night_saved.jpg" if (res.saved or (res.sniper and res.sniper[2] == "saved")) else None   # قتل / إنقاذ الطبيب: بصورة
+        pic = "sniper_citizen.jpg" if (res.sniper and res.sniper[2] == "citizen") else "sniper_mafia.jpg" if (res.sniper and res.sniper[2] == "mafia" and not res.victims) else "night_kill.jpg" if (res.victims or res.sniper_dead) else "sniper_saved.jpg" if (res.sniper and res.sniper[2] == "saved" and not res.saved) else "night_saved.jpg" if res.saved else None   # قتل / إنقاذ الطبيب: بصورة
         await show(bot, g, text, None, photo=pic)
         await post_discuss(bot, g, text, photo=pic)
         if res.sniper and res.sniper[2] == "citizen":        # إعلان إعدام القناص لقتله مواطنًا
@@ -1206,6 +1206,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 for v in [*res.victims, *res.sniper_dead]:
                     g.players[v].alive = False
                 await announce_morning(bot, g, res)
+                if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
+                    pid = g.night_actions.get("doctor")
+                    for p in alive_players(g):
+                        if p.role == "doctor" and pid in g.players:
+                            Lp = db.get_lang(p.uid)
+                            await dm(bot, p.uid, t(Lp, "mf_doc_success", name=esc(g.players[pid].name)),
+                                     photo="doctor_saved.jpg")
                 if res.detective:                              # نتيجة التحقيق في الصباح، وللمحقق الحيّ فقط
                     tid, team_key = res.detective
                     for p in alive_players(g):
@@ -1213,7 +1220,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             Lp = db.get_lang(p.uid)
                             await dm(bot, p.uid, t(Lp, "mf_detect_res", name=esc(g.players[tid].name),
                                                    team=t(Lp, "mf_team_" + team_key)),
-                                     photo=(("detect_town.jpg" if team_key == M.TOWN else "detect_mafia.jpg") if Lp == "ar" else None))   # نتيجة التحقيق: بصورة
+                                     photo="detect_town.jpg" if team_key == M.TOWN else "detect_mafia.jpg")   # نتيجة التحقيق: بصورة
                 current_roles = {p.uid: p.role for p in g.players.values()}
                 w = M.winner(current_roles, {p.uid for p in alive_players(g)})
                 if w:
@@ -2013,7 +2020,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         # إشعار البدء في التعليقات مع زر يودي للوبي
         start_btn = kb([btn("🎮 اللعبة", url=f"https://t.me/{g.me}?start=mf_{g.gid}")]) if g.me else None
-        result = await post_discuss(m.bot, g, t(L, "mf_started_post"), start_btn, photo="mafia_start.jpg" if L == "ar" else None)
+        result = await post_discuss(m.bot, g, t(L, "mf_started_post"), start_btn, photo="mafia_start.jpg")
         if not result and g.discuss_group:                              # تعذّر الرد على المنشور: نرسل في مجموعة التعليقات نفسها (لا في القناة)
             try:
                 await m.bot.send_message(g.discuss_group, t(L, "mf_started_post"), parse_mode="HTML", reply_markup=start_btn)
