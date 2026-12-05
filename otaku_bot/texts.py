@@ -1936,3 +1936,5 @@ T["ar"]["mf_morning_sn_citizen"] = "🎯 <b>「 رصاصة طائشة… 」</b>
 T["en"]["mf_morning_sn_citizen"] = "🎯 <b>A fatal mistake…</b>\nSniper 「<b>{sniper}</b>」 shot 「<b>{name}</b>」, an innocent citizen. Both of them fall."
 T["ar"]["mf_morning_sn_saved"] = "🛡 <b>「 الطبيب حماه من رصاصة القناص 」</b>\nالقناص 「<b>{sniper}</b>」 أطلق النار على 「<b>{name}</b>」 لكن الطبيب كان حاميه فنجا. (الحماية هنا من القناص وليست من المافيا.)"
 T["en"]["mf_morning_sn_saved"] = "🛡 <b>The doctor shielded them from the sniper</b>\nSniper 「<b>{sniper}</b>」 shot 「<b>{name}</b>」, but the doctor was protecting them, so they survive. (Protected from the sniper, not from the mafia.)"
+T["ar"]["mf_day_live_head"] = '☀️ <b>「 النهار {r} · حكم الجماعة 」</b>\n━━━━━━━━━━━━━━━━\n⏳ {s} ثانية\n🔪 المافيا المتبقون: <b>{k}</b>\n━━━━━━━━━━━━━━━━\n⚖️ <i>من تشك فيه؟ اضغط اسمه… أو «تخطّي» إن كنت ما تزال تتردد. يُطرد الأكثر أصواتًا، والتعادل على الأعلى = لا طرد.</i>'
+T["en"]["mf_day_live_head"] = '☀️ <b>Day {r}</b>\n⏳ {s}s\n🔪 Mafia left: <b>{k}</b>\n\n🗳 Tap the name of your suspect, or «Skip» if you have none. The player with the most votes is eliminated; a tie for first means nobody is.'

@@ -1874,7 +1874,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if all(p.uid in g.votes for p in alive):
                 status += "\n" + t(L, "mf_vote_all")
             status += "\n" + t(L, "mf_vote_note")
-            base = t(g.lang, "mf_day_live", r=g.round, s=g.day_secs, names="", n=len(alive), k=killers_left(g))   # القائمة تظهر مرة واحدة في الحالة بالأسفل
+            base = t(g.lang, "mf_day_live_head", r=g.round, s=g.day_secs, k=killers_left(g))   # القائمة تظهر مرة واحدة في الحالة بالأسفل
             text = base + "\n\n" + status
             if g.scope == "channel":
                 g.status_text = text
