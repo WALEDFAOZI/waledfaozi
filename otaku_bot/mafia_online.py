@@ -42,7 +42,7 @@ VOTE_SECS = 60
 MSG_GAP = 3.0         # ثوانٍ بين رسالتين من اللاعب نفسه
 MSG_MAX = 300         # أقصى طول للرسالة
 MAX_ROUNDS = 15
-ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🔫"}
+ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯"}
 
 
 @dataclass

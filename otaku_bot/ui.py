@@ -5,7 +5,7 @@ SEP = "━━━━━━━━━━━━━━━━"          # فاصل و�
 
 # رموز الأدوار والحالات: مصدر واحد لكل الألعاب
 ICON = {
-    "killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🔫",
+    "killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯",
     "turn": "🟢", "wait": "⏳", "vote": "🗳", "win": "🏆", "lose": "😅", "draw": "🤝", "night": "🌙", "day": "☀️",
 }
 
