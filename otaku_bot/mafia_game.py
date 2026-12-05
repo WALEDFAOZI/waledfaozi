@@ -980,22 +980,26 @@ def build_mafia_router(ctx: Ctx) -> Router:
         elif res.saved:
             text = t(L, "mf_morning_saved")
         elif res.sniper:
-            text = ""                                       # ليلة هادئة إلا من رصاصة القناص: لا نكتب «لم يسقط أحد»
+            text = None                                     # ليلة هادئة إلا من رصاصة القناص: رسالة القناص وحدها
         else:
             text = t(L, "mf_morning_quiet")
-        if res.sniper:                                      # خبر القناص: من أطلق وعلى من وما النتيجة
+        if text is not None:                                # رسالة الليل (القتل/الحماية من المافيا/الهدوء)
+            pic = "night_kill.jpg" if res.victims else "night_saved.jpg" if res.saved else None
+            await show(bot, g, text, None, photo=pic)
+            await post_discuss(bot, g, text, photo=pic)
+        if res.sniper:                                      # رسالة القناص منفصلة بصورتها: من أطلق وعلى من وما النتيجة
             sn, tg, out = res.sniper
             key = {"mafia": "mf_morning_sn_mafia", "citizen": "mf_morning_sn_citizen", "saved": "mf_morning_sn_saved"}[out]
-            text = (text + "\n\n" if text else "") + t(L, key, sniper=esc(g.players[sn].name), name=esc(g.players[tg].name))
+            stext = t(L, key, sniper=esc(g.players[sn].name), name=esc(g.players[tg].name))
             if g.reveal_death and out != "saved":
-                text += "".join("\n" + role_line(g, v) for v in res.sniper_dead if v != sn or out == "citizen")
+                stext += "".join("\n" + role_line(g, v) for v in res.sniper_dead if v != sn or out == "citizen")
             for v in res.sniper_dead:
                 Lv = db.get_lang(g.players[v].uid)
                 dm_key = "mf_sniper_self_died" if v == sn and out == "citizen" else "mf_you_shot"
                 await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid))
-        pic = "sniper_citizen.jpg" if (res.sniper and res.sniper[2] == "citizen") else "sniper_mafia.jpg" if (res.sniper and res.sniper[2] == "mafia" and not res.victims) else "night_kill.jpg" if (res.victims or res.sniper_dead) else "sniper_saved.jpg" if (res.sniper and res.sniper[2] == "saved" and not res.saved) else "night_saved.jpg" if res.saved else None   # قتل / إنقاذ الطبيب: بصورة
-        await show(bot, g, text, None, photo=pic)
-        await post_discuss(bot, g, text, photo=pic)
+            spic = {"citizen": "sniper_citizen.jpg", "mafia": "sniper_mafia.jpg", "saved": "sniper_saved.jpg"}[out]
+            await show(bot, g, stext, None, photo=spic)
+            await post_discuss(bot, g, stext, photo=spic)
         if res.sniper and res.sniper[2] == "citizen":        # إعلان إعدام القناص لقتله مواطنًا
             ex = t(L, "mf_sniper_exec", sniper=esc(g.players[res.sniper[0]].name))
             await show(bot, g, ex, None, photo="sniper_exec.jpg")

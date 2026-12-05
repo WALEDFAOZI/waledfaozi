@@ -513,7 +513,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                     sn, tg, out_ = res.sniper
                     key = {"mafia": "mf_morning_sn_mafia", "citizen": "mf_morning_sn_citizen", "saved": "mf_morning_sn_saved"}[out_]
                     await broadcast(bot, room, key, sniper=esc(room.seats[sn].name), name=esc(room.seats[tg].name),
-                                    photo="sniper_citizen.jpg" if out_ == "citizen" else "sniper_mafia.jpg" if out_ == "mafia" else "night_kill.jpg" if res.sniper_dead else "sniper_saved.jpg")
+                                    photo={"citizen": "sniper_citizen.jpg", "mafia": "sniper_mafia.jpg", "saved": "sniper_saved.jpg"}[out_])
                     if out_ == "citizen":                      # إعلان إعدام القناص لقتله مواطنًا
                         await broadcast(bot, room, "mf_sniper_exec", sniper=esc(room.seats[sn].name), photo="sniper_exec.jpg")
                     for v in res.sniper_dead:
