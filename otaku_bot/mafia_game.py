@@ -997,7 +997,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             for v in res.sniper_dead:
                 Lv = db.get_lang(g.players[v].uid)
                 dm_key = "mf_sniper_self_died" if v == sn and out == "citizen" else "mf_you_shot"
-                await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid))
+                await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid),
+                         photo="sniper_shot.jpg" if dm_key == "mf_you_shot" else None)      # من قُتل برصاصة القناص: بصورة
             spic = {"citizen": "sniper_citizen.jpg", "mafia": "sniper_mafia.jpg", "saved": "sniper_saved.jpg"}[out]
             await show(bot, g, stext, None, photo=spic)
             await post_discuss(bot, g, stext, photo=spic)

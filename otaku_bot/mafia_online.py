@@ -517,7 +517,9 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                     if out_ == "citizen":                      # إعلان إعدام القناص لقتله مواطنًا
                         await broadcast(bot, room, "mf_sniper_exec", sniper=esc(room.seats[sn].name), photo="sniper_exec.jpg")
                     for v in res.sniper_dead:
-                        await say(bot, v, t(L_(v), "mf_sniper_self_died" if (v == sn and out_ == "citizen") else "mf_you_shot"))
+                        selfd = v == sn and out_ == "citizen"
+                        await say(bot, v, t(L_(v), "mf_sniper_self_died" if selfd else "mf_you_shot"),
+                                  photo=None if selfd else "sniper_shot.jpg")
                 if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
                     pid = room.night_actions.get("doctor")
                     for s in alive(room):
