@@ -64,7 +64,7 @@ async def night_taps(h, g, by, shoot, protect=None):
             await h.tap(by[p.uid], f"mf:n:{g.gid}:sniper:{shoot}")
 
 
-def test_group_sniper_hits_citizen_both_die_and_news_names_the_shooter():
+def test_group_sniper_hits_citizen_both_die_and_news_hides_the_shooter():
     async def go():
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
@@ -75,7 +75,7 @@ def test_group_sniper_hits_citizen_both_die_and_news_names_the_shooter():
         assert await wait_until(lambda: not g.players[cit.uid].alive, 20)
         assert not g.players[sn.uid].alive and g.ammo == 1
         assert await wait_until(lambda: any("رصاصة طائشة" in x for x in group_texts(h)), 10)
-        assert any("المقتول" not in x and sn.name in x for x in group_texts(h) if "رصاصة طائشة" in x)
+        assert all(sn.name not in x for x in group_texts(h) if "رصاصة طائشة" in x)   # اسم القناص لا يُذكر علنًا
         assert any("أصبت مواطنًا" in c.text for c in dms_to(h, sn.uid))
     run(go())
 
