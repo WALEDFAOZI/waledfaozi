@@ -205,3 +205,9 @@ def winner(roles: dict[int, str], alive: set[int], last_voted: str | None = None
     if len(killers) >= len(others):
         return MAFIA
     return None
+
+
+def name_taken(names, name: str) -> bool:
+    """هل الاسم مطابق لاسم أحد المشتركين مسبقًا؟ (تجاهل المسافات وحالة الأحرف)"""
+    key = " ".join((name or "").split()).casefold()
+    return any(" ".join((n or "").split()).casefold() == key for n in names)

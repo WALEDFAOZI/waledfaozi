@@ -350,3 +350,9 @@ def test_sniper_and_mafia_same_target_is_private_to_the_sniper():
     roles = {1: "killer", 2: "sniper", 3: "citizen", 4: "citizen"}
     r = M2.resolve_night(roles, [1, 2, 3, 4], M2.Night(kills=[3], snipe=3, sniper=2))
     assert r.victims == [3] and r.sniper == (2, 3, "beaten") and r.sniper_dead == []
+
+
+def test_name_taken_helper_ignores_case_and_spaces():
+    from otaku_bot import mafia as M2
+    assert M2.name_taken(["Ali  Baba", "X"], " ali baba ")
+    assert not M2.name_taken(["Ali"], "Ali2")

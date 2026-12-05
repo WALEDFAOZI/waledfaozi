@@ -28,6 +28,7 @@ from .bot import btn, chan_row, kb
 from .errors import report
 from .resultcard import make_spy_card
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
+from .mafia import name_taken
 from .config import ROOT
 from .ctx import Ctx
 from .names import loc
@@ -842,6 +843,13 @@ def build_spy_router(ctx: Ctx) -> Router:
             await c.answer(t(L, "sp_full"), show_alert=True)
             return
         db.upsert_user(uid, c.from_user.full_name)
+        if name_taken([p.name for p in g.players.values()], c.from_user.full_name):
+            await c.answer(t(L, "name_taken_toast"), show_alert=True)
+            try:
+                await c.bot.send_message(uid, t(db.get_lang(uid), "name_taken", name=esc(c.from_user.full_name)), parse_mode="HTML")
+            except TelegramAPIError:
+                pass
+            return
         g.players[uid] = Player(uid, c.from_user.full_name)
         g.dirty = True
         await c.answer(t(L, "sp_joined"))

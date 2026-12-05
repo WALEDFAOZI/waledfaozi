@@ -1944,3 +1944,8 @@ T["en"]["mf_sniper_beaten"] = "🎯 <b>The mafia beat you to it!</b>\nThe mafia 
 
 T["ar"]["mf_cfg_auto"] = "🎲 القتلة والأدوار الخاصة: <b>تلقائي حسب عدد اللاعبين</b>\n(اضغط «تلقائي» لإيقافه وتحديدها يدويًا)"
 T["en"]["mf_cfg_auto"] = "🎲 Killers and special roles: <b>automatic by player count</b>\n(tap Auto to turn it off and pick them manually)"
+
+T["ar"]["name_taken"] = "⚠️ لم أستطع إدخالك اللعبة: يوجد مشترك باسم <b>{name}</b> مسبقًا.\nغيّر اسمك في تيليجرام ثم اضغط «شارك» مرة ثانية."
+T["en"]["name_taken"] = "⚠️ I couldn't add you: a player named <b>{name}</b> has already joined.\nChange your Telegram name, then press Join again."
+T["ar"]["name_taken_toast"] = "⚠️ اسمك مكرر. راجع رسالة البوت في الخاص."
+T["en"]["name_taken_toast"] = "⚠️ Duplicate name. Check the bot's private message."

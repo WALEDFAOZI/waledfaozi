@@ -1554,6 +1554,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if len(g.players) >= M.MAX_PLAYERS:
             await m.answer(t(L, "mf_full"))
             return
+        if M.name_taken([p.name for p in g.players.values()], m.from_user.full_name):
+            await m.answer(t(L, "name_taken", name=esc(m.from_user.full_name)), parse_mode="HTML")
+            return
         g.players[uid] = Player(uid, m.from_user.full_name)
         g.dirty = True
         await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML")

@@ -151,6 +151,13 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if any(u == uid for u, _ in queue):
             await c.answer(t(L, "mo_already"), show_alert=True)
             return
+        if M.name_taken([n for _, n in queue], c.from_user.full_name):
+            await c.answer(t(L, "name_taken_toast"), show_alert=True)
+            try:
+                await c.bot.send_message(uid, t(L, "name_taken", name=esc(c.from_user.full_name)), parse_mode="HTML")
+            except TelegramAPIError:
+                pass
+            return
         await c.answer()
         was_empty = not queue
         queue.append((uid, c.from_user.full_name))
