@@ -974,9 +974,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 Lv = db.get_lang(g.players[v].uid)
                 dm_key = "mf_sniper_self_died" if v == sn and out == "citizen" else "mf_you_shot"
                 await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid))
-        pic = "night_kill.jpg" if (res.victims or res.sniper_dead) else "night_saved.jpg" if (res.saved or (res.sniper and res.sniper[2] == "saved")) else None   # قتل / إنقاذ الطبيب: بصورة
+        pic = "sniper_citizen.jpg" if (res.sniper and res.sniper[2] == "citizen") else "sniper_mafia.jpg" if (res.sniper and res.sniper[2] == "mafia" and not res.victims) else "night_kill.jpg" if (res.victims or res.sniper_dead) else "night_saved.jpg" if (res.saved or (res.sniper and res.sniper[2] == "saved")) else None   # قتل / إنقاذ الطبيب: بصورة
         await show(bot, g, text, None, photo=pic)
         await post_discuss(bot, g, text, photo=pic)
+        if res.sniper and res.sniper[2] == "citizen":        # إعلان إعدام القناص لقتله مواطنًا
+            ex = t(L, "mf_sniper_exec", sniper=esc(g.players[res.sniper[0]].name))
+            await show(bot, g, ex, None, photo="sniper_exec.jpg")
+            await post_discuss(bot, g, ex, photo="sniper_exec.jpg")
 
     def card_memory_ok() -> bool:
         """يحرّر الذاكرة ثم يتأكد أن رسم بطاقة النهاية (قمة ~80MB) لن يتجاوز سقف الاستضافة المعروف."""

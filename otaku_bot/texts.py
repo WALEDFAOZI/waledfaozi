@@ -1920,3 +1920,7 @@ T["ar"]["mf_you_shot"] = "🎯 <b>تم قتلك…</b>\nرصاصة القناص 
 T["en"]["mf_you_shot"] = "🎯 <b>You were shot…</b>\nThe sniper's bullet found you. Watch the game in silence, and don't reveal your role."
 T["ar"]["mf_sniper_self_died"] = "💔 <b>أصبت مواطنًا بريئًا…</b>\nقتلتَ مواطنًا فخسرت حياتك معه. تابع اللعبة بصمت."
 T["en"]["mf_sniper_self_died"] = "💔 <b>You hit an innocent citizen…</b>\nYou killed a citizen and lost your life too. Watch the game in silence."
+T["ar"]["mo_pick_sniper"] = "🎯 اختر هدف رصاصتك الليلة، أو لا تطلق (رصاصتان في اللعبة كلها):"
+T["en"]["mo_pick_sniper"] = "🎯 Pick your target tonight, or hold fire (two bullets for the whole game):"
+T["ar"]["mf_sniper_exec"] = "⚖️ <b>「 حكم الجماعة: إعدام القناص 」</b>\nأُعدم القناص <b>{sniper}</b> لأنه قتل مواطنًا بريئًا. الدم لا يُغسل بالدم."
+T["en"]["mf_sniper_exec"] = "⚖️ <b>The council's verdict: the sniper is executed</b>\nSniper <b>{sniper}</b> was executed for killing an innocent citizen."
