@@ -1227,6 +1227,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         if not ok:
                             failed.append(p.uid)
                     if not failed:
+                        for q in g.players.values():              # انضم أثناء توزيع الأدوار فبقي بلا دور: يُستبعد كغائب (لا يكسر النهاية)
+                            if q.role is None:
+                                q.role, q.alive, q.absent = "citizen", False, True
                         break
                     names = "، ".join(esc(g.players[u].name) for u in failed)
                     for u in failed:                              # لا يصل إليه دوره: يُستبعد
