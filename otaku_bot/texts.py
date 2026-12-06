@@ -1875,3 +1875,71 @@ T["ar"]["name_taken"] = "⚠️ لم أستطع إدخالك اللعبة: يو�
 T["en"]["name_taken"] = "⚠️ I couldn't add you: a player named <b>{name}</b> has already joined.\nChange your Telegram name, then press Join again."
 T["ar"]["name_taken_toast"] = "⚠️ اسمك مكرر. راجع رسالة البوت في الخاص."
 T["en"]["name_taken_toast"] = "⚠️ Duplicate name. Check the bot's private message."
+
+
+# ── من سارق الجوهرة؟ ────────────────────────────────────────
+T["ar"]["gpk_heist"] = "💎 سارق الجوهرة"
+T["en"]["gpk_heist"] = "💎 Jewel Thief"
+T["ar"]["ar_title_heist"] = "سارق الجوهرة"
+T["en"]["ar_title_heist"] = "Jewel Thief"
+_HS = {
+    "hs_title": ("💎 <b>من سارق الجوهرة؟</b>", "💎 <b>Who stole the jewel?</b>"),
+    "hs_players": ("👥 المشاركون ({n}): {names}", "👥 Players ({n}): {names}"),
+    "hs_countdown": ("⏳ تبدأ بعد {s} ثانية · من {min} إلى {max} لاعبين", "⏳ Starts in {s}s · {min} to {max} players"),
+    "hs_howto": (
+        "<blockquote expandable>📖 <b>شرح اللعبة</b>\n"
+        "1️⃣ يصلك في الخاص رقم دخولك للغرفة (سري)، وتختار: 🦹 أسرق أو 🙅 لا (30 ثانية).\n"
+        "2️⃣ السارق هو صاحب أصغر رقم بين من اختار السرقة، ويعرف بنفسه فقط.\n"
+        "3️⃣ من حاول بعد السارق يصله: «سُرقت من شخص دخل الغرفة قبلك»، فيعرف أن السارق رقمه أصغر منه.\n"
+        "4️⃣ من اختار «لا» لا يصله شيء. وإن لم يسرق أحد فالبوت هو السارق!\n"
+        "5️⃣ نقاش حر في المجموعة 5 دقائق، والأرقام قد تكون كذبًا.\n"
+        "6️⃣ تصويت سري في الخاص على السارق أو على 🤖 البوت.\n"
+        "🏆 السارق الناجي +300 · من كشفه +100 · من كشف أن السارق البوت +200. التعادل ينجّي السارق.</blockquote>",
+        "<blockquote expandable>📖 <b>How to play</b>\n"
+        "1️⃣ You get a secret order number in DM and choose 🦹 Steal or 🙅 Pass (30s).\n"
+        "2️⃣ The thief is the lowest number among those who chose to steal; only they know.\n"
+        "3️⃣ Anyone who tried after the thief is told it was stolen by someone who entered before them, so they know the thief's number is lower.\n"
+        "4️⃣ Those who passed learn nothing. If nobody steals, the bot is the thief!\n"
+        "5️⃣ 5 minutes of open discussion in the group; numbers can be lies.\n"
+        "6️⃣ Secret vote in DM on a player or 🤖 the bot.\n"
+        "🏆 Surviving thief +300 · catching them +100 · catching the bot-thief +200. A tie lets the thief escape.</blockquote>"),
+    "hs_join": ("✅ شارك", "✅ Join"), "hs_leave": ("🚪 انسحب", "🚪 Leave"),
+    "hs_start": ("▶️ ابدأ الآن", "▶️ Start now"), "hs_cancel": ("❌ إلغاء", "❌ Cancel"),
+    "hs_too_few": ("⚠️ لازم {min} لاعبين على الأقل. أُلغيت اللعبة.", "⚠️ Need at least {min} players. Game cancelled."),
+    "hs_dm_fail": ("⚠️ ما قدرت أراسل: {names}\nلازم يفتحون البوت في الخاص ثم تعيدون اللعبة.",
+                   "⚠️ Could not DM: {names}\nThey must open the bot privately, then restart."),
+    "hs_stopped": ("🛑 أُوقفت اللعبة.", "🛑 Game stopped."),
+    "hs_crashed": ("⚠️ توقفت اللعبة بسبب خطأ فني.", "⚠️ The game stopped due to a technical error."),
+    "hs_btn_steal": ("🦹 أسرق", "🦹 Steal"), "hs_btn_pass": ("🙅 لا", "🙅 Pass"),
+    "hs_choose_dm": ("🚪 هذا رقم دخولك للغرفة: <b>{order}</b> من {n}\nهل تود أن تحاول سرقة الجوهرة أم لا؟ عندك {s} ثانية.\nالسارق هو أول من يدخل الغرفة ويسرق.",
+                     "🚪 This is your room-entry number: <b>{order}</b> of {n}\nDo you want to try stealing the jewel or not? You have {s}s.\nThe thief is the first one into the room who steals."),
+    "hs_choose_live": ("🌙 وصلتكم الأرقام في الخاص! اختاروا خلال {s} ثانية…", "🌙 Numbers sent in DM! Choose within {s}s…"),
+    "hs_you_thief": ("🦹 <b>أنت الذي سرق الجوهرة ونجحت سرقتك!</b>\nالآن حاول الاندماج مع البقية دون أن يكشفوك.",
+                     "🦹 <b>You stole the jewel and got away with it!</b>\nNow blend in with the others without being exposed."),
+    "hs_stolen_before": ("😬 سُرقت من شخص دخل الغرفة قبلك! فشلت محاولتك.",
+                         "😬 It was stolen by someone who entered the room before you! Your attempt failed."),
+    "hs_stolen": ("💎 <b>تمت السرقة!</b>\nالجوهرة اختفت، والسارق بينكم أو… هو البوت 😈\nناقشوا {s} دقائق.",
+                  "💎 <b>The jewel is gone!</b>\nThe thief is among you or… the bot 😈\nDiscuss for {s} minutes."),
+    "hs_vote_dm": ("🗳 من السارق؟ عندك {s} ثانية.", "🗳 Who is the thief? You have {s}s."),
+    "hs_vote_live": ("🗳 التصويت في الخاص! {s} ثانية.", "🗳 Vote in DM! {s}s."),
+    "hs_vote_bot": ("🤖 البوت", "🤖 The bot"), "hs_bot_name": ("البوت", "The bot"),
+    "hs_voted": ("✅ صوّتت على {name}", "✅ You voted for {name}"),
+    "hs_bad_vote": ("خيار غير صالح", "Invalid choice"),
+    "hs_choice_locked": ("اخترت مسبقًا", "Already chosen"),
+    "hs_chose_steal": ("🦹 اخترت السرقة", "🦹 You chose to steal"), "hs_chose_pass": ("🙅 اخترت لا", "🙅 You passed"),
+    "hs_end_title": ("🏁 <b>انتهت اللعبة</b>", "🏁 <b>Game over</b>"),
+    "hs_thief_is": ("🦹 السارق: <b>{name}</b>", "🦹 The thief: <b>{name}</b>"),
+    "hs_thief_bot": ("🤖 السارق كان <b>البوت</b>!", "🤖 The thief was <b>the bot</b>!"),
+    "hs_caught": ("🎯 انكشف السارق!", "🎯 The thief was caught!"),
+    "hs_escaped": ("😎 نجا السارق!", "😎 The thief escaped!"),
+    "hs_votes_line": ("🗳 الأصوات: {v}", "🗳 Votes: {v}"), "hs_no_votes": ("لا أصوات", "no votes"),
+    "hs_table_head": ("📋 الترتيب (🦹 سارق · 🏃 محاولة فاشلة · 🙅 لم يسرق):", "📋 Order (🦹 thief · 🏃 failed try · 🙅 passed):"),
+    "hs_again_btn": ("🔄 جولة جديدة", "🔄 New game"),
+    "hs_busy": ("فيه لعبة شغالة الآن", "A game is already running"), "hs_cool": ("انتظر قليلًا قبل لعبة جديدة", "Wait a bit before a new game"),
+    "hs_gone": ("انتهت هذه اللعبة", "This game is over"), "hs_already": ("أنت مشارك بالفعل", "You already joined"),
+    "hs_full": ("اكتمل العدد", "The game is full"), "hs_joined": ("✅ انضممت", "✅ Joined"), "hs_left": ("🚪 انسحبت", "🚪 Left"),
+    "hs_host_only": ("للمضيف أو الأدمن فقط", "Host or admins only"),
+}
+for _k, (_ar, _en) in _HS.items():
+    T["ar"][_k], T["en"][_k] = _ar, _en
+del _HS

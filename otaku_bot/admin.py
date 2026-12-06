@@ -74,8 +74,9 @@ GAME_PREFIXES = {  # الأزرار التي تبدأ لعبة أو تكمّله
     "chess": ("chs:",),
     "mafia": ("mf:cs", "mf:cp", "mf:cc", "mf:l:", "mf:s:", "mf:n:", "mf:v:"),
     "spy": ("sp:",),
+    "heist": ("hs:",),
 }
-GAME_COMMANDS = {"/mafia": "mafia", "/spy": "spy", "/xo": "arcade", "/rps": "arcade", "/c4": "arcade", "/chess": "chess"}
+GAME_COMMANDS = {"/mafia": "mafia", "/spy": "spy", "/thief": "heist", "/xo": "arcade", "/rps": "arcade", "/c4": "arcade", "/chess": "chess"}
 
 
 class GameGate(BaseMiddleware):
@@ -633,7 +634,8 @@ def build_admin_router(ctx: Ctx) -> Router:
 
     # ── تشغيل وإيقاف الألعاب ────────────────────────────────
     GAME_SWITCHES = [("online_quiz", "🌐 أونلاين (أسئلة)"), ("mafia_online", "🔪 مافيا أونلاين"),
-                     ("arcade", "🎲 ألعاب ثنائية"), ("mafia", "🔪 مافيا (مجموعات/قنوات)"), ("spy", "🕵️ برا السالفة")]
+                     ("arcade", "🎲 ألعاب ثنائية"), ("mafia", "🔪 مافيا (مجموعات/قنوات)"), ("spy", "🕵️ برا السالفة"),
+                     ("heist", "💎 سارق الجوهرة")]
 
     def games_view():
         rows = [[btn(f"{'✅' if db.game_on(k) else '⛔'} {label}", f"ad:gt:{k}")] for k, label in GAME_SWITCHES]
@@ -646,7 +648,7 @@ def build_admin_router(ctx: Ctx) -> Router:
         text, markup = games_view()
         await nav(c, text, markup)
 
-    @r.callback_query(F.data.regexp(r"^ad:gt:(online_quiz|mafia_online|arcade|mafia|spy)$"))
+    @r.callback_query(F.data.regexp(r"^ad:gt:(online_quiz|mafia_online|arcade|mafia|spy|heist)$"))
     async def cb_game_toggle(c: CallbackQuery):
         key = c.data.split(":")[2]
         db.set_game_on(key, not db.game_on(key))

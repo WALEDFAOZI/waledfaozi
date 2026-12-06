@@ -650,7 +650,7 @@ def test_group_play_menu_lists_mafia_and_spy_first_and_buttons_start_them():
         menu = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == GROUP.id][-1]
         rows = menu.reply_markup.inline_keyboard
         assert [b.callback_data for b in rows[0]] == ["mf:new"]                    # المافيا وحدها في سطر
-        assert [b.callback_data for b in rows[1]] == ["sp:new", "gp:n:quiz"]       # والباقي لعبتان في كل سطر
+        assert [b.callback_data for b in rows[1]] == ["sp:new", "hs:new"]       # والباقي لعبتان في كل سطر
         await gtap(h, host, "mf:new")
         assert GROUP.id in MG.games
         MG.games[GROUP.id].task.cancel()

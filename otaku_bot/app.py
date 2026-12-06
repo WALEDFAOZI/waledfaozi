@@ -25,6 +25,7 @@ from .teams import build_teams_router
 from .personality import build_persona_router
 from .mafia_game import build_mafia_router
 from .spy_game import build_spy_router
+from .heist_game import build_heist_router
 from .swap_game import build_swap_router
 from .online import build_online_router
 from .mafia_online import build_mafia_online_router
@@ -140,6 +141,7 @@ def build_dispatcher(ctx: Ctx) -> Dispatcher:
     dp.message.outer_middleware(GameGate(ctx))
     dp.include_router(build_mafia_router(ctx))    # قبل المجموعات: أزرار المافيا
     dp.include_router(build_spy_router(ctx))      # برا السالفة
+    dp.include_router(build_heist_router(ctx))    # سارق الجوهرة
     dp.include_router(build_swap_router(ctx))     # تبادل الشخصيات (قبل start العادي)
     from .kt import build_kt_router
     dp.include_router(build_kt_router(ctx))       # لعبة «كت» (تقبل الكلمة في الخاص والمجموعات)

@@ -3,7 +3,7 @@
 كل لاعب يستلم في الخاص رقم ترتيبه العشوائي ويختار «أسرق» أو «لا» خلال 30 ثانية.
 السارق هو أول من اختار السرقة حسب الترتيب، ومن اختارها بعده يُقال له «سُرقت قبلك» (محاولة فاشلة).
 من اختار «لا» لا يعرف شيئًا. وإن لم يسرق أحد، فالسارق هو البوت (وإعلان السرقة نفسه في الحالتين).
-بعدها تحقيق حرّ في المجموعة 120 ثانية، ثم تصويت سري في الخاص (والبوت أحد الخيارات).
+بعدها تحقيق حرّ في المجموعة 5 دقائق، ثم تصويت سري في الخاص (والبوت أحد الخيارات).
 """
 from __future__ import annotations
 
@@ -35,8 +35,8 @@ log = logging.getLogger(__name__)
 MIN_PLAYERS, MAX_PLAYERS = 5, 10
 LOBBY_SECS = 120
 CHOOSE_SECS = 30
-INVESTIGATE_SECS = 120
-VOTE_SECS = 45
+INVESTIGATE_SECS = 300
+VOTE_SECS = 30
 COOLDOWN_SECS = 60
 EDIT_GAP = 3.0
 PTS_THIEF = 300           # السارق نجا من التصويت
@@ -269,7 +269,7 @@ def build_heist_router(ctx: Ctx) -> Router:
     async def investigate_phase(bot: Bot, g: Game) -> None:
         L = g.lang
         g.state = "investigate"
-        await post(bot, g, t(L, "hs_stolen", s=INVESTIGATE_SECS))
+        await post(bot, g, t(L, "hs_stolen", s=max(1, round(INVESTIGATE_SECS / 60))))
         await asyncio.sleep(INVESTIGATE_SECS)
 
     async def vote_phase(bot: Bot, g: Game) -> None:

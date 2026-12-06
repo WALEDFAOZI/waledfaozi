@@ -27,7 +27,7 @@ TITLES = {
     "tf": ("صح أم خطأ", "TRUE OR FALSE"),
     "char": ("من هي الشخصية؟", "WHO IS IT?"), "quote": ("من قال الاقتباس؟", "QUOTE GUESS"),
     "ord": ("أيّها أقدم؟", "WHICH IS OLDER?"), "images": ("أسئلة صور", "PICTURE QUIZ"),
-    "mafia": ("المافيا", "MAFIA"), "spy": ("برا السالفة", "ODD ONE OUT"),
+    "mafia": ("المافيا", "MAFIA"), "spy": ("برا السالفة", "ODD ONE OUT"), "heist": ("سارق الجوهرة", "JEWEL THIEF"),
     "xo": ("إكس أو", "TIC TAC TOE"), "rps": ("حجرة ورقة مقص", "ROCK PAPER SCISSORS"),
     "c4": ("أربعة في صف", "CONNECT FOUR"),
 }
