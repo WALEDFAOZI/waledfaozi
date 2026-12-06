@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 from urllib.parse import quote
 import logging
 import math
@@ -24,7 +23,6 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParame
 from . import mafia as M
 from . import progress
 from . import ui
-from . import renderlimit
 from .bot import btn, chan_row, kb
 from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
@@ -32,7 +30,6 @@ from .bg import spawn
 from .ctx import Ctx
 from pathlib import Path
 
-from .resultcard import make_mafia_card, make_template_card
 from . import live
 from .links import back_rows, msg_rows, open_private_rows, with_rows
 from aiogram.fsm.context import FSMContext
@@ -342,7 +339,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.status_text, g.status_markup = text, with_discuss(g, markup)
             else:
                 g.news.append((g.round, "night" if g.state == "night" else "day", text))   # الأخبار تروح خاصةً
-            media = event_photo(photo) if (status and isinstance(photo, bytes)) else None
+            media = event_photo(photo) if (status and isinstance(photo, (bytes, str))) else None
             ok = await ledit(bot, g, g.live, channel_body(g), g.status_markup, media=media)   # بطاقة النهاية تحلّ محل صورة الرسالة الحيّة
             if not ok and media is not None and not g.gone:                  # رُفضت الصورة: النتيجة تصل نصًا ولا تضيع
                 await ledit(bot, g, g.live, channel_body(g), g.status_markup)
@@ -1006,18 +1003,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await show(bot, g, ex, None, photo="sniper_exec.jpg")
             await post_discuss(bot, g, ex, photo="sniper_exec.jpg")
 
-    def card_memory_ok() -> bool:
-        """يحرّر الذاكرة ثم يتأكد أن رسم بطاقة النهاية (قمة ~80MB) لن يتجاوز سقف الاستضافة المعروف."""
-        from . import memwatch, runguard
-        memwatch.trim()
-        lim = memwatch.limit_mb() or (int(os.getenv("MEM_LIMIT_MB", "0")) or None)
-        if not lim:
-            return True
-        ok = runguard.rss_mb() + 70 < lim
-        if not ok:
-            log.warning("end card skipped: rss %sMB of %sMB", runguard.rss_mb(), lim)
-        return ok
-
     async def finish(bot: Bot, g: Game, w: str | None) -> None:
         L = g.lang
         g.state = "done"
@@ -1058,33 +1043,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         result = head.split("\n")[0] + "\n\n" + reveal
         if g.repeat > 0 and not g.gone:
             result += "\n\n" + t(L, "mf_repeat_note", n=g.repeat)
-        kind = lambda p: "mafia" if p.role == "killer" else "citizen" if p.role == "citizen" else "special"   # noqa: E731
-        rows = [(p.name, t(L, "mf_r_" + p.role), kind(p)) for p in g.players.values()]
-        card = None
-        can_render = card_memory_ok()                      # ذاكرة قليلة: النتيجة نصًا أفضل من أن يُقتل البوت أثناء الرسم
-        if not can_render:
-            await report(bot, ctx, "المافيا", RuntimeError("low memory"), f"أُرسلت النتيجة نصًا بلا بطاقة · المحادثة {g.chat_id}")
-        if can_render and L == "ar" and w in CARD_TEMPLATES:                  # قوالب جاهزة (عنوانها عربي): فوز المواطنين / فوز المافيا
-            path, panel = CARD_TEMPLATES[w]
-            stats = [(t(L, "mf_stat_rounds"), str(g.round)),
-                     (t(L, "mf_stat_alive"), str(sum(1 for p in g.players.values() if p.alive))),
-                     (t(L, "mf_stat_mafia"), str(sum(1 for p in g.players.values() if p.role == "killer"))),
-                     (t(L, "mf_stat_players"), str(len(g.players)))]
-            try:                                           # الرسم في خيط مستقل وبمهلة: لا يعطّل ظهور النتيجة على استضافة بطيئة
-                card = await asyncio.wait_for(renderlimit.render(make_template_card, str(path), rows, stats, panel), 25)
-            except Exception:  # noqa: BLE001
-                log.exception("end card render failed")
-                card = None
-        if card is None and can_render:
-            try:
-                sub_key = "mf_card_sub_few" if len(g.players) <= 10 else "mf_card_sub_many"
-                card = await asyncio.wait_for(renderlimit.render(
-                    make_mafia_card, t(L, "mf_card_" + (w if w in ("town", "mafia", "solo") else "draw")), rows,
-                    t(L, sub_key, n=len(g.players)), cta=t(L, "mf_card_cta"),
-                    winner=w if w in ("town", "mafia", "solo") else "draw"), 25)
-            except Exception as e:  # noqa: BLE001
-                card = None                                  # بلا بطاقة: تصل النتيجة نصًا
-                await report(bot, ctx, "المافيا", e, f"بطاقة النهاية فشلت · المحادثة {g.chat_id}")
+        # صورة ثابتة لفوز المواطنين/المافيا (عربي) والنتيجة كاملة في الرسالة: بلا رسم ولا ذاكرة إضافية
+        card = {M.TOWN: "win_town.jpg", M.MAFIA: "win_mafia.jpg"}.get(w) if L == "ar" else None
+        if card and len(result) > 1000:                         # حد تعليق الصورة: النتيجة الطويلة تصل نصًا كاملة بلا صورة
+            card = None
         result_mid = await show(bot, g, result,
                                 kb(*chan_row(L, bot_link=True), [btn(t(L, "mf_rematch_btn"), f"mf:re:{g.gid}", style="success")]),
                                 status=True, photo=card)                    # النتيجة بصورة النهاية (بطاقة فوز المواطنين/المافيا)
@@ -1121,7 +1083,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             ukb = host_kb if uid == g.host_id else play_kb
             if card and len(result) <= 1000:
                 try:
-                    await bot.send_photo(uid, BufferedInputFile(card, "mafia.jpg"), caption=result, parse_mode="HTML",
+                    await bot.send_photo(uid, event_photo(card), caption=result, parse_mode="HTML",
                                          protect_content=False, reply_markup=ukb)
                     continue
                 except TelegramAPIError:

@@ -19,12 +19,9 @@ from aiogram.types import CallbackQuery, Message
 
 from . import mafia as M
 from . import online_notify
-from . import renderlimit
 from .bot import btn, kb
 from . import eventmedia
 from .errors import report
-from .mafia_game import CARD_TEMPLATES
-from .resultcard import make_template_card
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .bg import spawn
 from .ctx import Ctx
@@ -636,18 +633,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         reveal = "\n".join(f"• {esc(s.name)}: {ICON[s.role]} {t(L_(s.uid), 'mf_r_' + s.role)}"
                            for s in room.seats.values())
         room.state = "done"
-        kind = lambda s: "mafia" if s.role == "killer" else "citizen" if s.role == "citizen" else "special"   # noqa: E731
-        card = None
-        if w in CARD_TEMPLATES:                                    # بطاقة النهاية (عربي): تُرسم مرة واحدة لكل اللاعبين
-            rows = [(s.name, t("ar", "mf_r_" + s.role), kind(s)) for s in room.seats.values()]
-            stats = [(t("ar", "mf_stat_rounds"), str(room.round)), (t("ar", "mf_stat_alive"), str(len(alive(room)))),
-                     (t("ar", "mf_stat_mafia"), str(sum(1 for s in room.seats.values() if s.role == "killer"))),
-                     (t("ar", "mf_stat_players"), str(len(room.seats)))]
-            path, panel = CARD_TEMPLATES[w]
-            try:
-                card = await asyncio.wait_for(renderlimit.render(make_template_card, str(path), rows, stats, panel), 25)
-            except Exception:  # noqa: BLE001
-                log.exception("online end card failed")
+        card = {M.TOWN: "win_town.jpg", M.MAFIA: "win_mafia.jpg"}.get(w)      # صورة ثابتة (عربي) والنتيجة كاملة في الرسالة
         me = (await bot.get_me()).username
         for s in room.seats.values():
             L = L_(s.uid)

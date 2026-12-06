@@ -134,6 +134,8 @@ def test_full_game_roles_night_day_and_result():
         assert await wait_until(lambda: any("فاز المواطنون" in x for x in group_texts(h)), 10)   # رسم بطاقة النهاية يسبق الرسالة
         texts = group_texts(h)
         assert any("فاز المواطنون" in x for x in texts)
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "فاز المواطنون" in (c.caption or "")
+                   and "🔪" in (c.caption or "") for c in h.session.calls)          # صورة ثابتة والنتيجة كاملة في التعليق
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "انكشف القاتل" in (c.caption or "")
                    for c in h.session.calls)                              # طرد القاتل: الخبر بصورة
         assert all("\n\n" not in (c.caption or "") for c in h.session.calls if type(c).__name__ == "SendPhoto"
