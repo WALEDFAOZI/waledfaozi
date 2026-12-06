@@ -145,7 +145,17 @@ def build_heist_router(ctx: Ctx) -> Router:
     async def send(bot: Bot, g: Game, text: str, markup=None) -> int | None:
         return await live.send(bot, g.chat_id, text, markup, lang=g.lang, reply_to=g.reply_to, thread=g.thread, kind="heist")
 
+    def with_discuss(g: Game, markup):
+        """في القناة: زر النقاش يظهر مع كل حالة للمنشور الحي (دون تكراره)."""
+        if g.scope != "channel" or not g.discuss_url:
+            return markup
+        if markup is not None and any(b.url == g.discuss_url for row in markup.inline_keyboard for b in row):
+            return markup
+        row = [btn(t(g.lang, "hs_discuss_btn"), url=g.discuss_url)]
+        return with_rows(markup, [row]) if markup is not None else kb(row)
+
     async def show(bot: Bot, g: Game, text: str, markup=None) -> None:
+        markup = with_discuss(g, markup)
         if g.live is None:
             g.live = await send(bot, g, text, markup)
             return
@@ -253,12 +263,6 @@ def build_heist_router(ctx: Ctx) -> Router:
         return "\n".join([t(L, "hs_title"), "", t(L, "hs_players", n=len(g.players), names=names(g)),
                           t(L, "hs_countdown", s=max(0, left), min=MIN_PLAYERS, max=MAX_PLAYERS), "", t(L, "hs_lobby_hint")])
 
-    def with_discuss(g: Game, markup):
-        """في القناة: زر النقاش يظهر مع كل حالة للمنشور الحي."""
-        if not g.discuss_url:
-            return markup
-        return with_rows(markup, [[btn(t(g.lang, "hs_discuss_btn"), url=g.discuss_url)]])
-
     def lobby_markup(g: Game):
         L = g.lang
         join_url = f"https://t.me/{g.me}?start=hs_{g.gid}"          # الانضمام من الخاص: يثبت أن اللاعب فتح البوت
@@ -342,15 +346,12 @@ def build_heist_router(ctx: Ctx) -> Router:
             g.players[uid].order = i
         back = await back_safe(bot, g, L)
         n = len(uids)
-        failed: list = []
         for p in g.players.values():
             Lp = db.get_lang(p.uid)
             markup = kb([btn(t(Lp, "hs_btn_steal"), f"hs:c:{g.gid}:1", style="danger"),
                          btn(t(Lp, "hs_btn_pass"), f"hs:c:{g.gid}:0")], *back)
-            if not await dm(bot, p.uid, t(Lp, "hs_choose_dm", order=p.order, n=n, s=g.choose_secs), markup):
-                failed.append(p)
-        warn = ("\n" + t(L, "hs_dm_fail", names="، ".join(esc(p.name) for p in failed))) if failed else ""   # لا تتوقف اللعبة: من لم يصله يُحسب «لا»
-        await post(bot, g, t(L, "hs_choose_live", s=g.choose_secs) + warn, kb(*await open_safe(bot, L)))
+            await dm(bot, p.uid, t(Lp, "hs_choose_dm", order=p.order, n=n, s=g.choose_secs), markup)   # من لم يصله الخاص يُحسب «لا» ولا يُذكر اسمه
+        await post(bot, g, t(L, "hs_choose_live", s=g.choose_secs), kb(*await open_safe(bot, L)))
         end = time.monotonic() + g.choose_secs
         while time.monotonic() < end and len(g.choices) < len(g.players):
             await asyncio.sleep(0.3)
@@ -360,6 +361,8 @@ def build_heist_router(ctx: Ctx) -> Router:
         g.thief = decide_thief(order_of, {p.uid for p in g.players.values() if p.steal})
         # الخبر العلني يذكر رقم السارق؛ والبوت يأخذ رقمًا عشوائيًا من أرقام اللاعبين فيبدو كأن لاعبًا سرق
         g.thief_num = rng.randint(1, len(g.players)) if g.thief == BOT_ID else g.players[g.thief].order
+        for p in g.players.values():                           # كل لاعب (حتى من لم يختر) يصله رقم السارق في الخاص
+            await dm(bot, p.uid, t(db.get_lang(p.uid), "hs_news_dm", num=g.thief_num))
         for p in g.players.values():                           # معلومات خاصة: السارق نفسه، والمحاولون بعده
             Lp = db.get_lang(p.uid)
             if g.thief == p.uid:

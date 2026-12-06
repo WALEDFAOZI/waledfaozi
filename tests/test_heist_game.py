@@ -92,7 +92,7 @@ def test_full_game_thief_caught():
         assert g.thief == first.id
         assert any("نجحت سرقتك" in x for x in dm_texts(h, first.id))
         assert any("دخل الغرفة قبلك" in x for x in dm_texts(h, second.id))
-        assert not any("سرقت" in x and "الجوهرة" in x for x in dm_texts(h, third.id) if "ترتيبك" not in x)
+        assert any("السارق رقمه" in x and str(g.thief_num) in x for x in dm_texts(h, third.id))    # من اختار «لا» يصله رقم السارق أيضًا
         assert any("تمت السرقة" in x for x in gtexts(h))
         assert await wait_until(lambda: g.state == "vote")
         for u in users:
@@ -207,6 +207,10 @@ def test_channel_game_from_private_edits_live_post_and_result_in_comments():
         assert await wait_until(lambda: any("انتهت اللعبة" in (c.text or "") for c in h.session.calls
                                             if type(c).__name__ == "SendMessage" and c.chat_id == -5000), 5)   # والنتيجة في التعليقات
         starts = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == -5000]
+        edits = [c for c in h.session.calls if type(c).__name__ in ("EditMessageCaption", "EditMessageText") and c.chat_id == chan.id
+                 and "تمت السرقة" in (getattr(c, "caption", None) or getattr(c, "text", None) or "")]
+        assert edits and any(b.url == g.discuss_url for row in edits[-1].reply_markup.inline_keyboard for b in row)   # زر يودي لتعليقات النقاش
+        assert not any("ما وصل الخاص" in (getattr(c, "caption", None) or getattr(c, "text", None) or "") for c in h.session.calls)
         assert starts and "http" not in (starts[0].caption or "")                 # إشعار البدء في التعليقات: صورة بلا روابط في النص
         assert any(b.url and f"start=hs_{g.gid}" in b.url for row in starts[0].reply_markup.inline_keyboard for b in row)
         assert not any(type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == chan.id for c in h.session.calls[1:]
