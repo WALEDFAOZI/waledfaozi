@@ -811,7 +811,7 @@ def build_group_router(ctx: Ctx) -> Router:
     ADD_URL = "https://t.me/{me}?startchannel=play&admin=post_messages+edit_messages+delete_messages"
 
     def kinds_markup(L: str, chat_id: int):
-        rows = [[btn(t(L, "gpk_mafia"), f"mf:cs:{chat_id}")]]                  # المافيا أولًا (تُبدأ من الخاص)
+        rows = [[btn(t(L, "gpk_mafia"), f"mf:cs:{chat_id}")], [btn(t(L, "gpk_heist"), f"hs:cs:{chat_id}")]]   # المافيا وسارق الجوهرة (تُبدآن من الخاص)
         rows += [[btn(t(L, f"gpk_{k}"), f"ch:n:{chat_id}:{k}")] for k in KINDS]
         return kb(*rows, [btn(t(L, "ch_test_btn"), f"ch:t:{chat_id}")], [btn(t(L, "btn_menu"), "menu")])
 

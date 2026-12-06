@@ -1940,6 +1940,12 @@ _HS = {
     "hs_full": ("اكتمل العدد", "The game is full"), "hs_joined": ("✅ انضممت", "✅ Joined"), "hs_left": ("🚪 انسحبت", "🚪 Left"),
     "hs_host_only": ("للمضيف أو الأدمن فقط", "Host or admins only"),
 }
+_HS.update({
+    "hs_discuss_line": ("💬 النقاش في التعليقات: <a href=\"{link}\">افتح التعليقات</a>", "💬 Discussion in the comments: <a href=\"{link}\">open comments</a>"),
+    "hs_started_post": ("💎 <b>بدأت لعبة سارق الجوهرة!</b>\nاضغط الزر وشارك قبل ما تنتهي المهلة.\n{link}", "💎 <b>A Jewel Thief game has started!</b>\nTap the button to join before time runs out.\n{link}"),
+    "hs_join_btn": ("🎮 اللعبة", "🎮 The game"),
+    "hs_channel_started": ("✅ بدأت اللعبة في القناة. النقاش في التعليقات:\n{link}", "✅ The game started in the channel. Discussion in the comments:\n{link}"),
+})
 for _k, (_ar, _en) in _HS.items():
     T["ar"][_k], T["en"][_k] = _ar, _en
 del _HS

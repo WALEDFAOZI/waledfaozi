@@ -169,3 +169,44 @@ def test_self_vote_rejected():
         assert users[0].id not in g.votes
         g.task.cancel()
     run(go())
+
+
+def test_channel_game_from_private_edits_live_post_and_result_in_comments():
+    async def go():
+        h = Harness()
+        chan = Chat(id=-1003199, type="channel", title="قناة")
+        h.db.link_channel(chan.id, 5, chan.title)
+        owner = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        await h.tap(owner, f"hs:cs:{chan.id}")
+        await h.say(owner, "https://t.me/c/3199/50?comment=7")
+        g = H.games[chan.id]
+        assert g.scope == "channel" and g.discuss_post == 50 and "3199/50" in g.discuss_url
+        H.POST_ROOT[(chan.id, 50)] = (-5000, 77)                  # نسخة المنشور في مجموعة التعليقات
+        users = [h.user(i, f"P{i}") for i in range(11, 17)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+            h.uid += 1
+            m = Message(message_id=g.live, date=dt.datetime.now(), chat=chan, text=".")
+            cb = CallbackQuery(id=str(h.uid), from_user=u, chat_instance="c", data=f"hs:j:{g.gid}", message=m)
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=cb))
+        assert len(g.players) == 6
+        h.uid += 1
+        m = Message(message_id=g.live, date=dt.datetime.now(), chat=chan, text=".")
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=CallbackQuery(
+            id=str(h.uid), from_user=owner, chat_instance="c", data=f"hs:s:{g.gid}", message=m)))
+        assert await wait_until(lambda: g.state == "choose")
+        for u in users:
+            await h.tap(u, f"hs:c:{g.gid}:0")
+        assert await wait_until(lambda: g.state == "vote", 12)
+        for u in users:
+            await h.tap(u, f"hs:v:{g.gid}:{H.BOT_ID}")
+        assert await wait_until(lambda: g.state == "done")
+        assert await wait_until(lambda: any("انتهت اللعبة" in (getattr(c, "caption", None) or getattr(c, "text", None) or "")
+                                            for c in h.session.calls if type(c).__name__ in ("EditMessageCaption", "EditMessageText")
+                                            and c.chat_id == chan.id), 5)                 # المنشور الحي يتعدل ويعرض النتيجة
+        assert await wait_until(lambda: any("انتهت اللعبة" in (c.text or "") for c in h.session.calls
+                                            if type(c).__name__ == "SendMessage" and c.chat_id == -5000), 5)   # والنتيجة في التعليقات
+        assert not any(type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == chan.id for c in h.session.calls[1:]
+                       if "انتهت اللعبة" in (getattr(c, "text", None) or getattr(c, "caption", None) or ""))
+    run(go())

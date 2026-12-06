@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message, ReplyParameters
 
 from . import live, progress
@@ -25,14 +27,15 @@ from .ctx import Ctx
 from .errors import report
 from .expiry import LOBBY_EXPIRE_SECS, schedule_delete
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
-from .links import back_rows, open_private_rows
+from .links import back_rows, msg_url, open_private_rows
 from .mafia import name_taken
+from .mafia_game import BOT_ANCHOR, POST_ROOT, comment_link, parse_post_link
 from .texts import t
 from .thread_anchor import anchor_id, reply_anchored
 
 log = logging.getLogger(__name__)
 
-MIN_PLAYERS, MAX_PLAYERS = 5, 10
+MIN_PLAYERS, MAX_PLAYERS = 5, 15
 LOBBY_SECS = 120
 CHOOSE_SECS = 30
 INVESTIGATE_SECS = 300
@@ -62,6 +65,11 @@ class Game:
     lang: str
     reply_to: int | None
     thread: int | None = None
+    scope: str = "group"                 # group | channel
+    discuss_post: int | None = None      # رقم منشور القناة الذي يكون النقاش في تعليقاته
+    discuss_group: int | None = None
+    discuss_url: str = ""
+    chat_username: str | None = None
     players: dict = field(default_factory=dict)
     state: str = "lobby"                 # lobby | choose | investigate | vote | done
     live: int | None = None
@@ -104,7 +112,7 @@ def build_heist_router(ctx: Ctx) -> Router:
     msgs = Router(name="heist_msgs")
     msgs.message.filter(F.chat.type.in_({"group", "supergroup"}))
     cbs = Router(name="heist_cbs")
-    cbs.callback_query.filter(F.message.chat.type.in_({"group", "supergroup"}))
+    cbs.callback_query.filter(F.message.chat.type.in_({"group", "supergroup", "channel"}))
     pm = Router(name="heist_pm")
     pm.callback_query.filter(F.message.chat.type == "private")
 
@@ -131,7 +139,10 @@ def build_heist_router(ctx: Ctx) -> Router:
         await live.edit(bot, g.chat_id, g.live, text, markup)
 
     async def post(bot: Bot, g: Game, text: str, markup=None) -> int | None:
-        """مرحلة جديدة = رسالة جديدة (تصل كإشعار)، والسابقة تُزال أزرارها."""
+        """مرحلة جديدة = رسالة جديدة (تصل كإشعار)، والسابقة تُزال أزرارها. في القناة: المنشور الحي نفسه يتعدل."""
+        if g.scope == "channel":
+            await show(bot, g, text, markup)
+            return g.live
         if g.live is not None:
             try:
                 await bot.edit_message_reply_markup(chat_id=g.chat_id, message_id=g.live, reply_markup=None)
@@ -155,6 +166,22 @@ def build_heist_router(ctx: Ctx) -> Router:
             return True
         except TelegramAPIError:
             return False
+
+    async def cmt(bot: Bot, g: Game, text: str, markup=None) -> None:
+        """القناة: تحديث في تعليقات المنشور (رد على نسخته في مجموعة التعليقات). لا شيء إن لم تتوفر النسخة."""
+        if g.scope != "channel" or not g.discuss_post:
+            return
+        key = (g.chat_id, g.discuss_post)
+        root = POST_ROOT.get(key) or BOT_ANCHOR.get(key)
+        try:
+            if root:
+                await bot.send_message(root[0], text, parse_mode="HTML", reply_markup=markup,
+                                       reply_parameters=ReplyParameters(message_id=root[1], allow_sending_without_reply=False))
+            elif g.discuss_group:
+                sent = await bot.send_message(g.discuss_group, text, parse_mode="HTML", reply_markup=markup)
+                BOT_ANCHOR[key] = (g.discuss_group, sent.message_id)
+        except TelegramAPIError:
+            pass
 
     async def can_dm(bot: Bot, uid: int) -> bool:
         try:
@@ -180,7 +207,8 @@ def build_heist_router(ctx: Ctx) -> Router:
     def lobby_text(g: Game, left: int) -> str:
         L = g.lang
         return "\n".join([t(L, "hs_title"), "", t(L, "hs_players", n=len(g.players), names=names(g)),
-                          t(L, "hs_countdown", s=max(0, left), min=MIN_PLAYERS, max=MAX_PLAYERS), "", t(L, "hs_howto")])
+                          t(L, "hs_countdown", s=max(0, left), min=MIN_PLAYERS, max=MAX_PLAYERS), "", t(L, "hs_howto")]
+                         + ([t(L, "hs_discuss_line", link=g.discuss_url)] if g.discuss_url else []))
 
     def lobby_markup(g: Game):
         L = g.lang
@@ -269,7 +297,9 @@ def build_heist_router(ctx: Ctx) -> Router:
     async def investigate_phase(bot: Bot, g: Game) -> None:
         L = g.lang
         g.state = "investigate"
-        await post(bot, g, t(L, "hs_stolen", s=max(1, round(INVESTIGATE_SECS / 60))))
+        text = t(L, "hs_stolen", s=max(1, round(INVESTIGATE_SECS / 60)))
+        await post(bot, g, text)
+        await cmt(bot, g, text)
         await asyncio.sleep(INVESTIGATE_SECS)
 
     async def vote_phase(bot: Bot, g: Game) -> None:
@@ -282,6 +312,7 @@ def build_heist_router(ctx: Ctx) -> Router:
             rows.append([btn(t(Lp, "hs_vote_bot"), f"hs:v:{g.gid}:{BOT_ID}")])
             await dm(bot, p.uid, t(Lp, "hs_vote_dm", s=VOTE_SECS), kb(*rows))
         await post(bot, g, t(L, "hs_vote_live", s=VOTE_SECS), kb(*await open_private_rows(bot, L)))
+        await cmt(bot, g, t(L, "hs_vote_live", s=VOTE_SECS), kb(*await open_private_rows(bot, L)))
         end = time.monotonic() + VOTE_SECS
         while time.monotonic() < end and len(g.votes) < len(g.players):
             await asyncio.sleep(0.3)
@@ -320,10 +351,14 @@ def build_heist_router(ctx: Ctx) -> Router:
         verdict = t(L, "hs_caught" if caught else "hs_escaped")
         text = "\n".join([t(L, "hs_end_title"), thief_line, verdict, "", t(L, "hs_votes_line", v=counts_line(g)), "",
                           t(L, "hs_table_head"), *rows])
-        kb_end = kb([btn(t(L, "hs_again_btn"), "hs:new")], *chan_row(L, bot_link=True))
-        mid = await post(bot, g, text, kb_end)
-        if mid:
-            schedule_delete(bot, g.chat_id, [m for m in (g.live,) if m and m != mid], 3600)
+        if g.scope == "channel":                      # المنشور الحي يتعدل ليعرض النتيجة، وتُنشر أيضًا في التعليقات
+            await show(bot, g, text, kb(*chan_row(L, bot_link=True)))
+            await cmt(bot, g, text)
+        else:
+            kb_end = kb([btn(t(L, "hs_again_btn"), "hs:new")], *chan_row(L, bot_link=True))
+            mid = await post(bot, g, text, kb_end)
+            if mid:
+                schedule_delete(bot, g.chat_id, [m for m in (g.live,) if m and m != mid], 3600)
         for p in g.players.values():
             if db.is_admin(p.uid):
                 continue
@@ -352,15 +387,20 @@ def build_heist_router(ctx: Ctx) -> Router:
         g = games.get(c.message.chat.id)
         return g if g and g.gid == gid and g.state != "done" else None
 
-    async def open_lobby(bot: Bot, chat_id: int, user, reply_to, thread, L: str) -> bool:
+    async def open_lobby(bot: Bot, chat_id: int, user, reply_to, thread, L: str, g: Game | None = None) -> bool:
         db.upsert_user(user.id, user.full_name)
-        g = new_game(chat_id, user.id, user.full_name, reply_to, thread, L)
-        g.players[user.id] = Player(user.id, user.full_name)
+        if g is None:
+            g = new_game(chat_id, user.id, user.full_name, reply_to, thread, L)
+        if g.scope == "group":
+            g.players[user.id] = Player(user.id, user.full_name)
         games[chat_id] = g
         g.live = await send(bot, g, lobby_text(g, LOBBY_SECS), lobby_markup(g))
         if g.live is None:
             games.pop(chat_id, None)
             return False
+        if g.scope == "channel":
+            link = msg_url(chat_id, g.chat_username, g.live)
+            await cmt(bot, g, t(L, "hs_started_post", link=link), kb([btn(t(L, "hs_join_btn"), url=link)]))
         g.task = asyncio.create_task(run(bot, g))
         return True
 
@@ -487,6 +527,59 @@ def build_heist_router(ctx: Ctx) -> Router:
         g.votes[c.from_user.id] = target
         who = t(L, "hs_bot_name") if target == BOT_ID else esc(g.players[target].name)[:20]
         await c.answer(t(L, "hs_voted", name=who), show_alert=True)
+
+    # ── البدء في قناة يملكها المستخدم (من الخاص) ─────────────
+    class HeistPick(StatesGroup):
+        link = State()
+
+    @pm.callback_query(F.data.regexp(r"^hs:cs:-?\d+$"))
+    async def cb_channel_pick(c: CallbackQuery, state: FSMContext):
+        L = db.get_lang(c.from_user.id)
+        chat_id = int(c.data.split(":")[2])
+        if db.channel_owner(chat_id) != c.from_user.id:
+            await c.answer(t(L, "hs_host_only"), show_alert=True)
+            return
+        await c.answer()
+        await state.set_state(HeistPick.link)
+        await state.update_data(channel=chat_id)
+        await c.message.answer(t(L, "mf_post_ask"), parse_mode="HTML")
+
+    @root.message(HeistPick.link, F.text, F.chat.type == "private")
+    async def on_post_link(m: Message, state: FSMContext):
+        L = db.get_lang(m.from_user.id)
+        chat_id = (await state.get_data()).get("channel")
+        if not chat_id or db.channel_owner(chat_id) != m.from_user.id:
+            await state.clear()
+            await m.answer(t(L, "hs_host_only"))
+            return
+        found = parse_post_link(m.text or "")
+        if not found:
+            await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
+            return
+        username, internal, post_id, comment_id = found
+        try:
+            ch = await m.bot.get_chat(chat_id)
+        except TelegramAPIError:
+            await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
+            return
+        if (username and (ch.username or "").lower() != username.lower()) \
+                or (internal is not None and str(chat_id) != f"-100{internal}"):
+            await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
+            return
+        why = busy_or_cool(chat_id)
+        if why:
+            await m.answer(t(L, "hs_busy" if why == "busy" else "hs_cool"))
+            return
+        await state.clear()
+        CL = db.group_lang(chat_id)
+        g = new_game(chat_id, m.from_user.id, ch.title or "القناة", None, None, CL)
+        g.scope, g.discuss_post, g.chat_username = "channel", post_id, ch.username
+        g.discuss_group = getattr(ch, "linked_chat_id", None)
+        g.discuss_url = comment_link(ch.username, chat_id, post_id, int(f"{comment_id}99"))
+        if not await open_lobby(m.bot, chat_id, m.from_user, None, None, CL, g):
+            await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
+            return
+        await m.answer(t(L, "hs_channel_started", link=g.discuss_url), parse_mode="HTML")
 
     root.include_router(msgs)
     root.include_router(cbs)
