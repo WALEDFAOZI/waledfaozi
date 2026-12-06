@@ -2062,3 +2062,6 @@ T["en"]["mf_help_long"] = (
 "⚠️ After 3 rounds with no death or vote, a random player leaves.\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles stay secret to the end. Don't reveal yours!</i>")
+
+T["ar"]["mf_sniper_boss"] = "👔 <b>وكان زعيم المافيا!</b>"
+T["en"]["mf_sniper_boss"] = "👔 <b>And they were the Mafia Boss!</b>"

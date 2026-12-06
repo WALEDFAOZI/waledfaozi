@@ -129,3 +129,8 @@ def test_journalist_reveal_marks_used_and_names_the_role():
         assert txt and by[killer].first_name in txt[-1] and "القاتل" in txt[-1]
         g.task.cancel()
     run(go())
+
+
+def test_sniper_killing_boss_announces_boss():
+    from otaku_bot.texts import t
+    assert "زعيم المافيا" in t("ar", "mf_sniper_boss") and "Boss" in t("en", "mf_sniper_boss")
