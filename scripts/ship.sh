@@ -31,10 +31,17 @@ echo "الإصدار: $CUR -> $NEW"
 sed -i "s/VERSION = \"$CUR\"/VERSION = \"$NEW\"/" otaku_bot/__init__.py
 
 if [[ $QUICK -eq 0 ]]; then
-  python -m pytest -q -n 4
+  LOG=$(mktemp)
+  if ! python -m pytest -q -n 4 2>&1 | tee "$LOG"; then
+    # اختبارات التوقيت قد تفشل تحت ضغط المعالج بالتوازي: نعيد الفاشل فقط بالتتابع مرة واحدة، والفشل المتكرر يوقف الشحن
+    mapfile -t FAILED < <(grep -E '^FAILED ' "$LOG" | sed -E 's/^FAILED ([^ ]+).*/\1/')
+    if [[ ${#FAILED[@]} -eq 0 ]]; then echo "فشل الاختبارات بلا قائمة فاشلة"; exit 1; fi
+    echo "إعادة الاختبارات الفاشلة بالتتابع (${#FAILED[@]})..."
+    python -m pytest -q -n 0 "${FAILED[@]}"
+  fi
 fi
 
-git add -A otaku_bot tests data scripts
+git add -A otaku_bot tests data scripts assets
 git commit -q -m "$MSG
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

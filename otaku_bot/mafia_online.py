@@ -39,6 +39,7 @@ VOTE_SECS = 60
 MSG_GAP = 3.0         # ثوانٍ بين رسالتين من اللاعب نفسه
 MSG_MAX = 300         # أقصى طول للرسالة
 MAX_ROUNDS = 15
+QUIET_LIMIT = 3          # جولات متتالية بلا قتل ولا طرد قبل أن يختار القدر لاعبًا يخرج
 ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯"}
 
 
@@ -59,6 +60,7 @@ class Room:
     night_picks: dict = field(default_factory=dict)     # قاتل -> هدف
     night_actions: dict = field(default_factory=dict)   # دور -> هدف
     last_protect: int | None = None
+    quiet: int = 0                                     # جولات متتالية بلا قتل ولا طرد
     ammo: int = M.SNIPER_AMMO                          # رصاصات القناص المتبقية
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُعاد التحقيق معهم حتى يخلص الجميع
     mayor_revealed: bool = False
@@ -553,6 +555,13 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                         await joker_pick(bot, room, out)
                 else:
                     await broadcast(bot, room, "mf_no_exec", photo="no_exec.jpg")
+                room.quiet = 0 if (res.victims or res.sniper_dead or out is not None) else room.quiet + 1
+                if room.quiet >= QUIET_LIMIT and len(alive(room)) >= 3 and not _finished(room):   # القدر يختار لاعبًا يخرج
+                    room.quiet = 0
+                    fated = rng.choice(alive(room))
+                    fated.alive = False
+                    await say(bot, fated.uid, t(L_(fated.uid), "mf_you_died"), photo="you_died.jpg")
+                    await broadcast(bot, room, "mf_quiet_death", name=esc(fated.name), photo="night_kill.jpg")
                 if _finished(room) or room.round >= MAX_ROUNDS:        # سقف الجولات: تعادل بدل لعبة بلا نهاية
                     return await finish(bot, room)
         except Exception as e:  # noqa: BLE001

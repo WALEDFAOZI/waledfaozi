@@ -148,3 +148,25 @@ def test_owner_in_an_online_room_can_reveal_the_roles_and_names_refresh_each_nig
         assert room.seats[3].name == "Moayad Ali"                    # الاسم المعدَّل يظهر من الليلة الأولى
         room.task.cancel()
     run(go())
+
+
+def test_three_quiet_rounds_make_fate_remove_a_player_in_online_mafia(monkeypatch):
+    from otaku_bot import mafia as M2
+    monkeypatch.setattr(M2, "resolve_night", lambda roles, alive, night: M2.Result(
+        victim=None, victims=[], saved=False, detective=None, sniper=None, sniper_dead=[]))     # ليالٍ هادئة دائمًا
+
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 6)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        for u in users:
+            await h.tap(u, "mo:j")
+        assert await wait_until(lambda: len(MO.rooms) == 1, 10)
+        # لا أحد يتصرف: لا قتل ولا تصويت، فبعد 3 جولات هادئة يختار القدر لاعبًا
+        assert await wait_until(lambda: any("اختار القدر" in (getattr(c, "text", "") or getattr(c, "caption", "") or "")
+                                            for c in h.session.calls), 60)
+        for rm in list(MO.rooms.values()):
+            rm.state = "done"
+    run(go())
