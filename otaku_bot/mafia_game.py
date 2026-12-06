@@ -1267,8 +1267,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     jtext = t(L, "mf_journal_res", name=esc(g.players[jid].name), role=t(L, "mf_r_" + shown))
                     if shown == "citizen" and boss_possible(g):
                         jtext += " " + t(L, "mf_boss_note")
-                    await show(bot, g, jtext, None)
-                    await post_discuss(bot, g, jtext)
+                    await show(bot, g, jtext, None, photo="journalist.jpg")
+                    await post_discuss(bot, g, jtext, photo="journalist.jpg")
                 current_roles = {p.uid: p.role for p in g.players.values()}
                 w = M.winner(current_roles, {p.uid for p in alive_players(g)})
                 if w:
