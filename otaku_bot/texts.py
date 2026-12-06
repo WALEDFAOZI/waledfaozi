@@ -1933,6 +1933,7 @@ _HS.update({
     "hs_join_btn": ("🎮 اللعبة", "🎮 The game"),
     "hs_started_post": ("💎 <b>بدأت لعبة سارق الجوهرة!</b>\nاضغط «اللعبة» وشارك قبل ما تنتهي المهلة.", "💎 <b>A Jewel Thief game has started!</b>\nTap «The game» to join before time runs out."),
     "hs_vote_cmt": ("🗳 بدأ التصويت! صوّتوا في المنشور.", "🗳 Voting has started! Vote on the post."),
+    "hs_vote_dm": ("🗳 بدأ التصويت! عندك {s} ثانية لاختيار السارق. اضغط الزر وصوّت في الرسالة.", "🗳 Voting has started! You have {s}s to pick the thief. Tap the button and vote on the message."),
     "hs_vote_btn": ("🗳 صوّت الآن", "🗳 Vote now"),
     "hs_discuss_btn": ("💬 النقاش في التعليقات", "💬 Discussion in the comments"),
     "hs_lobby_hint": ("👆 اضغط «شارك» ليفتح لك البوت في الخاص وتنضم. اللاعب يستلم رقمه وخياراته في الخاص.", "👆 Tap «Join» to open the bot privately and join. Your number and choices arrive there."),

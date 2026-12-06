@@ -400,6 +400,11 @@ def build_heist_router(ctx: Ctx) -> Router:
         await post(bot, g, vote_text(g, g.vote_secs), vote_markup(g))
         if g.live:
             await cmt(bot, g, t(L, "hs_vote_cmt"), kb([btn(t(L, "hs_vote_btn"), url=msg_url(g.chat_id, g.chat_username, g.live))]), photo=True)   # صورة + زر، بلا رابط في النص
+        if g.live:                                             # رسالة خاصة لكل لاعب فيها زر يودي لرسالة التصويت
+            link = msg_url(g.chat_id, g.chat_username, g.live)
+            for p in g.players.values():
+                Lp = db.get_lang(p.uid)
+                await dm(bot, p.uid, t(Lp, "hs_vote_dm", s=g.vote_secs), kb([btn(t(Lp, "hs_vote_btn"), url=link)]))
         g.dirty, last = False, time.monotonic()
         while time.monotonic() < end and len(g.votes) < len(g.players):
             now = time.monotonic()

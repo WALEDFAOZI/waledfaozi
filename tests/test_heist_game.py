@@ -95,6 +95,8 @@ def test_full_game_thief_caught():
         assert any("السارق رقمه" in x and str(g.thief_num) in x for x in dm_texts(h, third.id))    # من اختار «لا» يصله رقم السارق أيضًا
         assert any("تمت السرقة" in x for x in gtexts(h))
         assert await wait_until(lambda: g.state == "vote")
+        vote_dm = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == third.id and "بدأ التصويت" in (c.text or "")]
+        assert vote_dm and vote_dm[0].reply_markup.inline_keyboard[0][0].url          # رسالة خاصة بزر يودي للتصويت
         for u in users:
             tgt = first.id if u.id != first.id else second.id
             await gtap(h, u, f"hs:v:{g.gid}:{tgt}")
