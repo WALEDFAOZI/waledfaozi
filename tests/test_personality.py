@@ -22,17 +22,18 @@ def test_questions_are_balanced_and_interleaved():
     per_axis = {}
     for axis, sign, _, _ in P.QUESTIONS:
         per_axis.setdefault(axis, []).append(sign)
-    assert P.N == 30 and len(P.QUESTIONS) >= 40
+    assert P.N == 40 and len(P.QUESTIONS) >= 40
     assert len(set(P.ORDER)) == P.N
 
 
-def test_bank_is_large_and_each_test_shows_thirty_balanced():
+def test_bank_is_large_and_each_test_shows_forty_balanced():
     assert len(P.QUESTIONS) >= 60
     for seed in range(10):
         order = P.order_for(seed)
-        assert len(order) == 30 and len(set(order)) == 30
-        per_axis = [sum(1 for i in order if P.QUESTIONS[i][0] == a) for a in range(4)]
-        assert min(per_axis) >= 6 and max(per_axis) <= 9
+        assert len(order) == 40 and len(set(order)) == 40
+        for a in range(4):                                                    # 10 لكل محور: 5 موافقة + 5 معكوسة
+            sg = [P.QUESTIONS[i][1] for i in order if P.QUESTIONS[i][0] == a]
+            assert len(sg) == 10 and sg.count(1) == 5 and sg.count(-1) == 5
     assert P.order_for(1) != P.order_for(2)                                  # اختبارات مختلفة
 
 
@@ -50,7 +51,7 @@ def test_flow_from_games_menu_to_result_with_back_button():
         assert any(f"سؤال 2/{P.N}" in x for x in h.session.texts())
         await h.tap(u, "pb:0")                                # رجوع للسؤال الأول
         assert any(f"سؤال 1/{P.N}" in x for x in h.session.texts())
-        ans = "3" * P.N
+        ans = "3" * len(P.sequence(0, "3" * P.N))
         await h.tap(u, f"pa:0{ans}")                          # إجابات كاملة = النتيجة
         assert any("نمط شخصيتك" in x for x in h.session.texts())
     run(go())
@@ -75,7 +76,7 @@ def test_finished_test_is_saved_to_profile_and_shown_with_same_type_characters()
         go_btn = h.session.calls[-1].reply_markup.inline_keyboard[0][0].callback_data   # pa:<seed>
         seed = go_btn[3]
         ans = ""
-        for _ in range(P.N):
+        for _ in range(len(P.sequence(int(seed), "3" * P.N))):
             await h.tap(u, f"pa:{seed}{ans}3")
             ans += "3"
         code = P.saved_type(h.db, u.id)
@@ -83,3 +84,34 @@ def test_finished_test_is_saved_to_profile_and_shown_with_same_type_characters()
         lines = P.profile_lines(h.db, u.id, "ar")
         assert lines and code in lines[0]                               # يظهر في الملف الشخصي
     run(go())
+
+
+def test_borderline_axes_get_refinement_questions_and_clear_ones_do_not():
+    seed = 3
+    order = P.order_for(seed)
+    clear = "".join("5" if P.QUESTIONS[i][1] > 0 else "1" for i in order)     # كل المحاور واضحة
+    assert P.borderline_axes(seed, clear) == [] and len(P.sequence(seed, clear)) == P.N
+    flat = "3" * P.N                                                          # كلها قريبة من التوازن: 4 أسئلة تدقيق لكل محور
+    seq = P.sequence(seed, flat)
+    assert len(seq) == P.N + 16 and len(set(seq)) == len(seq)
+    extra = seq[P.N:]
+    for a in range(4):
+        sg = [P.QUESTIONS[i][1] for i in extra if P.QUESTIONS[i][0] == a]
+        assert len(sg) == 4 and sg.count(1) == 2 and sg.count(-1) == 2
+    r = P.compute("3" * len(seq), seed)
+    assert len(r["code"]) == 4 and r["total"] == len(seq)
+    # أسئلة التدقيق تحسم محورًا متعادلًا: كل أسئلة التدقيق «تنطبق» على الجانب A
+    a_side = flat + "".join("5" if P.QUESTIONS[i][1] > 0 else "1" for i in extra)
+    assert P.compute(a_side, seed)["code"] == "ESTJ"
+    assert len(a_side) + 4 * 0 <= 56                                          # يتسع في callback_data (64 بايت)
+
+
+def test_tie_does_not_favor_a_fixed_side():
+    codes = {P.compute("3" * 56, seed)["code"] for seed in range(10)}
+    assert len(codes) > 1                                                     # التعادل التام لا يعطي دائمًا ESTJ
+
+
+def test_result_shows_strength_and_balance_note():
+    seed = 2
+    r = P.result_text(seed, "3" * len(P.sequence(seed, "3" * P.N)), "ar")
+    assert "متوازن تقريبًا" in r and "قريب من التوازن" in r

@@ -110,55 +110,96 @@ QUESTIONS = [
     (3, -1, "أفضّل أن أترك القرار للحظة التي تأتي فيها الفكرة.", "I prefer to leave the decision to the moment the idea comes."),
 ]
 
-# كل اختبار يعرض 30 سؤالًا من البنك (80). الاختيار يعتمد على "بذرة" (0..9) يحملها الزر،
-# فيختلف الاختبار من مرة لأخرى مع بقائه متوازنًا بين المحاور وبين الجانبين.
-SHOW = 30
+# كل اختبار: 40 سؤالًا أساسيًا (10 لكل محور: 5 موافقة + 5 معكوسة، فيلغي التحيّز نحو «موافق» نفسه)،
+# يختارها «بذرة» (0..9) يحملها الزر فيختلف الاختبار من مرة لأخرى. وإن كان محور قريبًا من التوازن (±BORDER%)
+# تُضاف 4 أسئلة تدقيق (2+2) من بقية البنك لذلك المحور فقط، فتُحسم النتيجة بدل أن تُحسب بالصدفة.
+PER_AXIS = 10
+SHOW = PER_AXIS * 4
+BORDER = 12                 # أقل من هذا البعد عن 50% = محور قريب من التوازن
+EXTRA_EACH = 4
+STRONG = (10, 25, 40)       # حدود الوصف: متوازن / خفيف / متوسط / قوي
+
+
+def _axis_items(axis: int, sign: int) -> list[int]:
+    return [i for i, q in enumerate(QUESTIONS) if q[0] == axis and q[1] == sign]
+
+
+def _interleave(pos: list[int], neg: list[int]) -> list[int]:
+    out = []
+    for x, y in zip(pos, neg):
+        out += [x, y]
+    return out
 
 
 def order_for(seed: int) -> list[int]:
+    """الأسئلة الأساسية: 5 موافقة + 5 معكوسة لكل محور، مرتّبة بالتناوب بين المحاور."""
     rng = random.Random(seed * 7919 + 13)
-    buckets = []
+    per = []
     for axis in range(4):
-        pos = [i for i, q in enumerate(QUESTIONS) if q[0] == axis and q[1] > 0]
-        neg = [i for i, q in enumerate(QUESTIONS) if q[0] == axis and q[1] < 0]
+        pos, neg = _axis_items(axis, +1), _axis_items(axis, -1)
         rng.shuffle(pos)
         rng.shuffle(neg)
-        mixed = []
-        for x, y in zip(pos, neg):
-            mixed += [x, y]
-        buckets.append(mixed)
-    order = []
-    for k in range(max(len(x) for x in buckets)):
-        for axis in range(4):
-            if k < len(buckets[axis]):
-                order.append(buckets[axis][k])
-    # نأخذ من كل محور عددًا متساويًا تقريبًا، ثم نرتّب التناوب بين المحاور
-    picked = order[:SHOW]
-    rng.shuffle(picked)
-    return picked
+        per.append(_interleave(pos[:PER_AXIS // 2], neg[:PER_AXIS // 2]))
+    order = [per[axis][k] for k in range(PER_AXIS) for axis in range(4)]
+    return order
 
 
 ORDER = order_for(0)
 N = SHOW
 
 
-def compute(answers: str, seed: int = 0) -> dict:
-    """answers: أرقام 1..5 بنفس ترتيب order_for(seed). يرجع النسب لكل محور ونمط الحروف."""
-    order = order_for(seed)
-    raw = [0.0] * 4
-    count = [0] * 4
-    for pos, ch in enumerate(answers):
-        qi = order[pos]
-        axis, sign, _, _ = QUESTIONS[qi]
+def _scores(order: list[int], answers: str) -> list[dict]:
+    raw, count = [0.0] * 4, [0] * 4
+    for pos, ch in enumerate(answers[:len(order)]):
+        axis, sign, _, _ = QUESTIONS[order[pos]]
         raw[axis] += sign * (int(ch) - 3)
         count[axis] += 1
+    out = []
+    for axis in range(4):
+        denom = 2 * max(1, count[axis])
+        out.append({"raw": raw[axis], "pct_a": max(0, min(100, round(50 + raw[axis] / denom * 50)))})
+    return out
+
+
+def borderline_axes(seed: int, main_answers: str) -> list[int]:
+    sc = _scores(order_for(seed), main_answers[:N])
+    return [a for a in range(4) if abs(sc[a]["pct_a"] - 50) < BORDER]
+
+
+def sequence(seed: int, answers: str = "") -> list[int]:
+    """ترتيب الأسئلة كاملًا: الأساسية، ثم أسئلة التدقيق للمحاور القريبة من التوازن (تُحدَّد بعد إكمال الأساسية)."""
+    order = order_for(seed)
+    if len(answers) < N:
+        return order
+    rng = random.Random(seed * 104729 + 7)
+    used = set(order)
+    extra: list[int] = []
+    for axis in borderline_axes(seed, answers):
+        pos = [i for i in _axis_items(axis, +1) if i not in used]
+        neg = [i for i in _axis_items(axis, -1) if i not in used]
+        rng.shuffle(pos)
+        rng.shuffle(neg)
+        extra += _interleave(pos[:EXTRA_EACH // 2], neg[:EXTRA_EACH // 2])
+    return order + extra
+
+
+def compute(answers: str, seed: int = 0) -> dict:
+    """answers: أرقام 1..5 بنفس ترتيب sequence(seed, answers). يرجع النسب لكل محور ونمط الحروف."""
+    order = sequence(seed, answers)
+    sc = _scores(order, answers)
+    border = set(borderline_axes(seed, answers)) if len(answers) >= N else set()
     res = []
     for axis, (a, b, *_rest) in enumerate(AXES):
-        denom = 2 * max(1, sum(1 for i in order if QUESTIONS[i][0] == axis))
-        pct_a = max(0, min(100, round(50 + raw[axis] / denom * 50)))
-        res.append({"a": a, "b": b, "pct_a": pct_a, "pct_b": 100 - pct_a,
-                    "letter": a if pct_a >= 50 else b})
-    return {"axes": res, "code": "".join(x["letter"] for x in res)}
+        pct_a = sc[axis]["pct_a"]
+        if pct_a == 50:                                  # تعادل تام: لا نحيّز لجانب ثابت، نأخذ آخر إجابة غير محايدة في المحور
+            last = [QUESTIONS[order[i]][1] * (int(ch) - 3) for i, ch in enumerate(answers[:len(order)])
+                    if QUESTIONS[order[i]][0] == axis and ch != "3"]
+            letter = (a if last[-1] > 0 else b) if last else (a if seed % 2 == 0 else b)
+        else:
+            letter = a if pct_a > 50 else b
+        res.append({"a": a, "b": b, "pct_a": pct_a, "pct_b": 100 - pct_a, "letter": letter,
+                    "refined": axis in border and len(order) > N})
+    return {"axes": res, "code": "".join(x["letter"] for x in res), "total": len(order)}
 
 
 @lru_cache(maxsize=1)
@@ -196,10 +237,11 @@ def bar(pct: int, n: int = 10) -> str:
     return "▰" * k + "▱" * (n - k)
 
 
-def question_text(pos: int, L: str, seed: int = 0) -> str:
-    qi = order_for(seed)[pos]
-    _, _, ar, en = QUESTIONS[qi]
-    return t(L, "ps_q", n=pos + 1, total=N, q=(ar if L == "ar" else en))
+def question_text(pos: int, L: str, seed: int = 0, ans: str = "") -> str:
+    seq = sequence(seed, ans[:N])                       # أسئلة التدقيق تتحدد بعد إكمال الأساسية
+    _, _, ar, en = QUESTIONS[seq[pos]]
+    txt = t(L, "ps_q", n=pos + 1, total=len(seq), q=(ar if L == "ar" else en))
+    return (t(L, "ps_refine") + "\n" + txt) if pos >= N else txt
 
 
 def question_markup(seed: int, ans: str, L: str):
@@ -219,8 +261,12 @@ def result_text(seed: int, ans: str, uid_lang: str) -> str:
         name_a = AXES[idx][2 if L == "ar" else 4]
         name_b = AXES[idx][3 if L == "ar" else 5]
         lines.append(f"<b>{name_a}</b> {ax['pct_a']}%  {bar(ax['pct_a'])}  {ax['pct_b']}% <b>{name_b}</b>")
-        lines.append(t(L, "ps_closer", side=name_a if ax["pct_a"] >= 50 else name_b,
-                       pct=max(ax["pct_a"], ax["pct_b"])))
+        dist = abs(ax["pct_a"] - 50)
+        level = "ps_lv0" if dist < STRONG[0] else "ps_lv1" if dist < STRONG[1] else "ps_lv2" if dist < STRONG[2] else "ps_lv3"
+        side = name_a if ax["letter"] == AXES[idx][0] else name_b
+        lines.append(t(L, "ps_closer", side=side, pct=max(ax["pct_a"], ax["pct_b"])) + " · " + t(L, level))
+        if dist < STRONG[0]:
+            lines.append(t(L, "ps_border", a=name_a, b=name_b))
     names = anime_by_type().get(r["code"], [])
     if names:
         lines.append("")
@@ -250,12 +296,12 @@ def build_persona_router(ctx) -> Router:
         await c.message.answer(t(L, "ps_intro", n=N), parse_mode="HTML",
                                reply_markup=kb([btn(t(L, "ps_go"), f"pa:{seed}")]))
 
-    @r.callback_query(F.data.regexp(r"^pa:\d[1-5]{0,%d}$" % (N)))
+    @r.callback_query(F.data.regexp(r"^pa:\d[1-5]{0,%d}$" % (N + 4 * EXTRA_EACH)))
     async def answer(c: CallbackQuery):
         L = lang(c.from_user.id)
         seed, ans = int(c.data[3]), c.data[4:]
         await c.answer()
-        if len(ans) >= N:
+        if len(ans) >= len(sequence(seed, ans[:N])):
             code = compute(ans, seed)["code"]
             db.set_setting(PERSONA_KEY.format(uid=c.from_user.id), code)     # يُحفظ في الملف الشخصي
             await c.message.answer(result_text(seed, ans, L) + "\n\n" + t(L, "ps_saved"), parse_mode="HTML", reply_markup=kb(
@@ -263,17 +309,17 @@ def build_persona_router(ctx) -> Router:
             return
         pos = len(ans)
         try:
-            await c.message.edit_text(question_text(pos, L, seed), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
+            await c.message.edit_text(question_text(pos, L, seed, ans), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
         except Exception:  # noqa: BLE001
-            await c.message.answer(question_text(pos, L, seed), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
+            await c.message.answer(question_text(pos, L, seed, ans), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
 
-    @r.callback_query(F.data.regexp(r"^pb:\d[1-5]{0,%d}$" % (N - 1)))
+    @r.callback_query(F.data.regexp(r"^pb:\d[1-5]{0,%d}$" % (N + 4 * EXTRA_EACH - 1)))
     async def back(c: CallbackQuery):
         await c.answer()
         L = lang(c.from_user.id)
         seed, ans = int(c.data[3]), c.data[4:]
         try:
-            await c.message.edit_text(question_text(len(ans), L, seed), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
+            await c.message.edit_text(question_text(len(ans), L, seed, ans), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
         except Exception:  # noqa: BLE001
-            await c.message.answer(question_text(len(ans), L, seed), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
+            await c.message.answer(question_text(len(ans), L, seed, ans), parse_mode="HTML", reply_markup=question_markup(seed, ans, L))
     return r

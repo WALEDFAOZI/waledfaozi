@@ -699,21 +699,27 @@ T["en"].update({"gp_top_week": "📅 <b>Group top · This week</b>", "gp_top_all
 
 T["ar"].update({
     "btn_persona": "🧬 نمط الشخصية", "ps_go": "ابدأ الاختبار",
-    "ps_intro": "🧬 <b>اختبار نمط الشخصية</b>\n{n} سؤالًا قصيرًا. جاوب بدون تفكير طويل، وقيّم كل عبارة من 1 (لا تنطبق عليّ) إلى 5 (تنطبق عليّ تمامًا).\nالنتيجة تُظهر لك قربك من كل جانب، وشخصيات أنمي من نفس النمط.",
+    "ps_intro": "🧬 <b>اختبار نمط الشخصية</b>\n{n} سؤالًا. جاوب كما أنت فعلًا في العادة، لا كما تتمنى أن تكون، وقيّم كل عبارة من 1 (لا تنطبق عليّ) إلى 5 (تنطبق عليّ تمامًا).\nإن كان بعض محاورك قريبًا من التوازن نضيف أسئلة تدقيق قليلة لحسمه.\nالنتيجة تُظهر لك قربك من كل جانب، وشخصيات أنمي من نفس النمط.",
     "ps_q": "🧬 <b>سؤال {n}/{total}</b>\n{q}\n\n<i>1 = لا تنطبق عليّ · 5 = تنطبق عليّ تمامًا</i>",
     "ps_back": "↩️ السؤال السابق", "ps_again": "🔄 أعد الاختبار",
     "ps_res_head": "🧬 <b>نمط شخصيتك: {code}</b>",
     "ps_closer": "↳ أقرب إلى <b>{side}</b> ({pct}%)",
+    "ps_lv0": "متوازن تقريبًا", "ps_lv1": "ميل خفيف", "ps_lv2": "ميل متوسط", "ps_lv3": "ميل قوي",
+    "ps_border": "⚖️ قريب من التوازن بين {a} و{b}: قد يتبدل جانبك حسب الموقف.",
+    "ps_refine": "🔎 <i>أسئلة تدقيق: بعض محاورك قريبة من التوازن، فنضيف أسئلة لحسمها.</i>",
     "ps_anime_head": "🎭 <b>شخصيات أنمي من نمط {code}</b> (أشهر 10):",
     "ps_anime_soon": "🎭 قائمة شخصيات هذا النمط قيد الإعداد.",
 })
 T["en"].update({
     "btn_persona": "🧬 Personality type", "ps_go": "Start the test",
-    "ps_intro": "🧬 <b>Personality type test</b>\n{n} short statements. Answer quickly, rate each from 1 (doesn't describe me) to 5 (describes me perfectly).\nYou'll see how close you are to each side, and anime characters of the same type.",
+    "ps_intro": "🧬 <b>Personality type test</b>\n{n} statements. Answer as you really are in everyday life, not as you wish to be; rate each from 1 (doesn't describe me) to 5 (describes me perfectly).\nIf an axis is close to balanced we add a few refinement questions.\nYou'll see how close you are to each side, and anime characters of the same type.",
     "ps_q": "🧬 <b>Question {n}/{total}</b>\n{q}\n\n<i>1 = not me · 5 = very much me</i>",
     "ps_back": "↩️ Previous question", "ps_again": "🔄 Retake the test",
     "ps_res_head": "🧬 <b>Your type: {code}</b>",
     "ps_closer": "↳ Closer to <b>{side}</b> ({pct}%)",
+    "ps_lv0": "nearly balanced", "ps_lv1": "slight lean", "ps_lv2": "moderate lean", "ps_lv3": "strong lean",
+    "ps_border": "⚖️ Close to balanced between {a} and {b}: your side may shift by situation.",
+    "ps_refine": "🔎 <i>Refinement questions: some axes are close to balanced, so we add a few to settle them.</i>",
     "ps_anime_head": "🎭 <b>Anime characters of type {code}</b> (top 10):",
     "ps_anime_soon": "🎭 The character list for this type is coming soon.",
 })
