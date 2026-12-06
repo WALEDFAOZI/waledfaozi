@@ -13,7 +13,7 @@ from aiogram import F, Router
 from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, Message
 
-from .bot import btn, esc, kb
+from .bot import esc
 from .config import ROOT
 from .texts import t
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import random
 
-from .art import BLACK, Canvas, has_jp, font, shape
+from .art import BLACK, Canvas
 
 SKIN = (255, 228, 210)
 HAIRS = [(43, 27, 77), (31, 42, 68), (91, 42, 134), (138, 45, 59), (36, 90, 70), (60, 48, 40)]

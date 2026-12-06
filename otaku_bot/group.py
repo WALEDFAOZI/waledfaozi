@@ -29,7 +29,6 @@ from .thread_anchor import ANON_ADMIN_ID, anchor_id, identity
 from .expiry import LOBBY_EXPIRE_SECS
 from .usererr import explain
 from .errors import report
-from .timeutil import week_start
 
 log = logging.getLogger(__name__)
 

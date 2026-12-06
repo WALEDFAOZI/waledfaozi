@@ -15,7 +15,6 @@ from . import board, progress
 from .bot import btn, kb
 from .ctx import Ctx
 from .html_util import esc
-from .texts import t
 from .timeutil import _local
 
 log = logging.getLogger(__name__)

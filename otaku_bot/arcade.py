@@ -13,7 +13,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandStart
 from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message, ReplyParameters
 
-from . import live, ui
+from . import live
 from . import renderlimit
 from .resultcard import make_match_card
 from .bot import btn, esc, kb
