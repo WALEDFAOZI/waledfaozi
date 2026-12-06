@@ -70,7 +70,7 @@ def test_boss_does_not_kill_and_is_revealed_with_detective_note_when_voted_out()
         for u in [u for u in users if g.players[u.id].alive and u.id != boss]:
             await gtap(h, u, f"mf:v:{g.gid}:{boss}")
         assert await wait_until(lambda: any("كان من المافيا وكان زعيم المافيا" in x for x in group_texts(h)), 10)
-        assert g.boss_out
+        assert not g.players[boss].alive and not MG.boss_possible(g)            # خرج الزعيم: لا يُضاف التوضيح بعدها
         g.task.cancel()
     run(go())
 

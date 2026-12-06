@@ -125,7 +125,6 @@ class Game:
     quiet: int = 0                    # جولات متتالية بلا قتل ولا طرد
     ammo: int = M.SNIPER_AMMO         # رصاصات القناص المتبقية
     journal_used: bool = False        # الصحفي استخدم قدرته (مرة واحدة تنجح)
-    boss_out: bool = False            # كُشف زعيم المافيا علنًا (طُرد أو قُتل)
     skip_won: bool = False            # الحكم انتهى بتخطّي الأغلبية (لا تعادل)
     discuss_group: int | None = None  # مجموعة التعليقات المربوطة بالقناة (احتياط إن لم تصل نسخة المنشور)
     chat_username: str | None = None  # اسم القناة العام (إن وُجد): روابط الرسائل تفتح للجميع
@@ -203,8 +202,8 @@ def journalist_ready(g: Game) -> bool:
 
 
 def boss_possible(g: Game) -> bool:
-    """هل في اللعبة زعيم مافيا لم يُكشف بعد؟ (يُوضَّح للمحقق والصحفي أن «المواطن» قد يكون زعيمًا متخفيًا)."""
-    return any(p.role == "boss" for p in g.players.values()) and not g.boss_out
+    """يُوضَّح للمحقق والصحفي أن «المواطن» قد يكون زعيمًا متخفيًا: فقط مع 3 قتلة وما دام الزعيم لم يخرج من اللعبة."""
+    return g.killers >= M.BOSS_KILLERS and any(p.role == "boss" and p.alive for p in g.players.values())
 
 
 def sniper_active(g: Game) -> bool:
@@ -405,7 +404,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         took = t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name))
         if g.players[victim].role == "boss":                    # زعيم المافيا: يُكشف أنه كان من المافيا وزعيمها
             took += "\n" + t(L, "mf_joker_victim_boss")
-            g.boss_out = True
         elif g.players[victim].role == "killer":                # من المافيا: يُكشف
             took += "\n" + t(L, "mf_joker_victim_mafia")
         elif g.reveal_death:
@@ -1244,8 +1242,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 res = resolve_night(g)
                 g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
                 for v in [*res.victims, *res.sniper_dead]:
-                    if g.players[v].role == "boss":                # قُتل برصاصة القناص: يُعلن أنه مافيا فيُكشف
-                        g.boss_out = True
                     g.players[v].alive = False
                 night_deaths = bool(res.victims or res.sniper_dead)
                 await announce_morning(bot, g, res)
@@ -1298,8 +1294,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     if last in ("killer", "boss"):                # قاتل أو زعيم سقط: كشف درامي في الرسالة الحيّة
                         left_k = sum(1 for q in g.players.values() if q.alive and M.is_mafia(q.role))
                         text = t(L, "mf_executed_boss" if last == "boss" else "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
-                        if last == "boss":
-                            g.boss_out = True
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
                         text += "\n" + role_line(g, out)
                     pic = "exec_killer.jpg" if M.is_mafia(last) else None if last == "joker" else "exec_citizen.jpg"
@@ -1405,7 +1399,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
              "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
              "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
-             "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used", "boss_out")
+             "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used")
 
     def _states() -> dict:
         try:
