@@ -23,11 +23,11 @@ CHALLENGE_SECS = 60                # زر «تحدّني» يعمل دقيقة �
 WORDS = {"ايديي", "أيديي", "ايدي", "أيدي", "ايديه", "my id", "myid"}
 TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
-           "streak": "يوم متتالي", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
+           "streak": "يوم متتالي", "acc": "دقة الإجابات", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز",
            "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني (10 أسئلة)", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
-           "streak": "day streak", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
+           "streak": "day streak", "acc": "Answer accuracy", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins",
            "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)", "channel": "Channel", "group": "Group", "members": "Members"},
 }
@@ -71,8 +71,8 @@ def build_myid_router(ctx: Ctx) -> Router:
         rank = f"#{p['rank']}" if p.get("rank") else "—"
         lo, hi = progress.xp_for(lv), progress.xp_for(lv + 1)
         head = f"🪪 <b>{name}</b>{handle}\n🆔 <code>{uid}</code>"
-        rows = [f"🏆 <b>{best:.1f}</b> · {esc(title)} · 🥇 {rank}",
-                f"⭐ Lv.{lv} {progress.bar((xp - lo) / max(1, hi - lo))} · 🎯 {acc}"]
+        rows = [head, f"🏆 <b>{best:.1f}</b> · {esc(title)} · 🥇 {rank}",
+                f"⭐ Lv.{lv} {progress.bar((xp - lo) / max(1, hi - lo))} · 🎯 {T['acc']} {acc}"]
         D = "—"
         rows.append(f"🔥 {(u['streak'] if u else 0)} {T['streak']}")
         rows.append(f"📅 {T['week']}: {('#' + str(p['weekly_rank'])) if p.get('weekly_rank') else D}")
@@ -103,7 +103,7 @@ def build_myid_router(ctx: Ctx) -> Router:
             except Exception:  # noqa: BLE001
                 pass
         rows.append(f"🎖 {T['role']}: {role}")
-        text = head + "\n<blockquote expandable>" + "\n".join(rows) + "</blockquote>"
+        text = "<blockquote expandable>" + "\n".join(rows) + "</blockquote>"
         return text, best, title
 
     @r.message(F.text, F.text.func(lambda s: bool(s) and s.strip(" !؟?.").lower() in WORDS))
