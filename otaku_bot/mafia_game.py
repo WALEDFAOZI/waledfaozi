@@ -133,9 +133,6 @@ class Game:
     repeat: int = 0                   # كم مرة تتكرر اللعبة تلقائيًا بعد انتهائها (بعد AUTO_REPEAT_SECS ثانية)
 
 
-_TPL = Path(__file__).resolve().parent.parent / "assets" / "templates"
-CARD_TEMPLATES = {"town": (_TPL / "town_win.png", (60, 450, 1194, 1110)),
-                  "mafia": (_TPL / "mafia_win.png", (60, 480, 1194, 1112))}
 REPEAT_STEPS = (0, 1, 2, 3, 5, 10)
 AUTO_REPEAT_SECS = 15
 _BG: set = set()                      # مهام التكرار التلقائي (نحتفظ بمراجعها)

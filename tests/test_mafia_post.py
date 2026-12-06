@@ -448,13 +448,8 @@ def test_auto_repeat_starts_a_new_game_in_the_same_message_after_the_delay():
     run(go())
 
 
-def test_mafia_result_card_renders_and_startgroup_mafia_opens_a_lobby():
+def test_startgroup_mafia_opens_a_lobby():
     from aiogram.types import MessageEntity
-    from otaku_bot.resultcard import make_mafia_card
-    from otaku_bot.art import find_font
-    rows = [(f"P{i}", "القاتل" if i == 0 else "مواطن", "mafia" if i == 0 else "citizen") for i in range(8)]
-    card = make_mafia_card("فاز المواطنون", rows, "8 لاعبين")
-    assert card is None if not find_font() else card[:2] == b"\xff\xd8"      # JPEG
 
     async def go():
         MG.games.clear()
@@ -471,12 +466,7 @@ def test_mafia_result_card_renders_and_startgroup_mafia_opens_a_lobby():
     run(go())
 
 
-def test_ready_made_end_cards_render_for_both_winners():
-    from otaku_bot.art import find_font
-    rows = [(f"P{i}", "القاتل" if i < 3 else "مواطن", "mafia" if i < 3 else "citizen") for i in range(15)]
-    stats = [("الجولات", "4"), ("الناجون", "6"), ("المافيا", "3"), ("اللاعبون", "15")]
-    for key, (path, panel) in MG.CARD_TEMPLATES.items():
-        assert path.is_file(), key
-        from otaku_bot.resultcard import make_template_card
-        img = make_template_card(str(path), rows, stats, panel)
-        assert (img is None) if not find_font() else img[:2] == b"\xff\xd8"
+def test_win_images_exist_for_both_teams():
+    from pathlib import Path
+    ev = Path(MG.__file__).resolve().parent.parent / "assets" / "events"
+    assert (ev / "win_town.jpg").is_file() and (ev / "win_mafia.jpg").is_file()
