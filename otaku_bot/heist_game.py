@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass, field
 
 from aiogram import Bot, F, Router
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramNetworkError
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -76,6 +76,7 @@ class Game:
     choices: dict = field(default_factory=dict)      # uid -> هل اختار السرقة
     votes: dict = field(default_factory=dict)        # uid -> uid مُصوَّت عليه (BOT_ID = البوت)
     thief: int | None = None                         # uid السارق، أو BOT_ID إن لم يسرق أحد
+    thief_num: int = 0                               # الرقم المُعلَن في الخبر: رقم السارق، أو رقم عشوائي لو كان البوت
     dirty: bool = True
     start_now: bool = False
     user_stop: bool = False
@@ -167,6 +168,18 @@ def build_heist_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             return False
 
+    async def back_safe(bot: Bot, g: Game, L: str) -> list:
+        try:
+            return await back_rows(bot, g.chat_id, g.live, L)
+        except TelegramAPIError:                              # انقطاع شبكة عابر لا يوقف اللعبة: نكمل بلا زر «العودة»
+            return []
+
+    async def open_safe(bot: Bot, L: str) -> list:
+        try:
+            return await open_private_rows(bot, L)
+        except TelegramAPIError:
+            return []
+
     async def cmt(bot: Bot, g: Game, text: str, markup=None) -> None:
         """القناة: تحديث في تعليقات المنشور (رد على نسخته في مجموعة التعليقات). لا شيء إن لم تتوفر النسخة."""
         if g.scope != "channel" or not g.discuss_post:
@@ -244,6 +257,8 @@ def build_heist_router(ctx: Ctx) -> Router:
                     await phase(bot, g)
                 except asyncio.CancelledError:
                     raise
+                except TelegramNetworkError:                  # مهلة شبكة عابرة: تُسجَّل فقط ولا تُزعج المالك
+                    log.warning("heist phase %s: telegram network error in %s", phase.__name__, g.chat_id)
                 except Exception as e:  # noqa: BLE001
                     log.exception("heist phase %s failed in %s", phase.__name__, g.chat_id)
                     await report(bot, ctx, "سارق الجوهرة", e, f"المحادثة {g.chat_id} · {phase.__name__}")
@@ -271,7 +286,7 @@ def build_heist_router(ctx: Ctx) -> Router:
         rng.shuffle(uids)
         for i, uid in enumerate(uids, 1):
             g.players[uid].order = i
-        back = await back_rows(bot, g.chat_id, g.live, L)
+        back = await back_safe(bot, g, L)
         n = len(uids)
         failed: list = []
         for p in g.players.values():
@@ -281,7 +296,7 @@ def build_heist_router(ctx: Ctx) -> Router:
             if not await dm(bot, p.uid, t(Lp, "hs_choose_dm", order=p.order, n=n, s=CHOOSE_SECS), markup):
                 failed.append(p)
         warn = ("\n" + t(L, "hs_dm_fail", names="، ".join(esc(p.name) for p in failed))) if failed else ""   # لا تتوقف اللعبة: من لم يصله يُحسب «لا»
-        await post(bot, g, t(L, "hs_choose_live", s=CHOOSE_SECS) + warn, kb(*await open_private_rows(bot, L)))
+        await post(bot, g, t(L, "hs_choose_live", s=CHOOSE_SECS) + warn, kb(*await open_safe(bot, L)))
         end = time.monotonic() + CHOOSE_SECS
         while time.monotonic() < end and len(g.choices) < len(g.players):
             await asyncio.sleep(0.3)
@@ -289,6 +304,8 @@ def build_heist_router(ctx: Ctx) -> Router:
             p.steal = bool(g.choices.get(p.uid, False))
         order_of = {p.uid: p.order for p in g.players.values()}
         g.thief = decide_thief(order_of, {p.uid for p in g.players.values() if p.steal})
+        # الخبر العلني يذكر رقم السارق؛ والبوت يأخذ رقمًا عشوائيًا من أرقام اللاعبين فيبدو كأن لاعبًا سرق
+        g.thief_num = rng.randint(1, len(g.players)) if g.thief == BOT_ID else g.players[g.thief].order
         for p in g.players.values():                           # معلومات خاصة: السارق نفسه، والمحاولون بعده
             Lp = db.get_lang(p.uid)
             if g.thief == p.uid:
@@ -299,7 +316,7 @@ def build_heist_router(ctx: Ctx) -> Router:
     async def investigate_phase(bot: Bot, g: Game) -> None:
         L = g.lang
         g.state = "investigate"
-        text = t(L, "hs_stolen", s=max(1, round(INVESTIGATE_SECS / 60)))
+        text = t(L, "hs_stolen", s=max(1, round(INVESTIGATE_SECS / 60)), num=g.thief_num or "?")
         await post(bot, g, text)
         await cmt(bot, g, text)
         await asyncio.sleep(INVESTIGATE_SECS)

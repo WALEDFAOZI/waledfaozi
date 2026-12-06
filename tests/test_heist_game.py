@@ -114,7 +114,8 @@ def test_bot_is_thief_when_nobody_steals_and_tie_frees_thief():
         for u in users:
             await h.tap(u, f"hs:c:{g.gid}:0")
         assert await wait_until(lambda: g.state == "investigate")
-        assert g.thief == H.BOT_ID
+        assert g.thief == H.BOT_ID and 1 <= g.thief_num <= 5          # البوت يعلن رقمًا كأنه لاعب
+        assert any(f"<b>{g.thief_num}</b>" in x for x in gtexts(h))
         assert await wait_until(lambda: g.state == "vote")
         ids = [u.id for u in users]
         for i, u in enumerate(users):                       # كل واحد على شخص مختلف: تعادل

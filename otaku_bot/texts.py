@@ -1891,17 +1891,17 @@ _HS = {
         "1️⃣ يصلك في الخاص رقم دخولك للغرفة (سري)، وتختار: 🦹 أسرق أو 🙅 لا (30 ثانية).\n"
         "2️⃣ السارق هو صاحب أصغر رقم بين من اختار السرقة، ويعرف بنفسه فقط.\n"
         "3️⃣ من حاول بعد السارق يصله: «سُرقت من شخص دخل الغرفة قبلك»، فيعرف أن السارق رقمه أصغر منه.\n"
-        "4️⃣ من اختار «لا» لا يصله شيء. وإن لم يسرق أحد فالبوت هو السارق!\n"
-        "5️⃣ نقاش حر في المجموعة 5 دقائق، والأرقام قد تكون كذبًا.\n"
-        "6️⃣ تصويت بأزرار على الرسالة (60 ثانية) على السارق أو على 🤖 البوت، ومن لم يصوّت يُحسب كأنه صوّت على نفسه.\n"
+        "4️⃣ من اختار «لا» لا يصله شيء. وإن لم يسرق أحد فالبوت هو السارق ويُعلَن رقم عشوائي مثل أي لاعب!\n5️⃣ الخبر العلني يذكر رقم السارق، فمن يقول رقمه بصدق؟\n"
+        "6️⃣ نقاش حر في المجموعة 5 دقائق، والأرقام قد تكون كذبًا.\n"
+        "7️⃣ تصويت بأزرار على الرسالة (60 ثانية) على السارق أو على 🤖 البوت، ومن لم يصوّت يُحسب كأنه صوّت على نفسه.\n"
         "🏆 السارق الناجي +300 · من كشفه +100 · من كشف أن السارق البوت +200. التعادل ينجّي السارق.</blockquote>",
         "<blockquote expandable>📖 <b>How to play</b>\n"
         "1️⃣ You get a secret order number in DM and choose 🦹 Steal or 🙅 Pass (30s).\n"
         "2️⃣ The thief is the lowest number among those who chose to steal; only they know.\n"
         "3️⃣ Anyone who tried after the thief is told it was stolen by someone who entered before them, so they know the thief's number is lower.\n"
-        "4️⃣ Those who passed learn nothing. If nobody steals, the bot is the thief!\n"
-        "5️⃣ 5 minutes of open discussion in the group; numbers can be lies.\n"
-        "6️⃣ Vote with buttons on the message (60s) for a player or 🤖 the bot; no vote counts as a vote for yourself.\n"
+        "4️⃣ Those who passed learn nothing. If nobody steals, the bot is the thief and a random number is announced like any player!\n5️⃣ The public news names the thief's number, so who tells the truth about theirs?\n"
+        "6️⃣ 5 minutes of open discussion in the group; numbers can be lies.\n"
+        "7️⃣ Vote with buttons on the message (60s) for a player or 🤖 the bot; no vote counts as a vote for yourself.\n"
         "🏆 Surviving thief +300 · catching them +100 · catching the bot-thief +200. A tie lets the thief escape.</blockquote>"),
     "hs_join": ("✅ شارك", "✅ Join"), "hs_leave": ("🚪 انسحب", "🚪 Leave"),
     "hs_start": ("▶️ ابدأ الآن", "▶️ Start now"), "hs_cancel": ("❌ إلغاء", "❌ Cancel"),
@@ -1918,8 +1918,8 @@ _HS = {
                      "🦹 <b>You stole the jewel and got away with it!</b>\nNow blend in with the others without being exposed."),
     "hs_stolen_before": ("😬 سُرقت من شخص دخل الغرفة قبلك! فشلت محاولتك.",
                          "😬 It was stolen by someone who entered the room before you! Your attempt failed."),
-    "hs_stolen": ("💎 <b>تمت السرقة!</b>\nالجوهرة اختفت، والسارق بينكم أو… هو البوت 😈\nناقشوا {s} دقائق.",
-                  "💎 <b>The jewel is gone!</b>\nThe thief is among you or… the bot 😈\nDiscuss for {s} minutes."),
+    "hs_stolen": ("💎 <b>تمت السرقة!</b>\nالجوهرة اختفت، والسارق هو الداخل رقم <b>{num}</b> 🕵️\nناقشوا {s} دقائق: من يكذب في رقمه؟",
+                  "💎 <b>The jewel is gone!</b>\nThe thief is entrant number <b>{num}</b> 🕵️\nDiscuss for {s} minutes: who is lying about their number?"),
     "hs_vote_live": ("🗳 <b>من السارق؟</b> صوّتوا بالأزرار، باقي {s} ثانية.", "🗳 <b>Who is the thief?</b> Vote with the buttons, {s}s left."),
     "hs_vote_note": ("🤫 تصويتك سري، وتقدر تغيّره. من لم يصوّت يُحسب كأنه صوّت على نفسه.", "🤫 Your vote is secret and can be changed. No vote counts as a vote for yourself."),
     "hs_vote_cmt": ("🗳 بدأ التصويت! صوّتوا في المنشور: {link}", "🗳 Voting has started! Vote on the post: {link}"),
