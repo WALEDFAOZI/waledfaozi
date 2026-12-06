@@ -1940,7 +1940,7 @@ _HS = {
     "hs_busy": ("فيه لعبة شغالة الآن", "A game is already running"), "hs_cool": ("انتظر قليلًا قبل لعبة جديدة", "Wait a bit before a new game"),
     "hs_gone": ("انتهت هذه اللعبة", "This game is over"), "hs_already": ("أنت مشارك بالفعل", "You already joined"),
     "hs_full": ("اكتمل العدد", "The game is full"), "hs_joined": ("✅ انضممت", "✅ Joined"), "hs_left": ("🚪 انسحبت", "🚪 Left"),
-    "hs_host_only": ("للمضيف أو الأدمن فقط", "Host or admins only"),
+    "hs_host_only": ("هذا الزر للمشرفين فقط", "Admins only"),
 }
 _HS.update({
     "hs_discuss_line": ("💬 النقاش في التعليقات: <a href=\"{link}\">افتح التعليقات</a>", "💬 Discussion in the comments: <a href=\"{link}\">open comments</a>"),
