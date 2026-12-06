@@ -3,7 +3,7 @@
 كل لاعب يستلم في الخاص رقم ترتيبه العشوائي ويختار «أسرق» أو «لا» خلال 30 ثانية.
 السارق هو أول من اختار السرقة حسب الترتيب، ومن اختارها بعده يُقال له «سُرقت قبلك» (محاولة فاشلة).
 من اختار «لا» لا يعرف شيئًا. وإن لم يسرق أحد، فالسارق هو البوت (وإعلان السرقة نفسه في الحالتين).
-بعدها تحقيق حرّ في المجموعة 5 دقائق، ثم تصويت سري في الخاص (والبوت أحد الخيارات).
+بعدها تحقيق حرّ في المجموعة 5 دقائق، ثم تصويت بالأزرار على الرسالة الحيّة (والبوت أحد الخيارات).
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ MIN_PLAYERS, MAX_PLAYERS = 5, 15
 LOBBY_SECS = 120
 CHOOSE_SECS = 30
 INVESTIGATE_SECS = 300
-VOTE_SECS = 30
+VOTE_SECS = 60
 COOLDOWN_SECS = 60
 EDIT_GAP = 3.0
 PTS_THIEF = 300           # السارق نجا من التصويت
@@ -239,15 +239,14 @@ def build_heist_router(ctx: Ctx) -> Router:
                 await show(bot, g, t(L, "hs_too_few", min=MIN_PLAYERS), None)
                 schedule_delete(bot, g.chat_id, [g.live], LOBBY_EXPIRE_SECS)
                 return
-            unreachable = [p for p in g.players.values() if not await can_dm(bot, p.uid)]
-            if unreachable:                                    # من لم يفتح البوت في الخاص لا يقدر يلعب
-                g.state = "done"
-                await show(bot, g, t(L, "hs_dm_fail", names="، ".join(esc(p.name) for p in unreachable)), None)
-                return
-            await choose_phase(bot, g)
-            await investigate_phase(bot, g)
-            await vote_phase(bot, g)
-            await finish(bot, g)
+            for phase in (choose_phase, investigate_phase, vote_phase, finish):   # اللعبة لا تتوقف: خطأ في مرحلة يُبلَّغ عنه وتكمل التي بعدها
+                try:
+                    await phase(bot, g)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    log.exception("heist phase %s failed in %s", phase.__name__, g.chat_id)
+                    await report(bot, ctx, "سارق الجوهرة", e, f"المحادثة {g.chat_id} · {phase.__name__}")
         except asyncio.CancelledError:
             await show(bot, g, t(L, "hs_stopped"), None)
             raise
@@ -274,12 +273,15 @@ def build_heist_router(ctx: Ctx) -> Router:
             g.players[uid].order = i
         back = await back_rows(bot, g.chat_id, g.live, L)
         n = len(uids)
+        failed: list = []
         for p in g.players.values():
             Lp = db.get_lang(p.uid)
             markup = kb([btn(t(Lp, "hs_btn_steal"), f"hs:c:{g.gid}:1", style="danger"),
                          btn(t(Lp, "hs_btn_pass"), f"hs:c:{g.gid}:0")], *back)
-            await dm(bot, p.uid, t(Lp, "hs_choose_dm", order=p.order, n=n, s=CHOOSE_SECS), markup)
-        await post(bot, g, t(L, "hs_choose_live", s=CHOOSE_SECS), kb(*await open_private_rows(bot, L)))
+            if not await dm(bot, p.uid, t(Lp, "hs_choose_dm", order=p.order, n=n, s=CHOOSE_SECS), markup):
+                failed.append(p)
+        warn = ("\n" + t(L, "hs_dm_fail", names="، ".join(esc(p.name) for p in failed))) if failed else ""   # لا تتوقف اللعبة: من لم يصله يُحسب «لا»
+        await post(bot, g, t(L, "hs_choose_live", s=CHOOSE_SECS) + warn, kb(*await open_private_rows(bot, L)))
         end = time.monotonic() + CHOOSE_SECS
         while time.monotonic() < end and len(g.choices) < len(g.players):
             await asyncio.sleep(0.3)
@@ -302,20 +304,35 @@ def build_heist_router(ctx: Ctx) -> Router:
         await cmt(bot, g, text)
         await asyncio.sleep(INVESTIGATE_SECS)
 
+    def vote_markup(g: Game):
+        L = g.lang
+        btns = [btn(f"🗳 {p.name[:20]}", f"hs:v:{g.gid}:{p.uid}") for p in g.players.values()]
+        btns.append(btn(t(L, "hs_vote_bot"), f"hs:v:{g.gid}:{BOT_ID}"))
+        return kb(*[btns[i:i + 2] for i in range(0, len(btns), 2)])
+
+    def vote_text(g: Game, left: int) -> str:
+        L = g.lang
+        rows = [f"{'✅' if p.uid in g.votes else '⏳'} {esc(p.name)}" for p in g.players.values()]
+        return "\n".join([t(L, "hs_vote_live", s=max(0, left)), "", *rows, "", t(L, "hs_vote_note")])
+
     async def vote_phase(bot: Bot, g: Game) -> None:
+        """التصويت بأزرار على الرسالة الحيّة نفسها (في القناة يتعدل المنشور): يظهر من صوّت فقط لا لمن."""
         L = g.lang
         g.state = "vote"
         g.votes = {}
-        for p in g.players.values():
-            Lp = db.get_lang(p.uid)
-            rows = [[btn(q.name[:24], f"hs:v:{g.gid}:{q.uid}")] for q in g.players.values() if q.uid != p.uid]
-            rows.append([btn(t(Lp, "hs_vote_bot"), f"hs:v:{g.gid}:{BOT_ID}")])
-            await dm(bot, p.uid, t(Lp, "hs_vote_dm", s=VOTE_SECS), kb(*rows))
-        await post(bot, g, t(L, "hs_vote_live", s=VOTE_SECS), kb(*await open_private_rows(bot, L)))
-        await cmt(bot, g, t(L, "hs_vote_live", s=VOTE_SECS), kb(*await open_private_rows(bot, L)))
         end = time.monotonic() + VOTE_SECS
+        await post(bot, g, vote_text(g, VOTE_SECS), vote_markup(g))
+        if g.live:
+            await cmt(bot, g, t(L, "hs_vote_cmt", link=msg_url(g.chat_id, g.chat_username, g.live)))
+        g.dirty, last = False, time.monotonic()
         while time.monotonic() < end and len(g.votes) < len(g.players):
+            now = time.monotonic()
+            if g.dirty and now - last >= EDIT_GAP:
+                g.dirty, last = False, now
+                await show(bot, g, vote_text(g, math.ceil(end - now)), vote_markup(g))
             await asyncio.sleep(0.3)
+        for p in g.players.values():                           # من لم يصوّت كأنه صوّت على نفسه (مثل المافيا)
+            g.votes.setdefault(p.uid, p.uid)
 
     def counts_line(g: Game) -> str:
         counts: dict[int, int] = {}
@@ -331,6 +348,8 @@ def build_heist_router(ctx: Ctx) -> Router:
     async def finish(bot: Bot, g: Game) -> None:
         L = g.lang
         g.state = "done"
+        if g.thief is None:                                    # مرحلة الاختيار تعطّلت: البوت هو السارق
+            g.thief = BOT_ID
         accused = winners_of_vote(g.votes)
         caught = accused is not None and accused == g.thief
         pts: dict[int, int] = {}
@@ -512,21 +531,25 @@ def build_heist_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             pass
 
-    @pm.callback_query(F.data.regexp(r"^hs:v:\d+:\d+$"))
+    @cbs.callback_query(F.data.regexp(r"^hs:v:\d+:\d+$"))
     async def cb_vote(c: CallbackQuery):
-        L = db.get_lang(c.from_user.id)
+        L = db.group_lang(c.message.chat.id)
         _, _, gid, tgt = c.data.split(":")
-        g = find_game(int(gid))
-        if not g or g.state != "vote" or c.from_user.id not in g.players:
+        g = get_game(c, int(gid))
+        if not g or g.state != "vote":
             await c.answer(t(L, "hs_gone"), show_alert=True)
+            return
+        if c.from_user.id not in g.players:
+            await c.answer(t(L, "hs_not_player"), show_alert=True)
             return
         target = int(tgt)
         if target == c.from_user.id or (target != BOT_ID and target not in g.players):
             await c.answer(t(L, "hs_bad_vote"), show_alert=True)
             return
-        g.votes[c.from_user.id] = target
+        g.votes[c.from_user.id] = target                    # يسمح بتغيير الصوت قبل انتهاء الوقت
+        g.dirty = True
         who = t(L, "hs_bot_name") if target == BOT_ID else esc(g.players[target].name)[:20]
-        await c.answer(t(L, "hs_voted", name=who), show_alert=True)
+        await c.answer(t(L, "hs_voted", name=who))
 
     # ── البدء في قناة يملكها المستخدم (من الخاص) ─────────────
     class HeistPick(StatesGroup):

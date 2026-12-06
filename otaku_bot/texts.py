@@ -1893,7 +1893,7 @@ _HS = {
         "3️⃣ من حاول بعد السارق يصله: «سُرقت من شخص دخل الغرفة قبلك»، فيعرف أن السارق رقمه أصغر منه.\n"
         "4️⃣ من اختار «لا» لا يصله شيء. وإن لم يسرق أحد فالبوت هو السارق!\n"
         "5️⃣ نقاش حر في المجموعة 5 دقائق، والأرقام قد تكون كذبًا.\n"
-        "6️⃣ تصويت سري في الخاص على السارق أو على 🤖 البوت.\n"
+        "6️⃣ تصويت بأزرار على الرسالة (60 ثانية) على السارق أو على 🤖 البوت، ومن لم يصوّت يُحسب كأنه صوّت على نفسه.\n"
         "🏆 السارق الناجي +300 · من كشفه +100 · من كشف أن السارق البوت +200. التعادل ينجّي السارق.</blockquote>",
         "<blockquote expandable>📖 <b>How to play</b>\n"
         "1️⃣ You get a secret order number in DM and choose 🦹 Steal or 🙅 Pass (30s).\n"
@@ -1901,13 +1901,13 @@ _HS = {
         "3️⃣ Anyone who tried after the thief is told it was stolen by someone who entered before them, so they know the thief's number is lower.\n"
         "4️⃣ Those who passed learn nothing. If nobody steals, the bot is the thief!\n"
         "5️⃣ 5 minutes of open discussion in the group; numbers can be lies.\n"
-        "6️⃣ Secret vote in DM on a player or 🤖 the bot.\n"
+        "6️⃣ Vote with buttons on the message (60s) for a player or 🤖 the bot; no vote counts as a vote for yourself.\n"
         "🏆 Surviving thief +300 · catching them +100 · catching the bot-thief +200. A tie lets the thief escape.</blockquote>"),
     "hs_join": ("✅ شارك", "✅ Join"), "hs_leave": ("🚪 انسحب", "🚪 Leave"),
     "hs_start": ("▶️ ابدأ الآن", "▶️ Start now"), "hs_cancel": ("❌ إلغاء", "❌ Cancel"),
     "hs_too_few": ("⚠️ لازم {min} لاعبين على الأقل. أُلغيت اللعبة.", "⚠️ Need at least {min} players. Game cancelled."),
-    "hs_dm_fail": ("⚠️ ما قدرت أراسل: {names}\nلازم يفتحون البوت في الخاص ثم تعيدون اللعبة.",
-                   "⚠️ Could not DM: {names}\nThey must open the bot privately, then restart."),
+    "hs_dm_fail": ("⚠️ ما وصل الخاص لـ: {names}\nلازم يفتحون البوت في الخاص، واللعبة مكمّلة وخياراتهم «لا».",
+                   "⚠️ Could not DM: {names}\nThey must open the bot privately; the game continues and they count as «Pass»."),
     "hs_stopped": ("🛑 أُوقفت اللعبة.", "🛑 Game stopped."),
     "hs_crashed": ("⚠️ توقفت اللعبة بسبب خطأ فني.", "⚠️ The game stopped due to a technical error."),
     "hs_btn_steal": ("🦹 أسرق", "🦹 Steal"), "hs_btn_pass": ("🙅 لا", "🙅 Pass"),
@@ -1920,8 +1920,10 @@ _HS = {
                          "😬 It was stolen by someone who entered the room before you! Your attempt failed."),
     "hs_stolen": ("💎 <b>تمت السرقة!</b>\nالجوهرة اختفت، والسارق بينكم أو… هو البوت 😈\nناقشوا {s} دقائق.",
                   "💎 <b>The jewel is gone!</b>\nThe thief is among you or… the bot 😈\nDiscuss for {s} minutes."),
-    "hs_vote_dm": ("🗳 من السارق؟ عندك {s} ثانية.", "🗳 Who is the thief? You have {s}s."),
-    "hs_vote_live": ("🗳 التصويت في الخاص! {s} ثانية.", "🗳 Vote in DM! {s}s."),
+    "hs_vote_live": ("🗳 <b>من السارق؟</b> صوّتوا بالأزرار، باقي {s} ثانية.", "🗳 <b>Who is the thief?</b> Vote with the buttons, {s}s left."),
+    "hs_vote_note": ("🤫 تصويتك سري، وتقدر تغيّره. من لم يصوّت يُحسب كأنه صوّت على نفسه.", "🤫 Your vote is secret and can be changed. No vote counts as a vote for yourself."),
+    "hs_vote_cmt": ("🗳 بدأ التصويت! صوّتوا في المنشور: {link}", "🗳 Voting has started! Vote on the post: {link}"),
+    "hs_not_player": ("ما شاركت في هذه اللعبة", "You are not in this game"),
     "hs_vote_bot": ("🤖 البوت", "🤖 The bot"), "hs_bot_name": ("البوت", "The bot"),
     "hs_voted": ("✅ صوّتت على {name}", "✅ You voted for {name}"),
     "hs_bad_vote": ("خيار غير صالح", "Invalid choice"),

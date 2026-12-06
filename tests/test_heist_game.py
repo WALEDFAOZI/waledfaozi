@@ -97,7 +97,7 @@ def test_full_game_thief_caught():
         assert await wait_until(lambda: g.state == "vote")
         for u in users:
             tgt = first.id if u.id != first.id else second.id
-            await h.tap(u, f"hs:v:{g.gid}:{tgt}")
+            await gtap(h, u, f"hs:v:{g.gid}:{tgt}")
         assert await wait_until(lambda: g.state == "done")
         assert await wait_until(lambda: any("انتهت اللعبة" in x for x in gtexts(h)), 5)
         res = [x for x in gtexts(h) if "انتهت اللعبة" in x][-1]
@@ -119,7 +119,7 @@ def test_bot_is_thief_when_nobody_steals_and_tie_frees_thief():
         ids = [u.id for u in users]
         for i, u in enumerate(users):                       # كل واحد على شخص مختلف: تعادل
             tgt = ids[(i + 1) % 5]
-            await h.tap(u, f"hs:v:{g.gid}:{tgt}")
+            await gtap(h, u, f"hs:v:{g.gid}:{tgt}")
         assert await wait_until(lambda: g.state == "done")
         assert await wait_until(lambda: any("انتهت اللعبة" in x for x in gtexts(h)), 5)
         res = [x for x in gtexts(h) if "انتهت اللعبة" in x][-1]
@@ -135,7 +135,7 @@ def test_bot_thief_found_scores_200_and_timeout_means_pass():
         assert g.thief == H.BOT_ID
         assert await wait_until(lambda: g.state == "vote")
         for u in users:
-            await h.tap(u, f"hs:v:{g.gid}:{H.BOT_ID}")
+            await gtap(h, u, f"hs:v:{g.gid}:{H.BOT_ID}")
         assert await wait_until(lambda: g.state == "done")
         assert await wait_until(lambda: any("انتهت اللعبة" in x for x in gtexts(h)), 5)
         assert [x for x in gtexts(h) if "انتهت اللعبة" in x][-1].count("+200") == 5
@@ -165,7 +165,7 @@ def test_self_vote_rejected():
         for u in users:
             await h.tap(u, f"hs:c:{g.gid}:0")
         assert await wait_until(lambda: g.state == "vote", 12)
-        await h.tap(users[0], f"hs:v:{g.gid}:{users[0].id}")
+        await gtap(h, users[0], f"hs:v:{g.gid}:{users[0].id}")
         assert users[0].id not in g.votes
         g.task.cancel()
     run(go())
@@ -200,7 +200,10 @@ def test_channel_game_from_private_edits_live_post_and_result_in_comments():
             await h.tap(u, f"hs:c:{g.gid}:0")
         assert await wait_until(lambda: g.state == "vote", 12)
         for u in users:
-            await h.tap(u, f"hs:v:{g.gid}:{H.BOT_ID}")
+            h.uid += 1
+            m = Message(message_id=g.live, date=dt.datetime.now(), chat=chan, text=".")
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=CallbackQuery(
+                id=str(h.uid), from_user=u, chat_instance="c", data=f"hs:v:{g.gid}:{H.BOT_ID}", message=m)))
         assert await wait_until(lambda: g.state == "done")
         assert await wait_until(lambda: any("انتهت اللعبة" in (getattr(c, "caption", None) or getattr(c, "text", None) or "")
                                             for c in h.session.calls if type(c).__name__ in ("EditMessageCaption", "EditMessageText")
@@ -209,4 +212,18 @@ def test_channel_game_from_private_edits_live_post_and_result_in_comments():
                                             if type(c).__name__ == "SendMessage" and c.chat_id == -5000), 5)   # والنتيجة في التعليقات
         assert not any(type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == chan.id for c in h.session.calls[1:]
                        if "انتهت اللعبة" in (getattr(c, "text", None) or getattr(c, "caption", None) or ""))
+    run(go())
+
+
+def test_non_voter_counts_as_self_vote_and_game_continues_when_dm_fails():
+    async def go():
+        h = Harness()
+        users, g = await start(h, 5)
+        for u in users:
+            await h.tap(u, f"hs:c:{g.gid}:0")
+        assert await wait_until(lambda: g.state == "vote", 12)
+        for u in users[1:]:
+            await gtap(h, u, f"hs:v:{g.gid}:{users[1].id if u.id != users[1].id else users[2].id}")
+        assert await wait_until(lambda: g.state == "done", 12)
+        assert g.votes[users[0].id] == users[0].id            # لم يصوّت = صوّت على نفسه
     run(go())
