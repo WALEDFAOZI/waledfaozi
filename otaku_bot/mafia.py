@@ -27,8 +27,25 @@ ROLES = {
     "joker": ("المجنون", TOWN),
     "mayor": ("العمدة", TOWN),
     "sniper": ("القناص", TOWN),
+    "journalist": ("الصحفي", TOWN),
+    "boss": ("زعيم المافيا", MAFIA),            # من المافيا لكن يبدو مواطنًا للمحقق والصحفي، ولا يقتل إلا بعد موت كل القتلة
 }
-SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper")   # فريدة: لا يتكرر أي منها
+SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist")   # فريدة: لا يتكرر أي منها
+MAFIA_ROLES = ("killer", "boss")
+BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
+
+
+def is_mafia(role: str | None) -> bool:
+    return role in MAFIA_ROLES
+
+
+def seen_role(role: str | None) -> str | None:
+    """الدور كما يراه المحقق والصحفي: زعيم المافيا يبدو مواطنًا."""
+    return "citizen" if role == "boss" else role
+
+
+def seen_team(role: str) -> str:
+    return TOWN if role == "boss" else ROLES[role][1]
 SNIPER_MIN = 10          # القناص يظهر من 10 لاعبين
 SNIPER_AMMO = 2          # رصاصتان في اللعبة كلها
 MIN_CITIZENS = 3
@@ -79,18 +96,22 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
     if n >= 10:                                  # المجنون يظهر من 10 لاعبين
         specials.append("joker")
         specials.append("sniper")
+    if n >= 11:                                  # الصحفي من 11 (حتى يبقى 3 مواطنين عاديين على الأقل)
+        specials.append("journalist")
     Config(killers=killers, specials=specials).validate(n)
     return killers, specials
 
 
-def assign(player_ids: list[int], cfg: Config, rng: random.Random) -> dict[int, str]:
-    """يوزّع الأدوار عشوائيًا. يرجع {uid: role_key}."""
+def assign(player_ids: list[int], cfg: Config, rng: random.Random, boss: bool = False) -> dict[int, str]:
+    """يوزّع الأدوار عشوائيًا. يرجع {uid: role_key}. boss=True: عند 3 قتلة يكون أحدهم زعيم المافيا."""
     cfg.validate(len(player_ids))
     ids = list(player_ids)
     rng.shuffle(ids)
     roles: dict[int, str] = {}
     for uid in ids[: cfg.killers]:
         roles[uid] = "killer"
+    if boss and cfg.killers >= BOSS_KILLERS:
+        roles[ids[cfg.killers - 1]] = "boss"
     rest = ids[cfg.killers:]
     for uid, role in zip(rest, cfg.specials):
         roles[uid] = role
@@ -108,6 +129,7 @@ class Night:
     check: int | None = None          # المحقق يكشف فريق هذا الهدف
     snipe: int | None = None          # هدف رصاصة القناص (None = لم يطلق)
     sniper: int | None = None         # القناص نفسه
+    journal: int | None = None        # هدف الصحفي (يُعلَن دوره علنًا)
 
 
 @dataclass
@@ -118,6 +140,7 @@ class Result:
     detective: tuple[int, str] | None = None   # (الهدف، الفريق) لو كشف المحقق
     sniper: tuple[int, int, str] | None = None  # (القناص، الهدف، النتيجة: mafia | citizen | saved | beaten) إن أطلق
     sniper_dead: list = field(default_factory=list)   # من مات برصاصة القناص (الهدف، وربما القناص نفسه)
+    journalist: tuple[int, str] | None = None  # (الهدف، دوره كما يظهر علنًا: الزعيم يظهر مواطنًا)
 
 
 def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Result:
@@ -140,7 +163,7 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
             victims.append(k)
     det = None
     if night.check in alive and roles.get(night.check) is not None:
-        det = (night.check, ROLES[roles[night.check]][1])
+        det = (night.check, seen_team(roles[night.check]))
     shot = None
     sniper_dead: list[int] = []
     if night.snipe is not None and night.sniper is not None and night.snipe in alive:
@@ -149,15 +172,18 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
             shot = (night.sniper, tgt, "saved")
         elif tgt in victims:                                  # المافيا سبقته على نفس الهدف: لا خبر علني ولا تُستهلك الرصاصة
             shot = (night.sniper, tgt, "beaten")
-        elif roles.get(tgt) == "killer":                      # أصاب مافيا: يموت وهو يكمل
+        elif is_mafia(roles.get(tgt)):                        # أصاب مافيا: يموت وهو يكمل
             shot = (night.sniper, tgt, "mafia")
             sniper_dead.append(tgt)
         else:                                                 # أصاب مواطنًا: يموت الاثنان
             shot = (night.sniper, tgt, "citizen")
             sniper_dead += [tgt, night.sniper]
         sniper_dead = [u for u in dict.fromkeys(sniper_dead) if u not in victims]
+    jr = None
+    if night.journal in alive and roles.get(night.journal) is not None:
+        jr = (night.journal, seen_role(roles[night.journal]))
     return Result(victim=victims[0] if victims else None, victims=victims, saved=saved, detective=det,
-                  sniper=shot, sniper_dead=sniper_dead)
+                  sniper=shot, sniper_dead=sniper_dead, journalist=jr)
 
 
 def strike_targets(picks: dict[int, int], alive: set[int], rng: random.Random, killers_alive: bool,
@@ -198,8 +224,8 @@ def vote(alive: set[int], ballots: dict[int, int], weights: dict[int, int] | Non
 def winner(roles: dict[int, str], alive: set[int], last_voted: str | None = None) -> str | None:
     """يرجع الفريق الفائز أو None لاستمرار اللعبة.
     last_voted: مفتاح دور الطرد الأخير (إن كان المجنون فيفوز وحده)."""
-    killers = [u for u in alive if roles.get(u) == "killer"]
-    others = [u for u in alive if roles.get(u) != "killer"]           # المجنون من المواطنين
+    killers = [u for u in alive if is_mafia(roles.get(u))]            # الزعيم من المافيا
+    others = [u for u in alive if not is_mafia(roles.get(u))]         # المجنون من المواطنين
     if not killers:
         return TOWN
     if len(killers) >= len(others):

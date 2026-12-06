@@ -1,0 +1,131 @@
+"""زعيم المافيا والصحفي: التوزيع، ظهور الزعيم كمواطن، قدرة الصحفي، وكشف الزعيم عند طرده."""
+import random
+
+from harness import Harness, run
+from otaku_bot import mafia as M
+from otaku_bot import mafia_game as MG
+from test_mafia_game import GROUP, dms_to, fast, gcmd, gtap, group_texts, wait_until  # noqa: F401  (fast: مؤقتات سريعة)
+
+
+def test_boss_only_with_three_killers_and_looks_like_citizen():
+    ids = list(range(1, 9))
+    cfg3 = M.Config(killers=3, specials=["detective"])
+    roles = M.assign(ids, cfg3, random.Random(1), boss=True)
+    assert sorted(roles.values()).count("killer") == 2 and list(roles.values()).count("boss") == 1   # الثلاثة: قاتلان + زعيم
+    assert "boss" not in M.assign(ids, cfg3, random.Random(1)).values()                               # بلا boss=True (الأونلاين) لا زعيم
+    cfg2 = M.Config(killers=2, specials=["detective"])
+    assert "boss" not in M.assign(ids, cfg2, random.Random(1), boss=True).values()                  # أقل من 3 قتلة: لا زعيم
+    boss = next(u for u, r in roles.items() if r == "boss")
+    res = M.resolve_night(roles, set(ids), M.Night(check=boss, journal=boss))
+    assert res.detective == (boss, M.TOWN) and res.journalist == (boss, "citizen")                   # يبدو مواطنًا للمحقق والصحفي
+    killer = next(u for u, r in roles.items() if r == "killer")
+    assert M.resolve_night(roles, set(ids), M.Night(check=killer)).detective[1] == M.MAFIA
+    assert M.resolve_night(roles, set(ids), M.Night(journal=killer)).journalist == (killer, "killer")
+
+
+def test_boss_counts_as_mafia_for_winning():
+    roles = {1: "boss", 2: "citizen", 3: "citizen", 4: "doctor"}
+    assert M.winner(roles, {1, 2, 3, 4}) is None
+    assert M.winner(roles, {1, 2}) == M.MAFIA          # زعيم مقابل مواطن واحد
+    assert M.winner(roles, {2, 3, 4}) == M.TOWN
+
+
+def test_auto_config_adds_journalist_from_eleven_and_stays_valid():
+    for n in range(5, 16):
+        k, sp = M.auto_config(n)
+        M.Config(killers=k, specials=sp).validate(n)
+        assert ("journalist" in sp) == (n >= 11)
+
+
+def test_boss_does_not_kill_and_is_revealed_with_detective_note_when_voted_out():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 9)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 3, ["detective"]
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        boss = next(u for u, r in roles.items() if r == "boss")
+        killers = [u for u, r in roles.items() if r == "killer"]
+        det = next(u for u, r in roles.items() if r == "detective")
+        assert len(killers) == 2
+        # الزعيم يعرف زملاءه، ولا تصله أزرار قتل ما دام القتلة أحياء
+        assert any("زعيم المافيا" in (c.text or "") and "دورك" in (c.text or "") for c in dms_to(h, boss))
+        assert not any(c.reply_markup and any("mf:n:" in (b.callback_data or "") for r in c.reply_markup.inline_keyboard for b in r)
+                       for c in dms_to(h, boss))
+        victim = next(u for u, r in roles.items() if r == "citizen")
+        await h.tap(by[killers[0]], f"mf:n:{g.gid}:killer:{victim}")
+        await h.tap(by[det], f"mf:n:{g.gid}:detective:{boss}")
+        assert await wait_until(lambda: g.voting), g.state
+        res = [c.text for c in dms_to(h, det) if "النتيجة" in (c.text or "")]
+        assert res and "ممكن يكون زعيم مافيا متخفي" in res[-1] and "المواطنون" in res[-1]        # يظهر مواطنًا مع التوضيح
+        for u in [u for u in users if g.players[u.id].alive and u.id != boss]:
+            await gtap(h, u, f"mf:v:{g.gid}:{boss}")
+        assert await wait_until(lambda: any("كان من المافيا وكان زعيم المافيا" in x for x in group_texts(h)), 10)
+        assert g.boss_out
+        g.task.cancel()
+    run(go())
+
+
+def test_journalist_announces_role_publicly_once_and_skip_keeps_ability():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 12)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["journalist"]
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        jr = next(u for u, r in roles.items() if r == "journalist")
+        killer = next(u for u, r in roles.items() if r == "killer")
+        cits = [u for u, r in roles.items() if r == "citizen"]
+        await h.tap(by[killer], f"mf:n:{g.gid}:killer:{cits[0]}")
+        await h.tap(by[jr], f"mf:n:{g.gid}:journalist:0")                 # تخطّي
+        assert await wait_until(lambda: g.voting), g.state
+        assert not g.journal_used and not any("الصحفي كشف" in x for x in group_texts(h))
+        g.task.cancel()
+    run(go())
+
+
+def test_journalist_reveal_marks_used_and_names_the_role():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 13)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["journalist"]
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        jr = next(u for u, r in roles.items() if r == "journalist")
+        killer = next(u for u, r in roles.items() if r == "killer")
+        cits = [u for u, r in roles.items() if r == "citizen"]
+        await h.tap(by[killer], f"mf:n:{g.gid}:killer:{cits[0]}")
+        await h.tap(by[jr], f"mf:n:{g.gid}:journalist:{killer}")
+        assert await wait_until(lambda: g.voting), g.state
+        assert g.journal_used
+        txt = [x for x in group_texts(h) if "الصحفي كشف" in x]
+        assert txt and by[killer].first_name in txt[-1] and "القاتل" in txt[-1]
+        g.task.cancel()
+    run(go())

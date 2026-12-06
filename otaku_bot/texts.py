@@ -1970,3 +1970,25 @@ _HS.update({
 for _k, (_ar, _en) in _HS.items():
     T["ar"][_k], T["en"][_k] = _ar, _en
 del _HS
+
+
+# ── الصحفي وزعيم المافيا ────────────────────────────────────
+_MF = {
+    "mf_r_journalist": ("الصحفي", "Journalist"), "mf_r_boss": ("زعيم المافيا", "Mafia Boss"),
+    "mf_desc_journalist": ("📰 أنت الصحفي، من المواطنين. مرة واحدة في اللعبة تختار لاعبًا فيُعلن البوت دوره أمام الجميع. إن تخطيت أو لم تختر أحدًا تقدر تختار في ليلة قادمة، ما لم تُقتل.",
+                           "📰 You're the Journalist, on the citizens' side. Once per game you pick a player and the bot announces their role publicly. If you skip or pick nobody, you can pick on a later night unless you die."),
+    "mf_desc_boss": ("👔 أنت زعيم المافيا. تظهر للمحقق والصحفي كأنك مواطن. لا تقتل ما دام عندك قتلة أحياء، فإن ماتوا جميعًا صار لك أن تقتل أنت.",
+                     "👔 You're the Mafia Boss. You appear as a citizen to the detective and the journalist. You don't kill while killers are alive; once they are all dead you take over the killing."),
+    "mf_n_journalist": ("📰 اختر لاعبًا ليُعلن البوت دوره أمام الجميع (مرة واحدة)، أو تخطَّ واختر في ليلة قادمة:",
+                        "📰 Pick a player whose role the bot will announce publicly (once), or skip and pick on a later night:"),
+    "mf_jr_skip": ("⏭ تخطّي هذه الليلة", "⏭ Skip tonight"),
+    "mf_jr_hold": ("تخطّيت. تقدر تختار في ليلة قادمة.", "Skipped. You can pick on a later night."),
+    "mf_journal_res": ("📰 <b>「 الصحفي كشف! 」</b>\n<b>{name}</b> دوره: <b>{role}</b>", "📰 <b>The journalist reveals!</b>\n<b>{name}</b>'s role: <b>{role}</b>"),
+    "mf_boss_note": ("(ممكن يكون زعيم مافيا متخفي)", "(could be a disguised Mafia Boss)"),
+    "mf_executed_boss": ("👔 <b>「 انكشف زعيم المافيا! 」</b>\n<b>{name}</b>\nسقط بالتصويت… وكان من المافيا وكان زعيم المافيا!\n<i>المافيا المتبقون: {left}</i>",
+                         "👔 <b>The Mafia Boss is exposed!</b>\n<b>{name}</b>\nVoted out… they were Mafia, and the Mafia Boss!\n<i>Mafia left: {left}</i>"),
+    "mf_joker_victim_boss": ("🔪 <b>وكان من المافيا وكان زعيم المافيا!</b>", "🔪 <b>They were Mafia, and the Mafia Boss!</b>"),
+}
+for _k, (_ar, _en) in _MF.items():
+    T["ar"][_k], T["en"][_k] = _ar, _en
+del _MF
