@@ -111,11 +111,12 @@ def test_full_game_rounds_vote_and_guess():
         idx = next(i for i, o in enumerate(g.guess_opts) if o["en"] == char_en)
         await gtap(h, by_id[out], f"sp:g:{g.gid}:{idx}")
         assert await wait_until(lambda: g.state == "done")
-        assert await wait_until(lambda: any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id
-                                            and "انتهت برا السالفة" in (c.caption or "") for c in h.session.calls), 10)   # النتيجة بطاقة صورة (الرسم يسبقها)
-        assert await wait_until(lambda: any(type(c).__name__ == "SendPhoto" and c.chat_id == host.id for c in h.session.calls), 5)
-        host_card = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == host.id
-                     and "انتهت برا السالفة" in (c.caption or "")]
+        assert await wait_until(lambda: any(type(c).__name__ == "SendMessage" and c.chat_id == GROUP.id
+                                            and "انتهت برا السالفة" in (c.text or "") for c in h.session.calls), 10)   # النتيجة نصًا (بلا بطاقة مرسومة)
+        assert await wait_until(lambda: any(type(c).__name__ == "SendMessage" and c.chat_id == host.id
+                                            and "انتهت برا السالفة" in (c.text or "") for c in h.session.calls), 5)
+        host_card = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == host.id
+                     and "انتهت برا السالفة" in (c.text or "")]
         assert host_card and any(b.callback_data == f"sp:re:{g.gid}" for row in host_card[-1].reply_markup.inline_keyboard for b in row)   # زر «جولة أخرى» للمضيف في الخاص
         res = [x for x in group_texts(h) if "انتهت برا السالفة" in x][-1]
         assert "خمّن السالفة صح" in res and "المواطنون" not in res          # لا فريق: كل لاعب لنفسه
@@ -124,8 +125,8 @@ def test_full_game_rounds_vote_and_guess():
         assert len(h.db.conn.execute("SELECT 1 FROM group_results WHERE chat_id=? AND kind='spy'", (GROUP.id,)).fetchall()) == 4
         assert GROUP.id not in S.games
         # «لعب جولة أخرى»: نفس اللاعبين فورًا، والنقاط تتراكم
-        final = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id
-                 and "انتهت برا السالفة" in (c.caption or "")][-1]
+        final = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == GROUP.id
+                 and "انتهت برا السالفة" in (c.text or "")][-1]
         assert f"sp:re:{g.gid}" in [b.callback_data for row in final.reply_markup.inline_keyboard for b in row]
         await gtap(h, by_id[out], f"sp:re:{g.gid}")
         assert await wait_until(lambda: GROUP.id in S.games and S.games[GROUP.id].state == "play")

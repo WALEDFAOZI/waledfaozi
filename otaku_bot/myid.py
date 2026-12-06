@@ -24,11 +24,11 @@ WORDS = {"ايديي", "أيديي", "ايدي", "أيدي", "ايديه", "my i
 TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
            "streak": "يوم متتالي", "acc": "دقة الإجابات", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
-           "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز",
+           "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز", "loses": "خسارة", "draws": "تعادل", "record": "سجل الألعاب", "bestg": "أفضل لعبة",
            "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني (10 أسئلة)", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "acc": "Answer accuracy", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
-           "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins",
+           "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins", "loses": "losses", "draws": "draws", "record": "Game record", "bestg": "Best game",
            "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)", "channel": "Channel", "group": "Group", "members": "Members"},
 }
 
@@ -48,13 +48,30 @@ def build_myid_router(ctx: Ctx) -> Router:
                 return i, len(rows)
         return None
 
+    def game_name(key: str, T: dict, L: str) -> str:
+        return T["mafia"] if key.startswith("mafia") else t(L, "ar_title_" + key)
+
     def top_game(uid: int, T: dict, L: str) -> str | None:
         st = db.personal_game_stats(uid)
         if not st:
             return None
         key = max(st, key=lambda k: sum(st[k].values()))
-        name = T["mafia"] if key.startswith("mafia") else t(L, "ar_title_" + key)
-        return f"{name} · {st[key]['win']} {T['wins']}"
+        return f"{game_name(key, T, L)} · {st[key]['win']} {T['wins']}"
+
+    def record_rows(uid: int, T: dict, L: str) -> list[str]:
+        """سجل الألعاب الكلي (فوز/خسارة/تعادل) وأفضل لعبة بنسبة الفوز (3 مباريات فأكثر)."""
+        st = db.personal_game_stats(uid)
+        if not st:
+            return []
+        w = sum(v["win"] for v in st.values())
+        lo = sum(v["lose"] for v in st.values())
+        d = sum(v["draw"] for v in st.values())
+        out = [f"📊 {T['record']}: {w} {T['wins']} · {lo} {T['loses']} · {d} {T['draws']}"]
+        eligible = {k: v for k, v in st.items() if sum(v.values()) >= 3}
+        if eligible:
+            k = max(eligible, key=lambda x: (eligible[x]["win"] / sum(eligible[x].values()), sum(eligible[x].values())))
+            out.append(f"🥇 {T['bestg']}: {game_name(k, T, L)} · {round(100 * eligible[k]['win'] / sum(eligible[k].values()))}%")
+        return out
 
     async def card(m: Message, user, L: str) -> tuple[str, float, str]:
         uid = user.id
@@ -79,6 +96,7 @@ def build_myid_router(ctx: Ctx) -> Router:
         c0 = p["cats"][0] if p.get("cats") else None
         rows.append(f"📚 {T['best']}: {esc(cat_label(L, c0[0])) + ' ' + format(c0[1] * 100, '.0f') + '%' if c0 else D}")
         rows.append(f"🎮 {T['game']}: {top_game(uid, T, L) or D}")
+        rows += record_rows(uid, T, L)
         ib = invite_badge(db.invite_count(uid))
         rows.append(f"💎 {T['inv']}: {badge_label(ib, L) if ib else D}")
         code = saved_type(db, uid)

@@ -23,10 +23,8 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParame
 
 from . import progress
 from . import activegames
-from . import renderlimit
 from .bot import btn, chan_row, kb
 from .errors import report
-from .resultcard import make_spy_card
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .mafia import name_taken
 from .config import ROOT
@@ -606,30 +604,14 @@ def build_spy_router(ctx: Ctx) -> Router:
             lines.append("\n" + t(L, "sp_pts_total", rows="\n".join(
                 f"• {esc(g.players[u].name)}: {v}" for u, v in top if u in g.players)))
         again = [btn(t(L, "sp_again_btn"), f"sp:re:{g.gid}", style="success")]
-        card = None
-        if L == "ar":                                            # بطاقة النهاية (الشكل الزجاجي): نقاط الجولة والمجموع
-            try:
-                top = sorted(pts.items(), key=lambda kv: -kv[1])
-                rows = [(g.players[u].name, v, g.scores.get(u) if g.session_round > 1 else None) for u, v in top]
-                card = await asyncio.wait_for(renderlimit.render(
-                    make_spy_card, out.name, real, outcome, rows, g.session_round), 25)
-            except Exception:  # noqa: BLE001
-                card = None
-        result_mid = await post(bot, g, "\n".join(lines), kb(again, *chan_row(L, bot_link=True)), keep=True, photo=card)
+        result_mid = await post(bot, g, "\n".join(lines), kb(again, *chan_row(L, bot_link=True)), keep=True)
         REPLAY[g.gid] = {"chat_id": g.chat_id, "host_id": g.host_id, "host_name": g.host_name, "lang": g.lang,
                          "reply_to": g.reply_to, "thread": g.thread, "scores": dict(g.scores),
                          "round": g.session_round, "cat": g.cat, "players": {u: p.name for u, p in g.players.items()}}
         schedule_delete(bot, g.chat_id, [m for m in g.temp_msgs if m != result_mid], AFTER_GAME_SECS)   # الجولات تنحذف بعد ساعة
         if g.host_id and result_mid:                             # نتيجة المضيف في الخاص: زر «جولة أخرى»
             hk = kb([btn(t(db.get_lang(g.host_id), "sp_again_btn"), f"sp:re:{g.gid}", style="success")])
-            if card:
-                try:
-                    await bot.send_photo(g.host_id, BufferedInputFile(card, "spy.jpg"), caption=live.fit("\n".join(lines)),
-                                         parse_mode="HTML", reply_markup=hk)
-                except TelegramAPIError:
-                    await dm(bot, g.host_id, "\n".join(lines), hk)
-            else:
-                await dm(bot, g.host_id, "\n".join(lines), hk)
+            await dm(bot, g.host_id, "\n".join(lines), hk)
         for p in g.players.values():
             if db.is_admin(p.uid):
                 continue

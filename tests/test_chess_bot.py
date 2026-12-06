@@ -47,7 +47,7 @@ def test_result_card_with_challenge_button_goes_to_both_players_and_the_chat():
         CE.join(h.db.conn, gid, 9, "Sara")
         CE.resign(h.db.conn, gid, 9)                                  # فاز علي
         await CB.announce_result(h.bot, h.db, gid)
-        photos = [c for c in h.session.calls if type(c).__name__ == "SendPhoto"]
+        photos = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.reply_markup]
         targets = {c.chat_id for c in photos}
         assert {8, 9, -5005} <= targets                                # اللاعبان والشات الأصلي
         for c in photos:

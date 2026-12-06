@@ -106,9 +106,9 @@ def test_group_xo_two_players_join_and_play_on_one_message():
             return getattr(c, "text", None) or getattr(c, "caption", None) or getattr(getattr(c, "media", None), "caption", None) or ""
         assert any("فاز" in shown(c) for c in edits)                 # النتيجة في الرسالة الحيّة نفسها
         assert len([c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id]) == 1   # اللافتة فقط، بلا بطاقة نتيجة منفصلة
-        merged = [c for c in h.session.calls if type(c).__name__ == "EditMessageMedia" and c.chat_id == GROUP.id]
-        urls = [b.url for c in merged for row in (c.reply_markup.inline_keyboard if c.reply_markup else []) for b in row if b.url]
-        assert any("start=ar_" in u for u in urls)               # زر «تحدّاني» على بطاقة النتيجة
+        done = [c for c in edits if "فاز" in shown(c)]
+        urls = [b.url for c in done for row in (c.reply_markup.inline_keyboard if c.reply_markup else []) for b in row if b.url]
+        assert any("start=ar_" in u for u in urls)               # زر «تحدّاني» على رسالة النتيجة نفسها
     run(go())
 
 
@@ -260,4 +260,22 @@ def test_inline_photo_match_joins_and_edits_its_caption():
         assert m.state == "play" and m.players == [61, 62]
         edits = [c for c in h.session.calls if type(c).__name__ == "EditMessageCaption" and getattr(c, "inline_message_id", None) == "IID-1"]
         assert edits                                         # تُعدَّل التعليق لا النص
+    run(go())
+
+
+def test_myid_card_shows_game_record_and_best_game():
+    from harness import Harness, run
+
+    async def go():
+        h = Harness()
+        u = h.user(5, "Z")
+        h.db.upsert_user(5, "Z")
+        for _ in range(3):
+            h.db.record_outcome(5, "xo", "win")
+        h.db.record_outcome(5, "xo", "lose")
+        h.db.record_outcome(5, "c4", "draw")
+        await h.say(u, "ايديي")
+        texts = [getattr(c, "caption", None) or getattr(c, "text", None) or "" for c in h.session.calls]
+        card = next(x for x in texts if "سجل الألعاب" in x)
+        assert "3 فوز · 1 خسارة · 1 تعادل" in card and "أفضل لعبة" in card and "75%" in card
     run(go())

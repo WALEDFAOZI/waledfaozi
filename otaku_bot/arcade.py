@@ -11,11 +11,9 @@ from dataclasses import dataclass, field
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message, ReplyParameters
+from aiogram.types import CallbackQuery, Message, ReplyParameters
 
 from . import live
-from . import renderlimit
-from .resultcard import make_match_card
 from .bot import btn, esc, kb
 from .ctx import Ctx
 from .texts import t
@@ -290,24 +288,6 @@ def build_arcade_router(ctx: Ctx) -> Router:
             except TelegramAPIError:
                 pass
 
-    def result_png(m: Match, lang: str, summary: str) -> bytes | None:
-        """بطاقة النتيجة كصورة (None إن فشل الرسم؛ اللعبة لا تتأثر)."""
-        board = m.board if m.kind != "rps" else None
-        scores = f"{m.score[0]} : {m.score[1]}" if m.kind == "rps" else None
-        names = [m.names.get(u, "?") for u in m.players]
-        title = t(lang, "ar_title_" + m.kind)
-        try:
-            return make_match_card(m.kind, board, names, title, summary, scores)
-        except Exception:  # noqa: BLE001
-            log.warning("arcade: result card failed for match %s", m.gid)
-            return None
-
-    async def edit_match_photo(bot: Bot, m: Match, png: bytes, caption: str, markup) -> None:
-        """يستبدل صورة اللافتة في رسالة اللعبة بصورة النتيجة مع النص تعليقًا: تبقى رسالة واحدة."""
-        target = {"inline_message_id": m.inline_id} if m.inline_id else {"chat_id": m.chat_id, "message_id": m.mid}
-        media = InputMediaPhoto(media=BufferedInputFile(png, "result.jpg"), caption=caption, parse_mode="HTML")
-        await bot.edit_message_media(media=media, reply_markup=markup, **target)
-
     async def challenge_row(bot: Bot, uid: int | None, kind: str, lang: str) -> list:
         """زر «⚔️ تحدّاني»: رابط دعوة يبدأ نفس اللعبة مع صاحب البطاقة."""
         if not uid:
@@ -319,41 +299,26 @@ def build_arcade_router(ctx: Ctx) -> Router:
         code = make_invite(uid, kind)
         return [[btn(t(lang, "ar_challenge_btn"), url=f"https://t.me/{me}?start=ar_{code}", style="success")]]
 
-    async def send_card(bot: Bot, m: Match, lang: str, summary: str) -> None:
-        """بطاقة النتيجة كصورة منفصلة (للمحادثات الخاصة فقط)."""
-        png = await renderlimit.render(result_png, m, lang, summary)
-        if not png:
-            return
-        targets = [m.chat_id] if m.chat_id else list(m.players)
-        for chat in targets:
-            owner = (m.host or (m.players[0] if m.players else None)) if m.chat_id else chat   # صاحب التحدّي: المضيف أو اللاعب نفسه
-            markup = kb(*await challenge_row(bot, owner, m.kind, lang)) or None
+    async def send_result(bot: Bot, m: Match, lang: str, summary: str) -> None:
+        """نتيجة اللعبة الخاصة كرسالة نصية فيها زر «⚔️ تحدّاني» (بلا رسم صورة)."""
+        for chat in list(m.players):
+            markup = kb(*await challenge_row(bot, chat, m.kind, lang)) or None
             try:
-                await bot.send_photo(chat, BufferedInputFile(png, "result.jpg"), caption=summary, reply_markup=markup)
+                await bot.send_message(chat, summary, parse_mode="HTML", reply_markup=markup)
             except TelegramAPIError:
                 pass
 
     async def finish(bot: Bot, m: Match, result_for: dict[int, str], summary: str = "") -> None:
         lang = chat_lang(m)
-        merged = False
         if m.scope == "c":
             text, _ = render_chat(m, lang)
             body = "\n".join([text.split("\n")[0], summary]) if summary else text
             markup = kb([btn(t(lang, "ar_again"), "ar:m")],
                         *await challenge_row(bot, m.host or (m.players[0] if m.players else None), m.kind, lang))
-            if summary and m.photo:
-                png = await renderlimit.render(result_png, m, lang, summary)
-                if png:
-                    try:
-                        await edit_match_photo(bot, m, png, body, markup)
-                        merged = True
-                    except TelegramAPIError:
-                        log.warning("arcade: cannot merge result card into match %s", m.gid)
-            if not merged:
-                try:
-                    await edit_match_message(bot, m, body, markup)
-                except TelegramAPIError:
-                    pass
+            try:
+                await edit_match_message(bot, m, body, markup)
+            except TelegramAPIError:
+                pass
         else:
             for uid in m.players:
                 L = L_(uid)
@@ -364,8 +329,8 @@ def build_arcade_router(ctx: Ctx) -> Router:
                                                 reply_markup=kb([btn(t(L, "ar_again"), "ar:m")]))
                 except (TelegramAPIError, KeyError):
                     pass
-        if summary and not merged:
-            await send_card(bot, m, lang, summary)
+        if summary and m.scope != "c":
+            await send_result(bot, m, lang, summary)
         end(m)
 
     def record(m: Match, winner: int | None) -> None:
