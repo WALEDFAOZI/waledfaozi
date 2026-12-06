@@ -48,6 +48,7 @@ async def memory_loop(notify) -> None:
     """notify: async (text) -> None. ينبّه مرة كل نصف ساعة كحد أقصى، ويحاول تحرير الذاكرة أولًا."""
     last = -1e9
     loop = asyncio.get_running_loop()
+    base = runguard.rss_mb()                              # الذاكرة عند التشغيل: الفرق عنها هو ما استهلكه الاستخدام
     while True:
         await asyncio.sleep(CHECK_SECS)
         used, thr = runguard.rss_mb(), threshold_mb()
@@ -61,6 +62,6 @@ async def memory_loop(notify) -> None:
         lim = limit_mb()
         try:
             await notify(f"🧠 تنبيه الذاكرة: {after} MB" + (f" من {lim} MB" if lim else "")
-                         + f" (حد التنبيه {thr} MB).\nقد يقتل النظام البوت قريبًا. جرّب CARD_SCALE=1 أو ترقية الخطة.")
+                         + f" (حد التنبيه {thr} MB، عند التشغيل {base} MB).\nقد يقتل النظام البوت قريبًا. جرّب CARD_SCALE=1 أو ترقية الخطة.")
         except Exception:  # noqa: BLE001
             log.exception("memory alert failed")

@@ -157,7 +157,7 @@ def make_card(name: str, score: float, title: str, percentile: float | None,
 
 # تخزين مؤقت لبطاقة الملف الشخصي: نفس البيانات = نفس الصورة، فلا نعيد الرسم كل مرة يفتح فيها اللاعب ملفه.
 _PROFILE_CACHE: "OrderedDict[str, bytes]" = OrderedDict()
-_PROFILE_CACHE_MAX = 64
+_PROFILE_CACHE_MAX = 16
 _PROFILE_LOCK = threading.Lock()
 
 
