@@ -215,6 +215,9 @@ def test_channel_game_from_private_edits_live_post_and_result_in_comments():
         assert not any("ما وصل الخاص" in (getattr(c, "caption", None) or getattr(c, "text", None) or "") for c in h.session.calls)
         votes = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == -5000 and "التصويت" in (c.caption or "")]
         assert votes and "http" not in votes[0].caption and votes[0].reply_markup.inline_keyboard[0][0].url   # إشعار التصويت: صورة + زر
+        lobby = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == chan.id][0]
+        last_row = lobby.reply_markup.inline_keyboard[-1]
+        assert len(last_row) == 2 and last_row[1].url == g.discuss_url and "share/url" in last_row[0].url   # ادعُ صديقًا جنب زر النقاش
         assert starts and "http" not in (starts[0].caption or "")                 # إشعار البدء في التعليقات: صورة بلا روابط في النص
         assert any(b.url and f"start=hs_{g.gid}" in b.url for row in starts[0].reply_markup.inline_keyboard for b in row)
         assert not any(type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == chan.id for c in h.session.calls[1:]

@@ -269,9 +269,10 @@ def build_heist_router(ctx: Ctx) -> Router:
         join_url = f"https://t.me/{g.me}?start=hs_{g.gid}"          # الانضمام من الخاص: يثبت أن اللاعب فتح البوت
         help_url = f"https://t.me/{g.me}?start=hsh"
         share_url = f"https://t.me/share/url?url={quote(join_url, safe='')}&text={quote(t(L, 'hs_invite_text'), safe='')}"
-        return with_discuss(g, kb([btn(t(L, "hs_join"), url=join_url, style="success")],
-                                  [btn(t(L, "hs_leave"), f"hs:l:{g.gid}", style="danger"), btn(t(L, "hs_help_btn"), url=help_url)],
-                                  [btn(t(L, "hs_invite_btn"), url=share_url)]))
+        invite = btn(t(L, "hs_invite_btn"), url=share_url)
+        last = [invite, btn(t(L, "hs_discuss_btn"), url=g.discuss_url)] if g.discuss_url else [invite]   # القناة: «ادعُ صديقًا» جنب زر النقاش
+        return kb([btn(t(L, "hs_join"), url=join_url, style="success")],
+                  [btn(t(L, "hs_leave"), f"hs:l:{g.gid}", style="danger"), btn(t(L, "hs_help_btn"), url=help_url)], last)
 
     async def lobby_phase(bot: Bot, g: Game) -> None:
         end = time.monotonic() + g.lobby_secs
