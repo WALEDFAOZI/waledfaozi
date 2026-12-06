@@ -397,7 +397,7 @@ def build_heist_router(ctx: Ctx) -> Router:
         end = time.monotonic() + g.vote_secs
         await post(bot, g, vote_text(g, g.vote_secs), vote_markup(g))
         if g.live:
-            await cmt(bot, g, t(L, "hs_vote_cmt"), kb([btn(t(L, "hs_vote_btn"), url=msg_url(g.chat_id, g.chat_username, g.live))]))
+            await cmt(bot, g, t(L, "hs_vote_cmt"), kb([btn(t(L, "hs_vote_btn"), url=msg_url(g.chat_id, g.chat_username, g.live))]), photo=True)   # صورة + زر، بلا رابط في النص
         g.dirty, last = False, time.monotonic()
         while time.monotonic() < end and len(g.votes) < len(g.players):
             now = time.monotonic()
