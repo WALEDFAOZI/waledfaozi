@@ -114,7 +114,7 @@ def test_bot_is_thief_when_nobody_steals_and_tie_frees_thief():
         for u in users:
             await h.tap(u, f"hs:c:{g.gid}:0")
         assert await wait_until(lambda: g.state == "investigate")
-        assert g.thief == H.BOT_ID and 1 <= g.thief_num <= 5          # البوت يعلن رقمًا كأنه لاعب
+        assert g.thief == H.BOT_ID and g.thief_num == g.bot_num and 1 <= g.bot_num <= 6   # للبوت رقمه بين 1..n+1
         assert any(f"<b>{g.thief_num}</b>" in x for x in gtexts(h))
         assert await wait_until(lambda: g.state == "vote")
         ids = [u.id for u in users]
@@ -297,5 +297,16 @@ def test_full_lobby_starts_immediately_and_join_opens_private():
             await h.say(u, f"/start hs_{g.gid}")
         assert len(g.players) == H.MAX_PLAYERS
         assert await wait_until(lambda: g.state == "choose", 5)                  # اكتمل العدد: تبدأ مباشرة بلا انتظار المضيف
+        g.task.cancel()
+    run(go())
+
+
+def test_bot_has_its_own_number_among_n_plus_one():
+    async def go():
+        h = Harness()
+        users, g = await start(h, 5)
+        nums = [p.order for p in g.players.values()] + [g.bot_num]
+        assert sorted(nums) == list(range(1, 7))                       # 5 لاعبين + البوت = 6 أرقام فريدة
+        assert any("من 6" in x for x in dm_texts(h, users[1].id))
         g.task.cancel()
     run(go())

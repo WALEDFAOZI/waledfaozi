@@ -88,6 +88,7 @@ class Game:
     choices: dict = field(default_factory=dict)      # uid -> هل اختار السرقة
     votes: dict = field(default_factory=dict)        # uid -> uid مُصوَّت عليه (BOT_ID = البوت)
     thief: int | None = None                         # uid السارق، أو BOT_ID إن لم يسرق أحد
+    bot_num: int = 0                                 # رقم البوت بين أرقام الدخول
     thief_num: int = 0                               # الرقم المُعلَن في الخبر: رقم السارق، أو رقم عشوائي لو كان البوت
     dirty: bool = True
     start_now: bool = False
@@ -340,12 +341,13 @@ def build_heist_router(ctx: Ctx) -> Router:
         """رقم عشوائي لكل لاعب في الخاص، واختيار «أسرق/لا» خلال 30 ثانية (من لم يختر = لا)."""
         L = g.lang
         g.state = "choose"
-        uids = list(g.players)
-        rng.shuffle(uids)
-        for i, uid in enumerate(uids, 1):
-            g.players[uid].order = i
+        slots = list(range(1, len(g.players) + 2))             # أرقام 1..n+1: للبوت رقم واحد منها أيضًا
+        rng.shuffle(slots)
+        g.bot_num = slots.pop()
+        for uid, num in zip(g.players, slots):
+            g.players[uid].order = num
         back = await back_safe(bot, g, L)
-        n = len(uids)
+        n = len(g.players) + 1
         for p in g.players.values():
             Lp = db.get_lang(p.uid)
             markup = kb([btn(t(Lp, "hs_btn_steal"), f"hs:c:{g.gid}:1", style="danger"),
@@ -360,7 +362,7 @@ def build_heist_router(ctx: Ctx) -> Router:
         order_of = {p.uid: p.order for p in g.players.values()}
         g.thief = decide_thief(order_of, {p.uid for p in g.players.values() if p.steal})
         # الخبر العلني يذكر رقم السارق؛ والبوت يأخذ رقمًا عشوائيًا من أرقام اللاعبين فيبدو كأن لاعبًا سرق
-        g.thief_num = rng.randint(1, len(g.players)) if g.thief == BOT_ID else g.players[g.thief].order
+        g.thief_num = g.bot_num if g.thief == BOT_ID else g.players[g.thief].order
         for p in g.players.values():                           # كل لاعب (حتى من لم يختر) يصله رقم السارق في الخاص
             await dm(bot, p.uid, t(db.get_lang(p.uid), "hs_news_dm", num=g.thief_num))
         for p in g.players.values():                           # معلومات خاصة: السارق نفسه، والمحاولون بعده
@@ -437,9 +439,10 @@ def build_heist_router(ctx: Ctx) -> Router:
                 won[p.uid] = right
                 pts[p.uid] = (PTS_FIND_BOT if g.thief == BOT_ID else PTS_FIND) if right else 0
         rows = []
-        for p in sorted(g.players.values(), key=lambda q: q.order):
-            tag = "🦹" if p.uid == g.thief else "🏃" if p.steal else "🙅"
-            rows.append(f"{p.order}) {esc(p.name)} {tag}" + (f" +{pts[p.uid]}" if pts[p.uid] else ""))
+        table = [(p.order, f"{esc(p.name)} " + ("🦹" if p.uid == g.thief else "🏃" if p.steal else "🙅")
+                  + (f" +{pts[p.uid]}" if pts[p.uid] else "")) for p in g.players.values()]
+        table.append((g.bot_num, f"🤖 {t(L, 'hs_bot_name')}" + (" 🦹" if g.thief == BOT_ID else "")))   # للبوت رقم في الجدول أيضًا
+        rows = [f"{num}) {label}" for num, label in sorted(table)]
         thief_line = t(L, "hs_thief_bot") if g.thief == BOT_ID else t(L, "hs_thief_is", name=esc(g.players[g.thief].name))
         verdict = t(L, "hs_caught" if caught else "hs_escaped")
         text = "\n".join([t(L, "hs_end_title"), thief_line, verdict, "", t(L, "hs_votes_line", v=counts_line(g)), "",
