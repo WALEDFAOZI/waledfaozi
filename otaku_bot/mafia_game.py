@@ -1005,7 +1005,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         L = g.lang
         g.state = "done"
         if w == M.TOWN:
-            won = {p.uid for p in g.players.values() if p.role not in ("killer", "joker")}
+            won = {p.uid for p in g.players.values() if p.role != "killer"}          # المجنون مع المواطنين إن فازوا
         elif w == M.MAFIA:
             won = {p.uid for p in g.players.values() if p.role == "killer"}
         elif w == M.SOLO:

@@ -401,6 +401,38 @@ def test_finish_step_failure_still_posts_plain_result_and_no_crash_message():
     run(go())
 
 
+def test_joker_gets_check_mark_when_citizens_win():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        host = users[0]
+        await gcmd(h, host, "/mafia", 77)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(host, f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        killer = next(u for u, r in roles.items() if r == "killer")
+        victim = next(u for u, r in roles.items() if r == "citizen")
+        await h.tap(next(x for x in users if x.id == killer), f"mf:n:{g.gid}:killer:{victim}")
+        for u in users:
+            if roles[u.id] in ("doctor", "detective"):
+                await h.tap(u, f"mf:n:{g.gid}:{roles[u.id]}:{u.id}")
+        assert await wait_until(lambda: g.voting), g.state
+        jk = next(u for u, r in roles.items() if r == "citizen" and u != victim and g.players[u].alive)
+        g.players[jk].role = "joker"                          # المجنون مع المواطنين: يظهر ✅ عند فوزهم
+        for u in [u for u in users if g.players[u.id].alive and u.id != killer]:
+            await gtap(h, u, f"mf:v:{g.gid}:{killer}")
+        assert await wait_until(lambda: any("فاز المواطنون" in x for x in group_texts(h)), 10)
+        res = [x for x in group_texts(h) if "فاز المواطنون" in x][-1]
+        assert any("🃏" in ln and "✅" in ln for ln in res.splitlines()), res
+    run(go())
+
+
 def test_repeat_row_has_minus_plus_and_caps_at_fifteen():
     from otaku_bot import mafia_game as MG2
     assert MG2.MAX_REPEAT == 15
