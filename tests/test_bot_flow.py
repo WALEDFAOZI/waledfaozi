@@ -464,7 +464,11 @@ def test_memory_threshold_prefers_env_then_cgroup_limit(monkeypatch):
     assert memwatch.threshold_mb() == 123
     monkeypatch.delenv("MEM_ALERT_MB")
     monkeypatch.setattr(memwatch, "limit_mb", lambda: 256)
-    assert memwatch.threshold_mb() == 217
+    assert memwatch.threshold_mb() == 217                  # سقف صغير (≤300): 85% منه
+    monkeypatch.setattr(memwatch, "limit_mb", lambda: 320)
+    assert memwatch.threshold_mb() == 300                  # الافتراضي 300MB
+    monkeypatch.setattr(memwatch, "limit_mb", lambda: None)
+    assert memwatch.threshold_mb() == 300
 
 
 def test_myid_sent_as_a_group_or_channel_gets_a_card_for_that_chat():

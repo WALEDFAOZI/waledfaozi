@@ -26,13 +26,16 @@ def limit_mb() -> int | None:
     return None
 
 
+ALERT_DEFAULT_MB = 300
+
+
 def threshold_mb() -> int:
-    """MEM_ALERT_MB إن حُدّد، وإلا 85% من السقف المعروف، وإلا 200."""
+    """MEM_ALERT_MB إن حُدّد، وإلا 300MB (أو 85% من السقف إن كان السقف المعروف 300MB فأقل)."""
     v = os.getenv("MEM_ALERT_MB", "").strip()
     if v.isdigit():
         return int(v)
     lim = limit_mb()
-    return int(lim * 0.85) if lim else 200
+    return min(ALERT_DEFAULT_MB, int(lim * 0.85)) if lim and lim <= ALERT_DEFAULT_MB else ALERT_DEFAULT_MB
 
 
 def trim() -> None:
