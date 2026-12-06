@@ -2065,3 +2065,6 @@ T["en"]["mf_help_long"] = (
 
 T["ar"]["mf_sniper_boss"] = "👔 <b>وكان زعيم المافيا!</b>"
 T["en"]["mf_sniper_boss"] = "👔 <b>And they were the Mafia Boss!</b>"
+
+T["ar"]["mf_boss_alive"] = "(زعيم المافيا ما زال حيًا)"
+T["en"]["mf_boss_alive"] = "(the Mafia Boss is still alive)"

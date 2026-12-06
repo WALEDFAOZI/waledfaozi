@@ -206,6 +206,12 @@ def boss_possible(g: Game) -> bool:
     return g.killers >= M.BOSS_KILLERS and any(p.role == "boss" and p.alive for p in g.players.values())
 
 
+def mafia_count(g: Game) -> str:
+    """عدد المافيا الأحياء، ومعه (زعيم المافيا حي) ما دام الزعيم ظاهرًا في اللعبة ولم يخرج."""
+    n = sum(1 for p in g.players.values() if p.alive and M.is_mafia(p.role))
+    return f"{n} {t(g.lang, 'mf_boss_alive')}" if boss_possible(g) else str(n)
+
+
 def sniper_active(g: Game) -> bool:
     """قناص حيّ ما زالت عنده رصاصة."""
     return g.ammo > 0 and any(p.role == "sniper" and p.alive for p in g.players.values())
@@ -319,7 +325,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     def channel_body(g: Game) -> str:
         """رسالة القناة: الحالة الحالية فقط (وسطر النقاش)، بلا سجل قديم. أثناء اللعب: عدد المافيا المتبقين."""
-        killers = sum(1 for p in g.players.values() if p.alive and M.is_mafia(p.role))
+        killers = mafia_count(g)
         shown = "المافيا المتبقون" in g.status_text or "Mafia left" in g.status_text      # الحالة نفسها تعرضه (ليل/نقاش/تصويت): لا نكرره
         left = [t(g.lang, "mf_killers_left", n=killers)] if g.state not in ("lobby", "done") and not shown else []
         return "\n\n".join(([g.discuss_line] if g.discuss_line else []) + [g.status_text] + left)
@@ -718,7 +724,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     # ── النهار ────────────────────────────────────────────
     def killers_left(g: Game) -> int:
-        return sum(1 for p in alive_players(g) if M.is_mafia(p.role))
+        return mafia_count(g)
 
     async def day_phase(bot: Bot, g: Game) -> int | None:
         g.state = "day"
@@ -1298,7 +1304,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     if last == "joker":                           # المجنون طُرد: يُكشف دوره في الأخبار، ويسحب معه أحدًا
                         text = t(L, "mf_executed_joker", name=esc(g.players[out].name))
                     if last in ("killer", "boss"):                # قاتل أو زعيم سقط: كشف درامي في الرسالة الحيّة
-                        left_k = sum(1 for q in g.players.values() if q.alive and M.is_mafia(q.role))
+                        left_k = mafia_count(g)
                         text = t(L, "mf_executed_boss" if last == "boss" else "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
                         text += "\n" + role_line(g, out)

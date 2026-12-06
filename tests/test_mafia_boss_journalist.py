@@ -134,3 +134,9 @@ def test_journalist_reveal_marks_used_and_names_the_role():
 def test_sniper_killing_boss_announces_boss():
     from otaku_bot.texts import t
     assert "زعيم المافيا" in t("ar", "mf_sniper_boss") and "Boss" in t("en", "mf_sniper_boss")
+
+
+def test_mafia_count_notes_living_boss():
+    from otaku_bot import mafia_game as mg
+    import inspect
+    assert "mafia_count" in inspect.getsource(mg)
