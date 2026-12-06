@@ -36,7 +36,7 @@ from .thread_anchor import anchor_id, reply_anchored
 log = logging.getLogger(__name__)
 
 MIN_PLAYERS, MAX_PLAYERS = 5, 15
-LOBBY_SECS = 120
+LOBBY_SECS = 300
 CHOOSE_SECS = 30
 INVESTIGATE_SECS = 300
 VOTE_SECS = 60
