@@ -1269,6 +1269,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         jtext += " " + t(L, "mf_boss_note")
                     await show(bot, g, jtext, None, photo="journalist.jpg")
                     await post_discuss(bot, g, jtext, photo="journalist.jpg")
+                    if g.scope != "channel":                   # في القناة تصل الأخبار خاصةً أصلًا؛ في المجموعة نرسله خاصًا للجميع (والصحفي)
+                        for uid in list(g.players):
+                            if (g.gid, uid) not in MUTED:
+                                await dm(bot, uid, jtext, None, photo="journalist.jpg")
                 current_roles = {p.uid: p.role for p in g.players.values()}
                 w = M.winner(current_roles, {p.uid for p in alive_players(g)})
                 if w:
