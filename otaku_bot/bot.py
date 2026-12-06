@@ -125,7 +125,7 @@ def add_bot_row(L: str) -> list[list[InlineKeyboardButton]]:
 
 
 def menu_kb(L: str, top: list[list[InlineKeyboardButton]] | None = None,
-            images: bool = False, notify_on: bool | None = None) -> InlineKeyboardMarkup:
+            images: bool = False) -> InlineKeyboardMarkup:
     """القائمة الرئيسية قصيرة: الاختبار أولًا، والألعاب والمزيد في قوائم فرعية."""
     return kb(*(top or []),
               [btn(t(L, "btn_full"), "go")],
@@ -205,7 +205,6 @@ def build_router(ctx: Ctx) -> Router:
             results.append(article("r", t(L, "inl_result_title", score=f"{best:.1f}"),
                                    t(L, "inl_result", name=name, score=f"{best:.1f}", title=esc(title_for(best, L)))))
         # كل الألعاب بترتيب: الأقوى أولًا (مافيا، ثم الجماعية، ثم الثنائية، ثم الأخف)
-        from . import arcade
         bot_me = await bot_username(q.bot)
 
         # صورة لكل لعبة (لافتتها): معرّف مخزّن يُرفع مرة واحدة، وإن تعذّر تبقى النتيجة نصية
@@ -282,9 +281,7 @@ def build_router(ctx: Ctx) -> Router:
         return t(L, "welcome", name=esc(first[:30]) or ("صديقي" if L == "ar" else "friend"))
 
     def menu(L: str, top=None, uid: int | None = None) -> InlineKeyboardMarkup:
-        from .online_notify import is_on
-        notify = is_on(db, uid) if uid else None
-        return menu_kb(L, top, images=db.category_counts(L).get("images", 0) >= 10, notify_on=notify)
+        return menu_kb(L, top, images=db.category_counts(L).get("images", 0) >= 10)
 
     # ── الاشتراك الإجباري ───────────────────────────────────
     async def subscribed(bot: Bot, tg_id: int) -> bool | None:

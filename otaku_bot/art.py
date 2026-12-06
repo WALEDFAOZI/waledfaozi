@@ -11,7 +11,7 @@ import os
 import random
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, features
+from PIL import Image, ImageChops, ImageDraw, ImageFont, features
 
 from .config import ROOT
 

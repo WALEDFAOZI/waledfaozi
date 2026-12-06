@@ -9,12 +9,12 @@ T: dict[str, dict[str, str]] = {
 "ar": {
  "welcome": "أهلًا بك في <b>بوت اختبار الأوتاكو</b> 🎌\n\nاختبر معرفتك بالأنمي: أكثر من <b>1400 سؤال</b> من الأسهل للأصعب، وألعاب، وتحدٍّ يومي، ومواجهات ومسابقات في المجموعات والقنوات.\nتحصل على <b>تقييم من 10 ولقب ومستوى وإنجازات</b>!\n\nاختر طريقة اللعب:",
  "challenge_banner": "\n\n⚔️ <b>{name}</b> تحداك! حصل على <b>{score}/10</b> ويلقّب <b>{title}</b>.\nتقبل التحدي بنفس الأسئلة؟",
- "btn_full": "🎯 الاختبار الكامل", "btn_quick": "⚡ اختبار سريع",
- "btn_cat": "📂 حسب التصنيف", "btn_sudden": "☠️ الموت المفاجئ", "btn_games": "🎮 ألعاب أخرى",
- "btn_top": "🌍 التقييم العام", "btn_lang": "🌐 English", "btn_accept": "✅ أقبل التحدي", "btn_back": "◀️ رجوع",
- "btn_stale": "هذا الزر قديم 🕒 اكتب /start (أو /admin) لقائمة جديدة", "btn_week": "📅 تقييم الأسبوع", "btn_stats": "📈 إحصائياتي", "btn_images": "🖼 شخصيات بالصور", "btn_suggest": "💡 اقترح سؤالًا",
+ "btn_full": "🎯 الاختبار الكامل", 
+ "btn_sudden": "☠️ الموت المفاجئ", 
+ "btn_lang": "🌐 English", "btn_accept": "✅ أقبل التحدي", "btn_back": "◀️ رجوع",
+ "btn_stale": "هذا الزر قديم 🕒 اكتب /start (أو /admin) لقائمة جديدة", "btn_images": "🖼 شخصيات بالصور", "btn_suggest": "💡 اقترح سؤالًا",
  "sg_prompt": "💡 <b>اقترح سؤالًا للبوت!</b>\nأرسل <b>5 أسطر</b> في رسالة واحدة:\n1) السؤال\n2) الجواب الصحيح\n3-5) ثلاثة خيارات خاطئة\n\nمثال:\nمن هو مؤلف One Piece؟\nإييتشيرو أودا\nماساشي كيشيموتو\nأكيرا تورياما\nتيتي كوبو\n\nللإلغاء: /cancel",
- "sg_ok": "شكرًا! وصل اقتراحك للمراجعة 🙏 وإذا قُبل ستصلك رسالة.", "sg_cancel": "تم الإلغاء ✅",
+ "sg_ok": "شكرًا! وصل اقتراحك للمراجعة 🙏 وإذا قُبل ستصلك رسالة.", 
  "sg_format": "لازم 5 أسطر بالضبط: السؤال، الجواب الصحيح، ثم 3 خيارات خاطئة. أعد المحاولة أو /cancel",
  "sg_len": "السؤال بين 10 و200 حرف، وكل خيار حتى 60 حرفًا. أعد المحاولة أو /cancel",
  "sg_dupopt": "الخيارات الأربعة لازم تكون مختلفة. أعد المحاولة أو /cancel",
@@ -22,7 +22,7 @@ T: dict[str, dict[str, str]] = {
  "sg_limit": "وصلت الحد اليومي للاقتراحات ({n}). جرّب غدًا 🙏",
  "sg_pending": "عندك {n} اقتراحات قيد المراجعة. انتظر حتى تُراجع ثم اقترح غيرها 🙏",
  "sg_accepted": "✅ تم قبول سؤالك وأضيف إلى البنك! شكرًا لمساهمتك 🙏\n«{q}»",
- "sec_quiz": "—— 🎯 الاختبارات ——", "sec_games": "—— 🎮 الألعاب ——", "sec_more": "—— 🏆 المزيد ——",
+ 
  "cat_menu": "📂 اختر التصنيف (10 أسئلة من الأسهل للأصعب):", "no_cats": "لا توجد تصنيفات كافية حاليًا.",
  "sub_required": "🔒 للمشاركة لازم تشترك أولًا في قناتنا {ch}\nاشترك ثم اضغط «تحققت».",
  "btn_subscribe": "📢 اشترك في القناة", "btn_checked": "✅ تحققت",
@@ -41,7 +41,7 @@ T: dict[str, dict[str, str]] = {
  "w_quiz": "الاختبار", "w_game": "اللعبة", "w_input": "الإدخال المعلّق",
  "g_stop": "⛔ إنهاء اللعبة", "g_stopped": "تم إنهاء اللعبة. ارجع متى ما حبيت! 🎮",
  "btn_profile": "👤 ملفي", "btn_share_profile": "📤 شارك بطاقتي مع أصدقائك",
- "btn_add_bot": "➕ أضف البوت لمجموعتك أو قناتك", "ab_text": "أضف البوت لمجموعتك أو قناتك، وصلاحياته جاهزة 👇",
+ 
  "ab_group": "👥 أضفه لمجموعة", "ab_channel": "📢 أضفه لقناة",
  "prof_head": "👤 <b>ملف {name}</b>", "prof_best": "⭐ أفضل تقييم: <b>{best}/10</b> — {title}",
  "prof_rank": "🌍 ترتيبك العام: <b>#{rank}</b>", "prof_week": "📅 ترتيبك هذا الأسبوع: <b>#{rank}</b>",
@@ -62,9 +62,9 @@ T: dict[str, dict[str, str]] = {
  "share_text": "حصلت على {score}/10 وصرت «{title}» في بوت اختبار الأوتاكو! تقدر تغلبني بنفس الأسئلة؟",
  "ch_gone": "هذا التحدي لم يعد متاحًا.", "ch_self": "هذا تحديك أنت 😄 شاركه مع أصدقائك!",
  "ch_done": "سبق وخضت هذا التحدي ✅ نتيجتك: <b>{score}/10</b>",
- "lb_all": "🌍 <b>التقييم العام — أفضل 10 أوتاكو</b>\nحسب أفضل تقييم لكل لاعب في الاختبار الكامل", "lb_week": "📅 <b>متصدرو الأسبوع</b>\nيتصفر كل أحد 00:00 (توقيت مكة)",
- "lb_sudden": "☠️ <b>متصدرو الموت المفاجئ</b>", "lb_empty": "ما فيه متصدرين بعد، كن الأول! 🏆", "lb_you": "\n\nترتيبك: <b>#{rank}</b>",
- "tab_all": "🌍 العام", "tab_week": "📅 الأسبوع", "tab_sd": "☠️ الموت المفاجئ",
+ 
+ "lb_empty": "ما فيه متصدرين بعد، كن الأول! 🏆", 
+ 
  "stats": "📈 <b>إحصائياتك</b>\nأفضل تقييم: <b>{best}/10</b> ({title})\nالترتيب: #{rank}\nعدد الاختبارات الكاملة: {n}\nأفضل «موت مفاجئ»: {sd}\nآخر النتائج: {recent}",
  "no_tests": "ما أخذت أي اختبار كامل بعد. اضغط /start 🎌",
  "rp_pick": "🚩 اختر السؤال الذي تريد الإبلاغ عنه (الأسئلة التي أخطأت فيها):", "rp_none": "ما فيه أسئلة أخطأت فيها في هذا الاختبار 👌",
@@ -73,7 +73,6 @@ T: dict[str, dict[str, str]] = {
  "rp_ok": "شكرًا! وصل بلاغك للمراجعة 🙏", "rp_dup": "أبلغت عن هذا السؤال من قبل.",
  "rp_limit": "وصلت الحد اليومي للبلاغات ({n}). جرّب غدًا.", "rp_closed": "هذه الجلسة لم تعد متاحة.",
  "lang_set": "تم ✅ اللغة: العربية", "help": "/start — القائمة\n/retry — اختبار جديد\n/stats — إحصائياتك\n/top — المتصدرون\n/weekly — تقييم الأسبوع\n/profile — ملفي\n/games — الألعاب\n/suggest — اقترح سؤالًا\n/stop — إلغاء أي اختبار/لعبة\n/lang — اللغة",
- "en_note": "ℹ️ بعض الأسئلة غير متوفرة بالإنجليزية بعد.",
  # الألعاب
  "g_menu": "🎮 <b>ألعاب أخرى</b>\nاختر لعبة:\n\n🎌 <b>كت</b>: اكتب «كت» في أي محادثة، وتصلك سؤال عن الأنمي. كل كلمة «كت» سؤال جديد من بنك أكثر من ألف سؤال.", "g_tf": "✅❌ صح أم غلط", "g_ord": "📅 رتّب حسب سنة العرض",
  "g_tf_q": "✅❌ <b>صح أم غلط؟</b>  ({n}/{t})\n\n{s}", "g_true": "✅ صح", "g_false": "❌ غلط",
@@ -87,12 +86,12 @@ T: dict[str, dict[str, str]] = {
 "en": {
  "welcome": "Welcome to the <b>Otaku Quiz Bot</b> 🎌\n\nTest your anime knowledge: <b>1400+ questions</b> from easy to hard, games, a daily challenge, duels and contests in groups and channels.\nYou get a <b>score out of 10, a title, a level and achievements</b>!\n\nPick a mode:",
  "challenge_banner": "\n\n⚔️ <b>{name}</b> challenged you! They scored <b>{score}/10</b> and are <b>{title}</b>.\nAccept the challenge with the same questions?",
- "btn_full": "🎯 Full test", "btn_quick": "⚡ Quick test",
- "btn_cat": "📂 By category", "btn_sudden": "☠️ Sudden death", "btn_games": "🎮 Other games",
- "btn_top": "🌍 Overall rating", "btn_lang": "🌐 العربية", "btn_accept": "✅ Accept challenge", "btn_back": "◀️ Back",
- "btn_stale": "This button is outdated 🕒 Send /start (or /admin) for a fresh menu", "btn_week": "📅 Weekly rating", "btn_stats": "📈 My stats", "btn_images": "🖼 Character pics", "btn_suggest": "💡 Suggest a question",
+ "btn_full": "🎯 Full test", 
+ "btn_sudden": "☠️ Sudden death", 
+ "btn_lang": "🌐 العربية", "btn_accept": "✅ Accept challenge", "btn_back": "◀️ Back",
+ "btn_stale": "This button is outdated 🕒 Send /start (or /admin) for a fresh menu", "btn_images": "🖼 Character pics", "btn_suggest": "💡 Suggest a question",
  "sg_prompt": "💡 <b>Suggest a question for the bot!</b>\nSend <b>5 lines</b> in one message:\n1) The question\n2) The correct answer\n3-5) Three wrong options\n\nExample:\nWho wrote One Piece?\nEiichiro Oda\nMasashi Kishimoto\nAkira Toriyama\nTite Kubo\n\nTo cancel: /cancel",
- "sg_ok": "Thanks! Your suggestion was sent for review 🙏 You'll get a message if it's accepted.", "sg_cancel": "Cancelled ✅",
+ "sg_ok": "Thanks! Your suggestion was sent for review 🙏 You'll get a message if it's accepted.", 
  "sg_format": "I need exactly 5 lines: the question, the correct answer, then 3 wrong options. Try again or /cancel",
  "sg_len": "The question must be 10–200 characters and each option up to 60. Try again or /cancel",
  "sg_dupopt": "All four options must be different. Try again or /cancel",
@@ -100,7 +99,7 @@ T: dict[str, dict[str, str]] = {
  "sg_limit": "You reached the daily suggestion limit ({n}). Try tomorrow 🙏",
  "sg_pending": "You have {n} suggestions waiting for review. Wait for them, then suggest more 🙏",
  "sg_accepted": "✅ Your question was accepted and added to the bank! Thanks for contributing 🙏\n“{q}”",
- "sec_quiz": "—— 🎯 Tests ——", "sec_games": "—— 🎮 Games ——", "sec_more": "—— 🏆 More ——",
+ 
  "cat_menu": "📂 Pick a category (10 questions, easy → hard):", "no_cats": "Not enough categories yet.",
  "sub_required": "🔒 To play you must first join our channel {ch}\nJoin, then tap “I joined”.",
  "btn_subscribe": "📢 Join the channel", "btn_checked": "✅ I joined",
@@ -119,7 +118,7 @@ T: dict[str, dict[str, str]] = {
  "w_quiz": "the test", "w_game": "the game", "w_input": "the pending input",
  "g_stop": "⛔ End game", "g_stopped": "Game ended. Come back anytime! 🎮",
  "btn_profile": "👤 My profile", "btn_share_profile": "📤 Share my card with friends",
- "btn_add_bot": "➕ Add the bot to your group or channel", "ab_text": "Add the bot to your group or channel, with the permissions ready 👇",
+ 
  "ab_group": "👥 Add to a group", "ab_channel": "📢 Add to a channel",
  "prof_head": "👤 <b>{name}'s profile</b>", "prof_best": "⭐ Best score: <b>{best}/10</b> — {title}",
  "prof_rank": "🌍 Overall rank: <b>#{rank}</b>", "prof_week": "📅 Rank this week: <b>#{rank}</b>",
@@ -140,9 +139,9 @@ T: dict[str, dict[str, str]] = {
  "share_text": "I scored {score}/10 and became “{title}” in the Otaku Quiz Bot! Can you beat me on the same questions?",
  "ch_gone": "This challenge is no longer available.", "ch_self": "That's your own challenge 😄 Share it with friends!",
  "ch_done": "You already took this challenge ✅ Your score: <b>{score}/10</b>",
- "lb_all": "🌍 <b>Overall rating — Top 10 Otaku</b>\nBy each player's best full-test score", "lb_week": "📅 <b>Weekly leaderboard</b>\nResets every Sunday 00:00 (Mecca time)",
- "lb_sudden": "☠️ <b>Sudden-death leaderboard</b>", "lb_empty": "No one on the board yet — be the first! 🏆", "lb_you": "\n\nYour rank: <b>#{rank}</b>",
- "tab_all": "🌍 Overall", "tab_week": "📅 Week", "tab_sd": "☠️ Sudden death",
+ 
+ "lb_empty": "No one on the board yet — be the first! 🏆", 
+ 
  "stats": "📈 <b>Your stats</b>\nBest score: <b>{best}/10</b> ({title})\nRank: #{rank}\nFull tests taken: {n}\nBest “sudden death”: {sd}\nRecent results: {recent}",
  "no_tests": "You haven't taken a full test yet. Tap /start 🎌",
  "rp_pick": "🚩 Pick the question you want to report (ones you got wrong):", "rp_none": "You got no questions wrong in this test 👌",
@@ -151,7 +150,6 @@ T: dict[str, dict[str, str]] = {
  "rp_ok": "Thanks! Your report was sent for review 🙏", "rp_dup": "You already reported this question.",
  "rp_limit": "You reached the daily report limit ({n}). Try tomorrow.", "rp_closed": "This session is no longer available.",
  "lang_set": "Done ✅ Language: English", "help": "/start — menu\n/retry — new test\n/stats — your stats\n/top — leaderboard\n/weekly — weekly rating\n/profile — my profile\n/games — games\n/suggest — suggest a question\n/stop — cancel any test/game\n/lang — language",
- "en_note": "ℹ️ Some questions aren't available in English yet.",
  "g_menu": "🎮 <b>Other games</b>\nPick a game:\n\n🎌 <b>Kt</b>: type «كت» in any chat and get an anime question. Each «كت» gives a new question from a bank of 1000.", "g_tf": "✅❌ True or false", "g_ord": "📅 Order by release year",
  "g_tf_q": "✅❌ <b>True or false?</b>  ({n}/{t})\n\n{s}", "g_true": "✅ True", "g_false": "❌ False",
  "g_ord_q": "📅 <b>({n}/{t})</b> Order these from oldest to newest by tapping them in order:\n\n{picked}",
@@ -250,38 +248,18 @@ T["en"].update({
 
 # ═════════ الدول والموقع ═════════
 T["ar"].update({
- "btn_country": "🏳️ بلدي والدول",
- "cn_not_set": "🏳️ <b>من أي بلد أنت؟</b>\nاختر بلدك وشوف ترتيبك بين لاعبي دولتك وترتيب الدول 🌍",
- "cn_pick": "اختر بلدك:",
- "cn_ask_first": "🏳️ سؤال سريع: من أي بلد أنت؟\nنرتّب اللاعبين حسب الدولة ونعمل تنافس بين البلدان 🌍 (تقدر تتخطى)",
- "cn_btn_skip": "لاحقًا",
- "cn_btn_rank": "🌐 ترتيب الدول", "cn_btn_change": "✏️ غيّر بلدي",
- "cn_current": "🏳️ بلدك: <b>{c}</b>", "cn_your_rank": "ترتيبك في بلدك: <b>#{rank}</b>",
- "cn_saved": "تمام ✅ صرت من {c}", "cn_top_title": "🏆 <b>متصدرو {c}</b>",
- "cn_no_players": "ما فيه لاعبين من بلدك بالقائمة بعد… كن أول واحد! 🏁",
- "cn_rank_title": "🌐 <b>ترتيب الدول</b>\nمتوسط أفضل {top} لاعبين من كل بلد، وتظهر الدولة عند {min} لاعبين على الأقل.",
- "cn_no_countries": "لسا ما فيه دولة وصلت للحد الأدنى من اللاعبين. ادعُ أصحابك من بلدك! 🚀",
- "cn_country_pos": "ترتيب {c}: <b>#{pos}</b> بين الدول",
- "prof_country": "🏳️ بلدك: {c}", "prof_country_rank": "🏳️ بلدك: {c} · ترتيبك فيه <b>#{rank}</b>",
+ 
+ 
+ 
+ 
 })
 T["en"].update({
- "btn_country": "🏳️ My country & rankings",
- "cn_not_set": "🏳️ <b>Which country are you from?</b>\nPick yours to see your rank among your countrymen and the countries ranking 🌍",
- "cn_pick": "Pick your country:",
- "cn_ask_first": "🏳️ Quick question: which country are you from?\nWe rank players by country and run a friendly rivalry between nations 🌍 (you can skip)",
- "cn_btn_skip": "Later",
- "cn_btn_rank": "🌐 Countries ranking", "cn_btn_change": "✏️ Change country",
- "cn_current": "🏳️ Your country: <b>{c}</b>", "cn_your_rank": "Your rank in your country: <b>#{rank}</b>",
- "cn_saved": "Done ✅ You're from {c}", "cn_top_title": "🏆 <b>Top players of {c}</b>",
- "cn_no_players": "Nobody from your country on the board yet… be the first! 🏁",
- "cn_rank_title": "🌐 <b>Countries ranking</b>\nAverage of each country's top {top} players; a country appears with at least {min} players.",
- "cn_no_countries": "No country has enough players yet. Invite your friends from your country! 🚀",
- "cn_country_pos": "{c} is ranked <b>#{pos}</b> among countries",
- "prof_country": "🏳️ Your country: {c}", "prof_country_rank": "🏳️ Your country: {c} · your rank there <b>#{rank}</b>",
+ 
+ 
+ 
+ 
 })
 
-T["ar"]["cn_btn_top"] = "🏆 متصدرو بلدي"
-T["en"]["cn_btn_top"] = "🏆 My country's top"
 
 
 # ═════════ الإبلاغ عن كل سؤال ═════════
@@ -311,7 +289,7 @@ T["ar"].update({
     "an_rate_all": "🟢 مناسب للجميع", "an_rate_teen": "🟡 +13", "an_rate_mature": "🟠 +16",
     "an_f_genre": "🎭 النوع", "an_f_rate": "🔞 التصنيف", "an_f_info": "📊 المعلومات", "an_f_note": "⚠️ ملاحظة",
     "an_film": "🎬 فيلم · {m} دقيقة", "an_series": "📺 {s} · {e}",
-    "an_seasons": "{n} موسم", "an_eps": "{n} حلقة", "an_ongoing": "مستمر",
+    "an_seasons": "{n} موسم", "an_eps": "{n} حلقة", 
     "an_foot": "ℹ️ المعلومات تقريبية. إن لقيت خطأ اضغط 🚩",
     "an_rp_ok": "شكرًا! سنراجع هذا العمل 🙏",
 })
@@ -326,7 +304,7 @@ T["en"].update({
     "an_rate_all": "🟢 All ages", "an_rate_teen": "🟡 13+", "an_rate_mature": "🟠 16+",
     "an_f_genre": "🎭 Genre", "an_f_rate": "🔞 Rating", "an_f_info": "📊 Info", "an_f_note": "⚠️ Note",
     "an_film": "🎬 Movie · {m} min", "an_series": "📺 {s} · {e}",
-    "an_seasons": "{n} season(s)", "an_eps": "{n} episodes", "an_ongoing": "ongoing",
+    "an_seasons": "{n} season(s)", "an_eps": "{n} episodes", 
     "an_foot": "ℹ️ Info is approximate. Spot a mistake? Tap 🚩",
     "an_rp_ok": "Thanks! We'll review this title 🙏",
 })
@@ -353,8 +331,6 @@ T["en"].update({
 
 T["ar"]["btn_games_menu"] = "🎮 الألعاب"
 T["en"]["btn_games_menu"] = "🎮 Games"
-T["ar"]["btn_more"] = "⚙️ المزيد"
-T["en"]["btn_more"] = "⚙️ More"
 T["ar"]["more_menu"] = "⚙️ المزيد: إحصائياتي، الاقتراحات، اللغة."
 T["en"]["more_menu"] = "⚙️ More: my stats, suggestions, language."
 
@@ -382,7 +358,7 @@ T["ar"].update({
     "dy_right": "✅ إجابتك صحيحة!", "dy_wrong": "❌ إجابتك غلط، بس السلسلة محفوظة!",
     "dy_res_d": "🎯 <b>تحدي اليوم</b>\nنتيجتك: <b>{c}/{n}</b> · ⏱ {s} ث\n🏅 ترتيبك اليوم: {rank}",
     "dy_streak_now": "🔥 السلسلة: {n} يوم", "dy_streak_ms": "🎉 إنجاز! {n} يوم متواصل!",
-    "dy_board": "🏆 <b>متصدرو تحدي اليوم</b>\n\n{rows}", "dy_board_empty": "ما فيه نتائج لسا. كن الأول! 💪",
+    "dy_board_empty": "ما فيه نتائج لسا. كن الأول! 💪",
     "du_btn": "⚔️ تحدَّ صديقًا", "du_wait": "⚔️ انتهيت: <b>{c}/{n}</b>\nأرسل الرابط لصديقك ليلعب نفس الأسئلة، وأبلغك بالنتيجة.",
     "du_share_btn": "📤 أرسل لصديق", "du_share_text": "⚔️ تحدّاك في 7 أسئلة أنمي، تقدر تغلبني؟",
     "du_invite": "\n\n⚔️ <b>{name}</b> يتحداك في 7 أسئلة! نتيجته تظهر بعد ما تخلّص.",
@@ -406,7 +382,7 @@ T["en"].update({
     "dy_right": "✅ Correct!", "dy_wrong": "❌ Wrong, but your streak is safe!",
     "dy_res_d": "🎯 <b>Daily challenge</b>\nYour score: <b>{c}/{n}</b> · ⏱ {s}s\n🏅 Today's rank: {rank}",
     "dy_streak_now": "🔥 Streak: {n} days", "dy_streak_ms": "🎉 Milestone! {n} days in a row!",
-    "dy_board": "🏆 <b>Today's top players</b>\n\n{rows}", "dy_board_empty": "No results yet. Be the first! 💪",
+    "dy_board_empty": "No results yet. Be the first! 💪",
     "du_btn": "⚔️ Challenge a friend", "du_wait": "⚔️ Done: <b>{c}/{n}</b>\nSend the link to a friend so they play the same questions, and I'll tell you the result.",
     "du_share_btn": "📤 Send to a friend", "du_share_text": "⚔️ I challenge you to 7 anime questions, can you beat me?",
     "du_invite": "\n\n⚔️ <b>{name}</b> challenges you to 7 questions! Their score is revealed after you finish.",
@@ -418,24 +394,24 @@ T["en"].update({
 T["ar"]["btn_rank"] = "🏆 الترتيب"
 T["en"]["btn_rank"] = "🏆 Rankings"
 
-T["ar"].update({"lt_quiz": "🎯 الاختبار", "lt_sd": "☠️ الموت", "lt_games": "🎮 الألعاب", "lt_daily": "📅 اليومي",
-                "lt_daily_head": "📅 <b>متصدرو تحدي اليوم</b>", "lt_game_head": "🎮 <b>متصدرو لعبة: {g}</b>"})
-T["en"].update({"lt_quiz": "🎯 Test", "lt_sd": "☠️ Sudden", "lt_games": "🎮 Games", "lt_daily": "📅 Daily",
-                "lt_daily_head": "📅 <b>Today's daily challenge top</b>", "lt_game_head": "🎮 <b>Top players: {g}</b>"})
+T["ar"].update({
+                "lt_daily_head": "📅 <b>متصدرو تحدي اليوم</b>", })
+T["en"].update({
+                "lt_daily_head": "📅 <b>Today's daily challenge top</b>", })
 
 T["ar"].update({
     "lbm_text": "🏆 <b>الترتيب</b>\nاختر القسم اللي تبي تشوفه:\n\n🎯 <b>الاختبار</b> — أعلى تقييم من 10 (عام وأسبوعي)\n☠️ <b>الموت المفاجئ</b> — أطول سلسلة إجابات صحيحة\n🎮 <b>الألعاب</b> — أعلى نتيجة في كل لعبة\n📅 <b>اليومي</b> — متصدرو تحدي اليوم",
-    "lbm_quiz": "🎯 ترتيب الاختبار", "lbm_sd": "☠️ ترتيب الموت المفاجئ", "lbm_games": "🎮 ترتيب الألعاب", "lbm_daily": "📅 متصدرو اليوم",
-    "lb_back": "⬅️ أقسام الترتيب", "lb_you_none": "\n\nما دخلت الترتيب بعد، العب وكن منهم! 💪",
-    "lg_tf": "✅❌ صح/غلط", "lg_ord": "📅 الترتيب", "lg_char": "🕵️ الشخصية", "lg_quote": "💬 الاقتباس",
-    "tab_all": "🌍 العام", "tab_week": "📅 الأسبوعي",
+    
+    
+    
+    
 })
 T["en"].update({
     "lbm_text": "🏆 <b>Rankings</b>\nPick a section:\n\n🎯 <b>Test</b> — best score out of 10 (overall & weekly)\n☠️ <b>Sudden death</b> — longest correct streak\n🎮 <b>Games</b> — best score in each game\n📅 <b>Daily</b> — today's challenge leaders",
-    "lbm_quiz": "🎯 Test ranking", "lbm_sd": "☠️ Sudden-death ranking", "lbm_games": "🎮 Games ranking", "lbm_daily": "📅 Today's leaders",
-    "lb_back": "⬅️ Ranking sections", "lb_you_none": "\n\nYou're not on the board yet, play and join in! 💪",
-    "lg_tf": "✅❌ True/False", "lg_ord": "📅 Order", "lg_char": "🕵️ Character", "lg_quote": "💬 Quote",
-    "tab_all": "🌍 Overall", "tab_week": "📅 Weekly",
+    
+    
+    
+    
 })
 
 T["ar"].update({
@@ -569,8 +545,6 @@ T["en"].update({
 T["ar"]["gp_nobody_joined"] = "😴 ما شارك أحد هذه المرة. جرّب مرة ثانية!"
 T["en"]["gp_nobody_joined"] = "😴 Nobody joined this time. Try again!"
 
-T["ar"]["btn_sub_bot_channel"] = "💬 قناتنا"
-T["en"]["btn_sub_bot_channel"] = "💬 Our channel"
 T["ar"]["gp_must_sub"] = "⚠️ لازم تشترك في قناتنا @{ch} عشان تشارك. اشترك ثم اضغط «شارك» مرة ثانية."
 T["en"]["gp_must_sub"] = "⚠️ You must subscribe to our channel @{ch} to take part. Subscribe, then tap “Participate” again."
 
@@ -704,7 +678,6 @@ T["ar"].update({
     "tie_timeout_win": "🏆 انتهت مهلة التحدي (5 ساعات) ولم يلعب {name}. وبما أنك وصلت لهذا التقييم أولًا، فأنت الأفضل وترتيبك أعلى منه الآن!",
     "tie_timeout_lose": "⏰ انتهت مهلة التحدي (5 ساعات) ولم تلعب، فاحتُسب الفوز لـ{name} لأنه وصل لهذا التقييم أولًا.",
     "tie_timeout_lose_played": "⏰ انتهت مهلة التحدي (5 ساعات) ولم يلعب الطرف الآخر، واحتُسب الفوز لـ{name} لأنه وصل لهذا التقييم أولًا.",
-    "tie_share": "⚖️ تحدّيتك على أفضل تقييم! هل تقدر تثبت أنك الأفضل؟",
 })
 T["en"].update({
     "lb_hide_btn": "👁 Hide my name from rankings", "lb_show_btn": "👁 Show my name in rankings",
@@ -719,7 +692,6 @@ T["en"].update({
     "tie_timeout_win": "🏆 The 5-hour window closed and {name} didn't play. You reached this score first, so you're the best and rank above them now!",
     "tie_timeout_lose": "⏰ The 5-hour window closed and you didn't play, so the win went to {name} who reached this score first.",
     "tie_timeout_lose_played": "⏰ The 5-hour window closed and the other side didn't play; the win went to {name} who reached this score first.",
-    "tie_share": "⚖️ I challenged you on our top score! Can you prove you're the best?",
 })
 
 T["ar"].update({"gp_top_week": "📅 <b>متصدرو المجموعة · هذا الأسبوع</b>", "gp_top_all": "🌍 <b>متصدرو المجموعة · كل الأوقات</b>"})
@@ -881,11 +853,8 @@ T["en"]['mf_no_channels'] = 'You have no linked channels. Add the bot as admin i
 T["en"]['mf_pick_channel'] = '📢 Pick the channel to start a mafia game in:'
 T["en"]['mf_channel_started'] = '✅ The mafia game is posted in the channel. Control it with the buttons there.'
 
-T["ar"]["btn_mafia_channel"] = "🔪 مافيا في قناة"
-T["en"]["btn_mafia_channel"] = "🔪 Mafia in a channel"
 
 T["ar"]['sp_title'] = '🎭 <b>برا السالفة</b>'
-T["ar"]['sp_host'] = '🎩 المضيف: {h}'
 T["ar"]['sp_players'] = '👥 المنضمون ({n}): {names}'
 T["ar"]['sp_left'] = 'تم إلغاء انضمامك'
 T["ar"]['sp_howto'] = '📖 <b>كيف تلعب؟</b>\nالجميع يعرف سالفة واحدة (شخصية أنمي أو حيوان أو دولة أو لاعب)… إلا لاعب واحد هو <b>برا السالفة</b> ما يعرفها.\n🔁 10 جولات: المضيف يضغط «التالي»، ويختار البوت من يسأل ومن يجيب (في المجموعة).\n🗳 بعدها تصوّتون في الخاص على من برا السالفة، ولو لم تكتشفوه يكمل اللعب.\n🎯 برا السالفة إن انكشف يخمّن السالفة من قائمة.\n⭐ كل واحد يلعب لنفسه: من يكتشف برا السالفة يأخذ نقاطًا، وبرا السالفة يأخذها إن نجا أو خمّن السالفة صح.'
@@ -906,13 +875,8 @@ T["ar"]['sp_in_dm'] = '🎭 <b>السالفة هي:</b> {char}\n\nالجميع �
 T["ar"]['sp_out_dm'] = '🕵️ <b>أنت برا السالفة!</b>\nما تعرف السالفة. استمع للأسئلة والأجوبة وحاول تكتشفها، ولا تكشف نفسك.'
 T["ar"]['sp_dm_fail'] = '❌ ما قدرت أرسل الأدوار لبعض اللاعبين ({names}). يجب أن يفتحوا البوت بالخاص أولًا.'
 T["ar"]['sp_next_btn'] = '▶️ التالي'
-T["ar"]['sp_next_live'] = '🔄 <b>الجولة {r}/{total}</b> · {label}\n\nالمضيف يضغط «التالي» لبدء الجولة (وإن ما ضغط تبدأ تلقائيًا بعد دقيقة).'
-T["ar"]['sp_round_label'] = 'سؤال وجواب'
-T["ar"]['sp_extra_label'] = 'جولة إضافية {e}'
 T["ar"]['sp_ask_live'] = '❓ <b>الجولة {r}</b>\n\n<b>{a}</b>\n⬇️ يسأل\n<b>{b}</b>\n\nاكتب سؤالك في المجموعة الآن.'
 T["ar"]['sp_answer_live'] = '<b>{a}</b>\n⬇️ اسأل\n<b>{b}</b>'
-T["ar"]['sp_no_question'] = '⏭ {a} ما سأل بوقته، نكمل.'
-T["ar"]['sp_no_answer'] = '⏭ {b} ما جاوب بوقته، نكمل.'
 T["ar"]['sp_no_name'] = '🚫 {a}: لا تكتب اسم السالفة في المجموعة، حذفت رسالتك.'
 T["ar"]['sp_no_delete'] = '⚠️ الرسالة تحتوي اسم السالفة، لكن ما أقدر أحذفها. اكتب بدون اسم السالفة.'
 T["ar"]['sp_choose_live'] = '🗳 <b>انتهت الجولات</b> ({n} لاعبين، إضافية {extra}/{max})\nاختاروا: تصويت أم جولة إضافية؟ (لازم أكثر من نصف اللاعبين على التصويت). من لم يختر خلال 60 ثانية يُحسب على التصويت.'
@@ -928,12 +892,9 @@ T["ar"]['sp_guess_live'] = '🎯 <b>{name}</b> يختار السالفة الت�
 T["ar"]['sp_guess_saved'] = 'تم استلام تخمينك ✅'
 T["ar"]['sp_not_outsider'] = 'فقط برا السالفة المكشوف يخمّن.'
 T["ar"]['sp_guessed'] = '🎯 تخمينه: {g}'
-T["ar"]['sp_end_out_win'] = '🏆 فاز <b>برا السالفة</b>!'
-T["ar"]['sp_end_team_win'] = '🎉 فاز <b>المواطنون</b> (داخل السالفة)!'
 T["ar"]['sp_end'] = '🏁 <b>انتهت برا السالفة!</b>\n🎭 برا السالفة كان: <b>{out}</b>\nالسالفة كانت: <b>{char}</b>\n\n{outcome}'
 T["ar"]['sp_stopped'] = '⛔ أُلغيت اللعبة.'
 T["en"]['sp_title'] = '🎭 <b>Outside the Story</b>'
-T["en"]['sp_host'] = '🎩 Host: {h}'
 T["en"]['sp_players'] = '👥 Players ({n}): {names}'
 T["en"]['sp_left'] = 'Your join was cancelled'
 T["en"]['sp_howto'] = "📖 <b>How to play</b>\nEveryone knows one topic (anime character, animal, country or player)… except one player: <b>outside the story</b>, who doesn't.\n🔁 10 rounds: the host presses “Next”, the bot picks who asks and who answers (in the group).\n🗳 Then you vote in private on who's outside; if nobody is caught, the game goes on.\n🎯 If caught, the outsider guesses the topic from a list.\n⭐ Everyone plays for themselves: catching the outsider earns points; the outsider earns them by escaping or guessing the topic."
@@ -954,13 +915,8 @@ T["en"]['sp_in_dm'] = '🎭 <b>The topic is:</b> {char}\n\nEveryone knows it exc
 T["en"]['sp_out_dm'] = "🕵️ <b>You're outside the story!</b>\nYou don't know the topic. Listen to the questions and answers, figure it out, and don't reveal yourself."
 T["en"]['sp_dm_fail'] = "❌ I couldn't send roles to some players ({names}). They must open the bot privately first."
 T["en"]['sp_next_btn'] = '▶️ Next'
-T["en"]['sp_next_live'] = '🔄 <b>Round {r}/{total}</b> · {label}\n\nThe host presses “Next” to start the round (it starts by itself after a minute otherwise).'
-T["en"]['sp_round_label'] = 'question & answer'
-T["en"]['sp_extra_label'] = 'extra round {e}'
 T["en"]['sp_ask_live'] = '❓ <b>Round {r}</b>\n\n<b>{a}</b>\n⬇️ asks\n<b>{b}</b>\n\nWrite your question in the group now.'
 T["en"]['sp_answer_live'] = '<b>{a}</b>\n⬇️ ask\n<b>{b}</b>'
-T["en"]['sp_no_question'] = "⏭ {a} didn't ask in time, moving on."
-T["en"]['sp_no_answer'] = "⏭ {b} didn't answer in time, moving on."
 T["en"]['sp_no_name'] = "🚫 {a}: don't type the topic's name in the group, your message was deleted."
 T["en"]['sp_no_delete'] = "⚠️ That message contains the topic's name and I can't delete it. Write without the name."
 T["en"]['sp_choose_live'] = '🗳 <b>Rounds are over</b> ({n} players, extra {extra}/{max})\nVote now or keep asking? Voting needs more than half of the players. Anyone who does not choose within 60s counts as voting.'
@@ -976,8 +932,6 @@ T["en"]['sp_guess_live'] = '🎯 <b>{name}</b> picks the topic they think it is 
 T["en"]['sp_guess_saved'] = 'Guess received ✅'
 T["en"]['sp_not_outsider'] = 'Only the caught outsider can guess.'
 T["en"]['sp_guessed'] = '🎯 Their guess: {g}'
-T["en"]['sp_end_out_win'] = '🏆 <b>The outsider</b> wins!'
-T["en"]['sp_end_team_win'] = '🎉 <b>The insiders</b> win!'
 T["en"]['sp_end'] = '🏁 <b>Outside the Story is over!</b>\n🎭 The outsider was: <b>{out}</b>\nThe topic was: <b>{char}</b>\n\n{outcome}'
 T["en"]['sp_stopped'] = '⛔ The game was cancelled.'
 
@@ -1407,8 +1361,6 @@ T["ar"]["mo_bad_target"] = "هذا الاختيار غير صالح."
 T["en"]["mo_bad_target"] = "That choice isn't valid."
 T["ar"]["mo_picked"] = "✅ تم اختيارك."
 T["en"]["mo_picked"] = "✅ Choice saved."
-T["ar"]["mo_detect_alert"] = "🔍 {name}: من فريق {team}"
-T["en"]["mo_detect_alert"] = "🔍 {name}: on the {team} team"
 T["ar"]["mo_talk"] = "☀️ <b>「 النهار {r} · النقاش 」</b>\nاكتبوا رسائلكم هنا، وتصل للجميع باسمك ({s} ثانية). ثم يبدأ التصويت.\n<i>الرسالة الواحدة كل 3 ثوانٍ، والحد 300 حرف.</i>\n👥 الأحياء: <b>{alive}</b>\n🔪 المافيا المتبقون: <b>{mafia}</b>"
 T["en"]["mo_talk"] = "☀️ <b>Day {r} · Discussion</b>\nWrite your messages here; they reach everyone with your name ({s}s). Voting follows.\n<i>One message every 3 seconds, 300 characters max.</i>\n👥 Alive: <b>{alive}</b>\n🔪 Mafia left: <b>{mafia}</b>"
 T["ar"]["mo_dead_talk"] = "أنت خارج اللعبة، تتابع فقط."
@@ -1657,8 +1609,6 @@ T["en"]["gs_mafia_group"] = "🔪 Mafia (groups)"
 
 T["ar"]["kt_title"] = "🎌 <b>كت</b> · سؤال عن الأنمي"
 T["en"]["kt_title"] = "🎌 <b>Kt</b> · An anime question"
-T["ar"]["kt_next"] = "🎲 سؤال آخر"
-T["en"]["kt_next"] = "🎲 Another one"
 T["ar"]["kt_empty"] = "ما في أسئلة حاليًا."
 T["en"]["kt_empty"] = "No questions available right now."
 
@@ -1667,8 +1617,6 @@ T["en"]["gp_top_title"] = "🏆 <b>Group leaderboard</b>"
 T["ar"]["gp_top_title_plain"] = "🏆 متصدرو المجموعة"
 T["en"]["gp_top_title_plain"] = "🏆 Group leaderboard"
 
-T["ar"]["btn_two_player"] = "🎲 ألعاب ثنائية: إكس أو، حجرة ورقة مقص، أربعة في صف"
-T["en"]["btn_two_player"] = "🎲 Two-player games: Tic-tac-toe, RPS, Connect Four"
 
 T["ar"]["btn_discover"] = "🧬 اكتشف نمطك"
 T["en"]["btn_discover"] = "🧬 Discover your type"
@@ -1839,29 +1787,7 @@ T["en"]["mf_vote_self_tag"] = " (voted for self)"
 T["ar"]["mf_card_btn"] = "🎮 العبها مع رفاقك"
 T["en"]["mf_card_btn"] = "🎮 Play it with your friends"
 
-T["ar"]["mf_card_sub_few"] = "{n} لاعبين"
-T["ar"]["mf_card_sub_many"] = "{n} لاعب"
-T["en"]["mf_card_sub_few"] = "{n} players"
-T["en"]["mf_card_sub_many"] = "{n} players"
-T["ar"]["mf_card_cta"] = "العبها مع رفاقك"
-T["en"]["mf_card_cta"] = "Play with your friends"
-T["ar"]["mf_card_town"] = "فاز المواطنون"
-T["en"]["mf_card_town"] = "Citizens win"
-T["ar"]["mf_card_mafia"] = "فازت المافيا"
-T["en"]["mf_card_mafia"] = "The mafia wins"
-T["ar"]["mf_card_solo"] = "فاز المجنون وحده"
-T["en"]["mf_card_solo"] = "The joker wins alone"
-T["ar"]["mf_card_draw"] = "انتهت بالتعادل"
-T["en"]["mf_card_draw"] = "It's a draw"
 
-T["ar"]["mf_stat_rounds"] = "الجولات"
-T["en"]["mf_stat_rounds"] = "Rounds"
-T["ar"]["mf_stat_alive"] = "الأحياء"
-T["en"]["mf_stat_alive"] = "Alive"
-T["ar"]["mf_stat_mafia"] = "المافيا"
-T["en"]["mf_stat_mafia"] = "Mafia"
-T["ar"]["mf_stat_players"] = "اللاعبون"
-T["en"]["mf_stat_players"] = "Players"
 
 T["ar"]["mf_vote_self_line"] = "↩️ <i>لم يصوّتوا (لا يُحسب لهم ولا لغيرهم): {names}</i>"
 T["en"]["mf_vote_self_line"] = "↩️ <i>Did not vote (counts for no one): {names}</i>"

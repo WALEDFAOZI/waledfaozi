@@ -27,7 +27,6 @@ def seed_progress(h):
         db.upsert_user(uid, name)
         sid = db.create_session(uid, [(q, [0, 1, 2, 3], q.answer) for q in db.all_questions()[:50]])
         db.finish_session(sid, uid, best)
-        db.set_country(uid, "SA")
     db.set_best_sudden(1, 17)
     qid = db.add_question("سؤال أضافه المالك؟", ["a", "b", "c", "d"], 2, "anime", 4, q_en="Owner question?", options_en=["a", "b", "c", "d"])
     db.set_setting("timer_seconds", "45")
@@ -69,7 +68,7 @@ def test_wiped_disk_restores_everything_automatically(tmp_path):
         assert status == "restored"
         db = DB(str(new_path))
         assert [(u["name"], u["best_score"]) for u in db.leaderboard(10)] == [("Sara", 9.1), ("Khalid", 7.4), ("Noor", 5.0)]
-        assert db.get_user(1)["best_sudden"] == 17 and db.get_country(1) == "SA"
+        assert db.get_user(1)["best_sudden"] == 17
         assert db.get_question(qid).q == "سؤال أضافه المالك؟" and db.is_owner(5)
         assert db.get_setting("timer_seconds") == "45" and db.open_report_count(qid) == 1
         assert db.user_rank(2) == 2 and db.conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
