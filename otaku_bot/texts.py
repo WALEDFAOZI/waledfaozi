@@ -1892,23 +1892,6 @@ _HS = {
     "hs_title": ("💎 <b>من سارق الجوهرة؟</b>", "💎 <b>Who stole the jewel?</b>"),
     "hs_players": ("👥 المشاركون ({n}): {names}", "👥 Players ({n}): {names}"),
     "hs_countdown": ("⏳ تبدأ بعد {s} ثانية · من {min} إلى {max} لاعبين", "⏳ Starts in {s}s · {min} to {max} players"),
-    "hs_howto": (
-        "<blockquote expandable>📖 <b>شرح اللعبة</b>\n"
-        "💎 سُرقت جوهرة! أحدكم هو السارق… أو البوت نفسه.\n\n"
-        "1️⃣ <b>الأرقام:</b> يصلك في الخاص رقم دخولك للغرفة (سري)، وتختار 🦹 أسرق أو 🙅 لا.\n"
-        "2️⃣ <b>السارق:</b> أول من يسرق حسب الرقم (الأصغر). من حاول بعده يصله «سُرقت قبلك»، ومن اختار «لا» لا يصله شيء. "
-        "وإن لم يسرق أحد فالبوت هو السارق!\n"
-        "3️⃣ <b>المحاكمة (5 دقائق):</b> يُعلَن رقم السارق وتناقشون. السارق سيكذب في رقمه، فقارنوا الأرقام واكشفوا الكاذب.\n"
-        "4️⃣ <b>التصويت (60 ثانية):</b> اختر السارق أو 🤖 البوت. تصويتك سري، ومن لم يصوّت يُحسب كأنه صوّت على نفسه.\n\n"
-        "🏆 السارق الناجي +300 · من كشفه +100 · من كشف أن السارق البوت +200. التعادل ينجّي السارق.</blockquote>",
-        "<blockquote expandable>📖 <b>How to play</b>\n"
-        "💎 A jewel was stolen! One of you is the thief… or the bot itself.\n\n"
-        "1️⃣ <b>Numbers:</b> you get a secret room-entry number in DM and choose 🦹 Steal or 🙅 Pass.\n"
-        "2️⃣ <b>The thief:</b> the first to steal by number (lowest). Anyone who tried after is told \"stolen before you\"; "
-        "those who passed learn nothing. If nobody steals, the bot is the thief!\n"
-        "3️⃣ <b>The trial (5 min):</b> the thief's number is announced and you discuss. The thief will lie about their number, so compare numbers and expose the liar.\n"
-        "4️⃣ <b>Vote (60s):</b> pick the thief or 🤖 the bot. Your vote is secret; no vote counts as a vote for yourself.\n\n"
-        "🏆 Surviving thief +300 · catching them +100 · catching the bot-thief +200. A tie lets the thief escape.</blockquote>"),
     "hs_join": ("✅ شارك", "✅ Join"), "hs_leave": ("🚪 انسحب", "🚪 Leave"),
     "hs_start": ("▶️ ابدأ الآن", "▶️ Start now"), "hs_cancel": ("❌ إلغاء", "❌ Cancel"),
     "hs_too_few": ("⚠️ لازم {min} لاعبين على الأقل. أُلغيت اللعبة.", "⚠️ Need at least {min} players. Game cancelled."),
@@ -1928,7 +1911,6 @@ _HS = {
                   "💎 <b>The jewel is gone!</b>\nThe thief is entrant number <b>{num}</b> 🕵️\n\n⚖️ <b>The trial begins!</b> You have {s} minutes to find the thief: compare numbers and expose whoever lies about theirs."),
     "hs_vote_live": ("🗳 <b>من السارق؟</b> صوّتوا بالأزرار، باقي {s} ثانية.", "🗳 <b>Who is the thief?</b> Vote with the buttons, {s}s left."),
     "hs_vote_note": ("🤫 تصويتك سري، وتقدر تغيّره. من لم يصوّت يُحسب كأنه صوّت على نفسه.", "🤫 Your vote is secret and can be changed. No vote counts as a vote for yourself."),
-    "hs_vote_cmt": ("🗳 بدأ التصويت! صوّتوا في المنشور: {link}", "🗳 Voting has started! Vote on the post: {link}"),
     "hs_not_player": ("ما شاركت في هذه اللعبة", "You are not in this game"),
     "hs_vote_bot": ("🤖 البوت", "🤖 The bot"), "hs_bot_name": ("البوت", "The bot"),
     "hs_voted": ("✅ صوّتت على {name}", "✅ You voted for {name}"),
@@ -1949,10 +1931,41 @@ _HS = {
     "hs_host_only": ("هذا الزر للمشرفين فقط", "Admins only"),
 }
 _HS.update({
-    "hs_discuss_line": ("💬 النقاش في التعليقات: <a href=\"{link}\">افتح التعليقات</a>", "💬 Discussion in the comments: <a href=\"{link}\">open comments</a>"),
-    "hs_started_post": ("💎 <b>بدأت لعبة سارق الجوهرة!</b>\nاضغط الزر وشارك قبل ما تنتهي المهلة.\n{link}", "💎 <b>A Jewel Thief game has started!</b>\nTap the button to join before time runs out.\n{link}"),
     "hs_join_btn": ("🎮 اللعبة", "🎮 The game"),
-    "hs_channel_started": ("✅ بدأت اللعبة في القناة. النقاش في التعليقات:\n{link}", "✅ The game started in the channel. Discussion in the comments:\n{link}"),
+    "hs_started_post": ("💎 <b>بدأت لعبة سارق الجوهرة!</b>\nاضغط «اللعبة» وشارك قبل ما تنتهي المهلة.", "💎 <b>A Jewel Thief game has started!</b>\nTap «The game» to join before time runs out."),
+    "hs_vote_cmt": ("🗳 بدأ التصويت! صوّتوا في المنشور.", "🗳 Voting has started! Vote on the post."),
+    "hs_vote_btn": ("🗳 صوّت الآن", "🗳 Vote now"),
+    "hs_discuss_btn": ("💬 النقاش في التعليقات", "💬 Discussion in the comments"),
+    "hs_lobby_hint": ("👆 اضغط «شارك» ليفتح لك البوت في الخاص وتنضم. اللاعب يستلم رقمه وخياراته في الخاص.", "👆 Tap «Join» to open the bot privately and join. Your number and choices arrive there."),
+    "hs_help_btn": ("❓ كيف ألعب؟", "❓ How to play"),
+    "hs_invite_btn": ("📨 ادعُ صديقًا", "📨 Invite a friend"),
+    "hs_invite_text": ("💎 تعال العب سارق الجوهرة معنا! اللوبي مفتوح، اضغط الرابط وانضم.", "💎 Come play Jewel Thief with us! The lobby is open, tap the link to join."),
+    "hs_joined_dm": ("✅ انضممت للعبة سارق الجوهرة! انتظر بدء اللعبة، وسيصلك رقمك هنا.", "✅ You joined Jewel Thief! Wait for the start; your number will arrive here."),
+    "hs_ready_host": ("✅ اكتمل الحد الأدنى ({n} لاعبين). تقدر تبدأ الآن أو تنتظر المزيد.", "✅ Minimum reached ({n} players). You can start now or wait for more."),
+    "hs_cfg_title": ("⚙️ <b>إعدادات سارق الجوهرة</b> (للمضيف فقط)", "⚙️ <b>Jewel Thief settings</b> (host only)"),
+    "hs_cfg_line": ("🔁 التكرار التلقائي: {rep}\n⏳ اللوبي: {lobby} د · 🔢 الاختيار: {choose} ث\n⚖️ المحاكمة: {discuss} د · 🗳 التصويت: {vote} ث",
+                    "🔁 Auto-repeat: {rep}\n⏳ Lobby: {lobby} min · 🔢 Choosing: {choose}s\n⚖️ Trial: {discuss} min · 🗳 Vote: {vote}s"),
+    "hs_cfg_hint": ("عدّل ما تريد قبل بدء اللعبة. التكرار يبدأ لعبة جديدة بنفس الإعدادات بعد كل نتيجة.", "Adjust before the game starts. Repeat starts a new game with the same settings after each result."),
+    "hs_repeat_off": ("إيقاف", "off"), "hs_repeat_btn": ("🔁 تكرار: {n}", "🔁 Repeat: {n}"),
+    "hs_min": ("د", "min"), "hs_sec": ("ث", "s"),
+    "hs_t_lobby": ("اللوبي", "Lobby"), "hs_t_choose": ("الاختيار", "Choose"), "hs_t_discuss": ("المحاكمة", "Trial"), "hs_t_vote": ("التصويت", "Vote"),
+    "hs_help_long": (
+        "📖 <b>شرح لعبة سارق الجوهرة</b>\n"
+        "💎 سُرقت جوهرة! أحدكم هو السارق… أو البوت نفسه.\n\n"
+        "1️⃣ <b>الأرقام:</b> يصلك في الخاص رقم دخولك للغرفة (سري)، وتختار 🦹 أسرق أو 🙅 لا.\n"
+        "2️⃣ <b>السارق:</b> أول من يسرق حسب الرقم (الأصغر). من حاول بعده يصله «سُرقت من شخص دخل الغرفة قبلك»، ومن اختار «لا» لا يصله شيء. "
+        "وإن لم يسرق أحد فالبوت هو السارق!\n"
+        "3️⃣ <b>المحاكمة:</b> يُعلَن رقم السارق وتناقشون. السارق سيكذب في رقمه، فقارنوا الأرقام واكشفوا الكاذب.\n"
+        "4️⃣ <b>التصويت:</b> اختر السارق أو 🤖 البوت. تصويتك سري، ومن لم يصوّت يُحسب كأنه صوّت على نفسه.\n\n"
+        "🏆 السارق الناجي +300 · من كشفه +100 · من كشف أن السارق البوت +200. التعادل ينجّي السارق.",
+        "📖 <b>How to play Jewel Thief</b>\n"
+        "💎 A jewel was stolen! One of you is the thief… or the bot itself.\n\n"
+        "1️⃣ <b>Numbers:</b> you get a secret room-entry number in DM and choose 🦹 Steal or 🙅 Pass.\n"
+        "2️⃣ <b>The thief:</b> the first to steal by number (lowest). Anyone who tried after is told it was stolen by someone who entered before; "
+        "those who passed learn nothing. If nobody steals, the bot is the thief!\n"
+        "3️⃣ <b>The trial:</b> the thief's number is announced and you discuss. The thief will lie about their number, so compare numbers and expose the liar.\n"
+        "4️⃣ <b>Vote:</b> pick the thief or 🤖 the bot. Your vote is secret; no vote counts as a vote for yourself.\n\n"
+        "🏆 Surviving thief +300 · catching them +100 · catching the bot-thief +200. A tie lets the thief escape."),
 })
 for _k, (_ar, _en) in _HS.items():
     T["ar"][_k], T["en"][_k] = _ar, _en

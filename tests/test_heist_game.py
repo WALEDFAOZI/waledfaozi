@@ -13,10 +13,10 @@ GROUP = Chat(id=-3101, type="supergroup", title="سارق")
 
 @pytest.fixture(autouse=True)
 def fast():
-    names = ("LOBBY_SECS", "CHOOSE_SECS", "INVESTIGATE_SECS", "VOTE_SECS", "EDIT_GAP", "COOLDOWN_SECS")
+    names = ("LOBBY_SECS", "CHOOSE_SECS", "INVESTIGATE_SECS", "VOTE_SECS", "EDIT_GAP", "COOLDOWN_SECS", "REPEAT_GAP")
     old = {n: getattr(H, n) for n in names}
     H.LOBBY_SECS, H.CHOOSE_SECS, H.INVESTIGATE_SECS, H.VOTE_SECS = 3, 5, 0.5, 5
-    H.EDIT_GAP, H.COOLDOWN_SECS = 0.2, 0
+    H.EDIT_GAP, H.COOLDOWN_SECS, H.REPEAT_GAP = 0.2, 0, 0.5
     H.games.clear()
     yield
     for n, v in old.items():
@@ -71,8 +71,8 @@ async def start(h, n, cmd="/thief"):
     await gcmd(h, users[0], cmd)
     g = H.games[GROUP.id]
     for u in users[1:]:
-        await gtap(h, u, f"hs:j:{g.gid}")
-    await gtap(h, users[0], f"hs:s:{g.gid}")
+        await h.say(u, f"/start hs_{g.gid}")                  # الانضمام برابط يفتح الخاص
+    await h.tap(users[0], f"hs:s:{g.gid}")                    # البدء من إعدادات المضيف في الخاص
     assert await wait_until(lambda: g.state == "choose")
     return users, g
 
@@ -149,10 +149,11 @@ def test_too_few_duplicate_name_and_no_self_vote():
         a, b, c = h.user(1, "same"), h.user(2, "same"), h.user(3, "Z")
         await gcmd(h, a, "/thief")
         g = H.games[GROUP.id]
-        await gtap(h, b, f"hs:j:{g.gid}")
+        await h.say(b, f"/start hs_{g.gid}")
         assert b.id not in g.players                         # اسم مكرر
-        await gtap(h, c, f"hs:j:{g.gid}")
-        await gtap(h, a, f"hs:s:{g.gid}")                    # أقل من 5: لا يبدأ
+        assert any("hs_" not in x and "غير اسمك" in x or "اسم" in x for x in [m for m in h.session.texts()][-1:])
+        await h.say(c, f"/start hs_{g.gid}")
+        await h.tap(a, f"hs:s:{g.gid}")                      # أقل من 5: لا يبدأ
         assert g.state == "lobby"
         assert await wait_until(lambda: any("لازم 5" in x for x in gtexts(h)), 8)
         assert await wait_until(lambda: GROUP.id not in H.games, 5)
@@ -179,23 +180,17 @@ def test_channel_game_from_private_edits_live_post_and_result_in_comments():
         h.db.link_channel(chan.id, 5, chan.title)
         owner = h.user(5, "Owner")
         h.db.upsert_user(5, "Owner")
+        H.POST_ROOT[(chan.id, 50)] = (-5000, 77)                  # نسخة المنشور في مجموعة التعليقات
         await h.tap(owner, f"hs:cs:{chan.id}")
         await h.say(owner, "https://t.me/c/3199/50?comment=7")
         g = H.games[chan.id]
         assert g.scope == "channel" and g.discuss_post == 50 and "3199/50" in g.discuss_url
-        H.POST_ROOT[(chan.id, 50)] = (-5000, 77)                  # نسخة المنشور في مجموعة التعليقات
         users = [h.user(i, f"P{i}") for i in range(11, 17)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
-            h.uid += 1
-            m = Message(message_id=g.live, date=dt.datetime.now(), chat=chan, text=".")
-            cb = CallbackQuery(id=str(h.uid), from_user=u, chat_instance="c", data=f"hs:j:{g.gid}", message=m)
-            await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=cb))
+            await h.say(u, f"/start hs_{g.gid}")
         assert len(g.players) == 6
-        h.uid += 1
-        m = Message(message_id=g.live, date=dt.datetime.now(), chat=chan, text=".")
-        await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=CallbackQuery(
-            id=str(h.uid), from_user=owner, chat_instance="c", data=f"hs:s:{g.gid}", message=m)))
+        await h.tap(owner, f"hs:s:{g.gid}")
         assert await wait_until(lambda: g.state == "choose")
         for u in users:
             await h.tap(u, f"hs:c:{g.gid}:0")
@@ -211,6 +206,9 @@ def test_channel_game_from_private_edits_live_post_and_result_in_comments():
                                             and c.chat_id == chan.id), 5)                 # المنشور الحي يتعدل ويعرض النتيجة
         assert await wait_until(lambda: any("انتهت اللعبة" in (c.text or "") for c in h.session.calls
                                             if type(c).__name__ == "SendMessage" and c.chat_id == -5000), 5)   # والنتيجة في التعليقات
+        starts = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == -5000]
+        assert starts and "http" not in (starts[0].caption or "")                 # إشعار البدء في التعليقات: صورة بلا روابط في النص
+        assert any(b.url and f"start=hs_{g.gid}" in b.url for row in starts[0].reply_markup.inline_keyboard for b in row)
         assert not any(type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == chan.id for c in h.session.calls[1:]
                        if "انتهت اللعبة" in (getattr(c, "text", None) or getattr(c, "caption", None) or ""))
     run(go())
@@ -227,4 +225,71 @@ def test_non_voter_counts_as_self_vote_and_game_continues_when_dm_fails():
             await gtap(h, u, f"hs:v:{g.gid}:{users[1].id if u.id != users[1].id else users[2].id}")
         assert await wait_until(lambda: g.state == "done", 12)
         assert g.votes[users[0].id] == users[0].id            # لم يصوّت = صوّت على نفسه
+    run(go())
+
+
+def test_help_link_config_buttons_and_auto_repeat():
+    async def go():
+        h = Harness()
+        host = h.user(1, "Host")
+        h.db.upsert_user(1, "Host")
+        await h.say(host, "/start hsh")
+        assert any("شرح لعبة سارق الجوهرة" in x for x in h.session.texts())      # شرح اللعبة في الخاص
+        await gcmd(h, host, "/thief")
+        g = H.games[GROUP.id]
+        cfg = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == host.id and "إعدادات سارق" in (c.text or "")]
+        assert cfg                                                                # المضيف تصله رسالة الإعدادات في الخاص
+        await h.tap(host, f"hs:rp:{g.gid}:+")
+        await h.tap(host, f"hs:rp:{g.gid}:+")
+        assert g.repeat == 2
+        await h.tap(host, f"hs:rp:{g.gid}:-")
+        assert g.repeat == 1
+        for _ in range(40):
+            await h.tap(host, f"hs:rp:{g.gid}:+")
+        assert g.repeat == H.MAX_REPEAT                                           # الحد 15
+        await h.tap(host, f"hs:rp:{g.gid}:-")
+        await h.tap(host, f"hs:tm:{g.gid}:vote:+")
+        assert g.vote_secs == H.VOTE_SECS + 15
+        await h.tap(host, f"hs:tm:{g.gid}:discuss:-")
+        assert g.discuss_secs == 60                                               # أدنى حد دقيقة
+        g.discuss_secs = H.INVESTIGATE_SECS                                       # نسرّع الاختبار
+        stranger = h.user(9, "X")
+        await h.tap(stranger, f"hs:rp:{g.gid}:+")
+        assert g.repeat == H.MAX_REPEAT - 1                                       # غير المضيف لا يغيّر
+        g.repeat = 1
+        users = [host] + [h.user(i, f"P{i}") for i in range(2, 6)]
+        for u in users[1:]:
+            h.db.upsert_user(u.id, u.first_name)
+            await h.say(u, f"/start hs_{g.gid}")
+        await h.tap(host, f"hs:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "choose")
+        for u in users:
+            await h.tap(u, f"hs:c:{g.gid}:0")
+        assert await wait_until(lambda: g.state == "vote", 12)
+        for u in users:
+            await gtap(h, u, f"hs:v:{g.gid}:{H.BOT_ID}")
+        assert await wait_until(lambda: GROUP.id in H.games and H.games[GROUP.id] is not g and H.games[GROUP.id].state == "lobby", 12)
+        g2 = H.games[GROUP.id]                                                    # لعبة جديدة تلقائيًا بنفس الإعدادات
+        assert g2.repeat == 0 and g2.vote_secs == g.vote_secs and g2.discuss_secs == g.discuss_secs
+        g2.task.cancel()
+    run(go())
+
+
+def test_full_lobby_starts_immediately_and_join_opens_private():
+    async def go():
+        h = Harness()
+        host = h.user(1, "Host")
+        h.db.upsert_user(1, "Host")
+        await gcmd(h, host, "/thief")
+        g = H.games[GROUP.id]
+        lobby = [c for c in h.session.calls if type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id][-1]
+        join = lobby.reply_markup.inline_keyboard[0][0]
+        assert join.url and f"start=hs_{g.gid}" in join.url                      # زر الانضمام يفتح خاص البوت
+        for i in range(2, H.MAX_PLAYERS + 1):
+            u = h.user(i, f"P{i}")
+            h.db.upsert_user(i, u.first_name)
+            await h.say(u, f"/start hs_{g.gid}")
+        assert len(g.players) == H.MAX_PLAYERS
+        assert await wait_until(lambda: g.state == "choose", 5)                  # اكتمل العدد: تبدأ مباشرة بلا انتظار المضيف
+        g.task.cancel()
     run(go())
