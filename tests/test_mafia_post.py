@@ -414,11 +414,11 @@ def test_auto_repeat_starts_a_new_game_in_the_same_message_after_the_delay():
             message=Message(message_id=4, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
         h.uid += 1
         await h.dp.feed_update(h.bot, Update(update_id=h.uid + 300, callback_query=CQ(     # المضيف: تكرار تلقائي مرة واحدة
-            id="rp", from_user=owner, chat_instance="p", data=f"mf:rp:{g.gid}",
+            id="rp", from_user=owner, chat_instance="p", data=f"mf:rp:{g.gid}:+",
             message=Message(message_id=4, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))))
         assert g.repeat == 1
         cfg = [c for c in h.session.calls if type(c).__name__ in ("SendMessage", "EditMessageText") and c.chat_id == 5
-               and getattr(c, "reply_markup", None) and any(b.callback_data == f"mf:rp:{g.gid}"
+               and getattr(c, "reply_markup", None) and any(b.callback_data == f"mf:rp:{g.gid}:+"
                                                             for row in c.reply_markup.inline_keyboard for b in row)]
         assert cfg                                                        # زر التكرار موجود في رسالة المضيف
         assert await wu(lambda: g.state == "night", 15)

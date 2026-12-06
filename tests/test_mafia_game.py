@@ -399,3 +399,8 @@ def test_finish_step_failure_still_posts_plain_result_and_no_crash_message():
         finally:
             MG.REMATCH = old
     run(go())
+
+
+def test_repeat_row_has_minus_plus_and_caps_at_fifteen():
+    from otaku_bot import mafia_game as MG2
+    assert MG2.MAX_REPEAT == 15

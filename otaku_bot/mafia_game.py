@@ -133,7 +133,7 @@ class Game:
     repeat: int = 0                   # كم مرة تتكرر اللعبة تلقائيًا بعد انتهائها (بعد AUTO_REPEAT_SECS ثانية)
 
 
-REPEAT_STEPS = (0, 1, 2, 3, 5, 10)
+MAX_REPEAT = 15                      # أقصى عدد مرات للتكرار التلقائي
 AUTO_REPEAT_SECS = 15
 _BG: set = set()                      # مهام التكرار التلقائي (نحتفظ بمراجعها)
 games: dict[int, Game] = {}
@@ -529,7 +529,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def config_markup(g: Game):
         L = g.lang
         rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
-        rows = [[btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}"), btn(rep, f"mf:rp:{g.gid}")],
+        rows = [[btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")],
+                [btn("➖", f"mf:rp:{g.gid}:-"), btn(rep, f"mf:rp:{g.gid}:0"), btn("➕", f"mf:rp:{g.gid}:+")],
                 [btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
                  btn("➕", f"mf:k:{g.gid}:+")]]
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
@@ -1825,15 +1826,20 @@ def build_mafia_router(ctx: Ctx) -> Router:
             pass
         await start_rematch(c.bot, gid)
 
-    @pm.callback_query(F.data.regexp(r"^mf:rp:\d+$"))
+    @pm.callback_query(F.data.regexp(r"^mf:rp:\d+(:[-+0])?$"))
     async def cb_repeat(c: CallbackQuery):
-        """المضيف: عدد مرات التكرار التلقائي بعد كل لعبة (يدور: بدون، 1، 2، 3، 5، 10)."""
+        """المضيف: عدد مرات التكرار التلقائي بعد كل لعبة (➖/➕ من 0 «بدون» إلى MAX_REPEAT)."""
         L = db.get_lang(c.from_user.id)
         g = host_game(c, int(c.data.split(":")[2]))
         if not g:
             await c.answer(t(L, "mf_host_only"), show_alert=True)
             return
-        g.repeat = REPEAT_STEPS[(REPEAT_STEPS.index(g.repeat) + 1) % len(REPEAT_STEPS)] if g.repeat in REPEAT_STEPS else 0
+        step = c.data.rsplit(":", 1)[1] if c.data.count(":") >= 3 else "+"
+        new = max(0, min(MAX_REPEAT, g.repeat + (1 if step == "+" else -1 if step == "-" else 0)))
+        if new == g.repeat:                                     # لا تغيير (الزر الأوسط أو الحد الأدنى/الأقصى): لا نعيد رسم الرسالة
+            await c.answer(t(L, "mf_repeat_set", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}"))
+            return
+        g.repeat = new
         await c.answer(t(L, "mf_repeat_set", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}"))
         await push_config(c.bot, g)
 
