@@ -2099,3 +2099,16 @@ for _k, _ar, _en in (
 ):
     T["ar"][_k] = _ar
     T["en"][_k] = _en
+
+for _k, _ar, _en in (
+    ("mf_silenced_novote", "🤐 <b>{name}</b> مُسكَّت اليوم: ما يقدر يصوّت على أي أحد.",
+     "🤐 <b>{name}</b> is silenced today: can't vote for anyone."),
+    ("mf_sniper_silencer", "🤐 <b>وكان المُسكِت!</b>", "🤐 <b>And they were the Silencer!</b>"),
+    ("mf_joker_victim_silencer", "🤐 <b>وكان من المافيا وكان المُسكِت!</b>", "🤐 <b>They were Mafia, and the Silencer!</b>"),
+    ("mf_cursed_silencer", "🔮 <b>「 لعنة المسحور! 」</b>\n<b>{name}</b> كان المسحور… وسحب معه <b>{killer}</b> إلى القبر! وكان من المافيا وكان المُسكِت!",
+     "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia, and the Silencer!"),
+    ("mf_executed_silencer", "🤐 <b>「 انكشف المُسكِت! 」</b>\n<b>{name}</b>\nسقط بالتصويت… وكان من المافيا وكان المُسكِت!\n<i>المافيا المتبقون: {left}</i>",
+     "🤐 <b>The Silencer is exposed!</b>\n<b>{name}</b>\nVoted out… they were Mafia, and the Silencer!\n<i>Mafia left: {left}</i>"),
+):
+    T["ar"][_k] = _ar
+    T["en"][_k] = _en

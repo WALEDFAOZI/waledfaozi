@@ -442,7 +442,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         took = t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name))
         if g.players[victim].role == "boss":                    # زعيم المافيا: يُكشف أنه كان من المافيا وزعيمها
             took += "\n" + t(L, "mf_joker_victim_boss")
-        elif g.players[victim].role in ("killer", "silencer"):   # من المافيا: يُكشف
+        elif g.players[victim].role == "silencer":
+            took += "\n" + t(L, "mf_joker_victim_silencer")
+        elif g.players[victim].role == "killer":                # من المافيا: يُكشف
             took += "\n" + t(L, "mf_joker_victim_mafia")
         elif g.reveal_death:
             took += "\n" + role_line(g, victim)
@@ -817,11 +819,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await asyncio.sleep(0.1)
         g.voting = False                                    # أُغلق التصويت: لا أصوات بعد الآن
         missed = [p for p in alive_players(g) if p.uid not in g.votes and p.uid != g.silenced]
+        parts = []
+        if g.silenced and g.silenced in g.players and g.players[g.silenced].alive:      # المُسكَّت: لم يصوّت وليس صوته على نفسه
+            parts.append(t(L, "mf_silenced_novote", name=esc(g.players[g.silenced].name)))
         if missed:                                          # من لم يصوّت: صوته يُحسب على نفسه (لا يطرد أحدًا)
             for p in missed:
                 g.votes[p.uid] = p.uid                      # يُسجَّل فعلًا قبل الحساب، فيظهر له الصوت في النتيجة
             names_missed = "\n" + "\n".join(f"• {esc(p.name)}" for p in missed)   # كل اسم في سطر
-            self_text = t(L, "mf_self_votes", names=names_missed)
+            parts.append(t(L, "mf_self_votes", names=names_missed))
+        if parts:
+            self_text = "\n\n".join(parts)
             await show(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")          # من بقي صامتًا: بصورة
             await post_discuss(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")
         tally: dict[int, int] = {}
@@ -1109,7 +1116,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await post_discuss(bot, g, text, photo=pic)
         if res.curse:                                       # لعنة المسحور: القاتل يسقط معه، ويُكشف أنه من المافيا
             cu, ks = res.curse
-            ctext = t(L, "mf_cursed_boss" if g.players[ks].role == "boss" else "mf_cursed_res",
+            ctext = t(L, {"boss": "mf_cursed_boss", "silencer": "mf_cursed_silencer"}.get(g.players[ks].role, "mf_cursed_res"),
                       name=esc(g.players[cu].name), killer=esc(g.players[ks].name))
             if g.reveal_death:
                 ctext += "\n" + role_line(g, ks)
@@ -1135,8 +1142,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 dm_key = "mf_sniper_self_died" if v == sn and out == "citizen" else "mf_you_shot"
                 await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid),
                          photo="sniper_shot.jpg" if dm_key == "mf_you_shot" else None)      # من قُتل برصاصة القناص: بصورة
-            if out == "mafia" and g.players[tg].role == "boss":      # الهدف زعيم المافيا: يُذكر دائمًا
-                stext += "\n" + t(L, "mf_sniper_boss")
+            if out == "mafia" and g.players[tg].role in ("boss", "silencer"):      # الهدف زعيم المافيا أو المُسكِت: يُذكر دائمًا
+                stext += "\n" + t(L, "mf_sniper_boss" if g.players[tg].role == "boss" else "mf_sniper_silencer")
             spic = {"citizen": "sniper_citizen.jpg", "mafia": "sniper_mafia.jpg", "saved": "sniper_saved.jpg"}[out]
             await show(bot, g, stext, None, photo=spic)
             await post_discuss(bot, g, stext, photo=spic)
@@ -1412,7 +1419,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         text = t(L, "mf_executed_joker", name=esc(g.players[out].name))
                     if last in ("killer", "boss", "silencer"):   # قاتل أو زعيم سقط: كشف درامي في الرسالة الحيّة
                         left_k = mafia_count(g)
-                        text = t(L, "mf_executed_boss" if last == "boss" else "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
+                        text = t(L, {"boss": "mf_executed_boss", "silencer": "mf_executed_silencer"}.get(last, "mf_executed_killer"), name=esc(g.players[out].name), left=left_k)
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
                         text += "\n" + role_line(g, out)
                     pic = "exec_killer.jpg" if M.is_mafia(last) else None if last == "joker" else "exec_citizen.jpg"
