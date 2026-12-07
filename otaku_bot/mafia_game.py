@@ -1032,6 +1032,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await dm(bot, g.players[ks].uid, t(Lk, "mf_you_died"), mute_kb(g, g.players[ks].uid), photo="you_died.jpg")
             await show(bot, g, ctext, None, photo="cursed.jpg")
             await post_discuss(bot, g, ctext, photo="cursed.jpg")
+            if g.scope != "channel":                         # في القناة تصل الأخبار خاصةً أصلًا؛ في المجموعة نرسلها خاصةً للجميع
+                for uid in list(g.players):
+                    if (g.gid, uid) not in MUTED:
+                        await dm(bot, uid, ctext, None, photo="cursed.jpg")
         if res.sniper and res.sniper[2] == "beaten":        # المافيا سبقت القناص: لا شيء علني، رسالة خاصة للقناص فقط
             await dm(bot, g.players[res.sniper[0]].uid, t(db.get_lang(g.players[res.sniper[0]].uid), "mf_sniper_beaten",
                                                           name=esc(g.players[res.sniper[1]].name)))

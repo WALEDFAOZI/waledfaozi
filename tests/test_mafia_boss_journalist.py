@@ -158,3 +158,31 @@ def test_cursed_appears_from_12_and_wins_with_town():
     from otaku_bot import mafia as M
     assert "cursed" not in M.auto_config(11)[1] and "cursed" not in M.auto_config(12)[1] and "cursed" in M.auto_config(13)[1]
     assert M.winner({1: "killer", 2: "cursed", 3: "citizen", 4: "citizen", 5: "citizen"}, {2, 3, 4, 5}) == M.TOWN
+
+
+def test_cursed_curse_kills_killer_and_everyone_gets_private_notice():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 9)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["cursed"]
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        cursed = next(u for u, r in roles.items() if r == "cursed")
+        killer = next(u for u, r in roles.items() if r == "killer")
+        await h.tap(by[killer], f"mf:n:{g.gid}:killer:{cursed}")
+        assert await wait_until(lambda: not g.players[killer].alive), g.state      # القاتل الوحيد سقط: ينتهي بفوز المواطنين
+        assert not g.players[cursed].alive
+        assert any("لعنة المسحور" in x for x in group_texts(h))
+        for u in users:                                   # كل لاعب يصله إشعار خاص بنتيجة اللعنة
+            assert any("لعنة المسحور" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, u.id)), u.id
+        g.task.cancel()
+    run(go())
