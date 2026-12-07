@@ -28,9 +28,10 @@ ROLES = {
     "mayor": ("العمدة", TOWN),
     "sniper": ("القناص", TOWN),
     "journalist": ("الصحفي", TOWN),
+    "cursed": ("المسحور", TOWN),                # إن قتلته المافيا ليلًا يسحب القاتل معه
     "boss": ("زعيم المافيا", MAFIA),            # من المافيا لكن يبدو مواطنًا للمحقق والصحفي، ولا يقتل إلا بعد موت كل القتلة
 }
-SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist")   # فريدة: لا يتكرر أي منها
+SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed")   # فريدة: لا يتكرر أي منها
 MAFIA_ROLES = ("killer", "boss")
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
 
@@ -98,6 +99,8 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
         specials.append("sniper")
     if n >= 11:                                  # الصحفي من 11 (حتى يبقى 3 مواطنين عاديين على الأقل)
         specials.append("journalist")
+    if n >= 12:                                  # المسحور من 12 (يبقى 3 مواطنين عاديين على الأقل)
+        specials.append("cursed")
     Config(killers=killers, specials=specials).validate(n)
     return killers, specials
 
@@ -130,6 +133,7 @@ class Night:
     snipe: int | None = None          # هدف رصاصة القناص (None = لم يطلق)
     sniper: int | None = None         # القناص نفسه
     journal: int | None = None        # هدف الصحفي (يُعلَن دوره علنًا)
+    striker: int | None = None        # القاتل الذي نفّذ ضربة الليلة (لتُطبَّق لعنة المسحور عليه)
 
 
 @dataclass
@@ -141,6 +145,7 @@ class Result:
     sniper: tuple[int, int, str] | None = None  # (القناص، الهدف، النتيجة: mafia | citizen | saved | beaten) إن أطلق
     sniper_dead: list = field(default_factory=list)   # من مات برصاصة القناص (الهدف، وربما القناص نفسه)
     journalist: tuple[int, str] | None = None  # (الهدف، دوره كما يظهر علنًا: الزعيم يظهر مواطنًا)
+    curse: tuple[int, int] | None = None       # (المسحور، القاتل الذي سُحب معه) إن قتلت المافيا المسحور
 
 
 def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Result:
@@ -182,8 +187,14 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
     jr = None
     if night.journal in alive and roles.get(night.journal) is not None:
         jr = (night.journal, seen_role(roles[night.journal]))
+    curse = None
+    st = night.striker
+    if st in alive and is_mafia(roles.get(st)) and st not in victims and st not in sniper_dead:
+        cu = next((v for v in victims if roles.get(v) == "cursed"), None)
+        if cu is not None:
+            curse = (cu, st)
     return Result(victim=victims[0] if victims else None, victims=victims, saved=saved, detective=det,
-                  sniper=shot, sniper_dead=sniper_dead, journalist=jr)
+                  sniper=shot, sniper_dead=sniper_dead, journalist=jr, curse=curse)
 
 
 def strike_targets(picks: dict[int, int], alive: set[int], rng: random.Random, killers_alive: bool,

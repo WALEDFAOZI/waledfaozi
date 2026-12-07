@@ -55,8 +55,8 @@ EDIT_GAP = 3.0
 DM_RETRY_SECS = 90      # إن تعذّر إرسال الدور لبعض اللاعبين: يُفتح اللوبي من جديد لهذه المدة
 LOBBY_TICK = 10.0          # كم ثانية بين تحديثات عدّاد اللوبي
 GROUP_TYPES = {"group", "supergroup"}
-SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper", "journalist"]
-ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "boss": "👔"}
+SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed"]
+ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "cursed": "🔮", "boss": "👔"}
 
 
 @dataclass
@@ -705,6 +705,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
         killers_alive = any(can_kill(g, p) for p in alive_players(g))
         pool = [p.uid for p in alive_players(g) if not M.is_mafia(p.role)]
         kills = M.strike_targets(picks, alive, rng, killers_alive, pool)     # ضربة لكل قاتل حيّ اختار (أو ضربة واحدة أقل من 6)
+        striker = None
+        if kills:                                    # من نفّذ الضربة: أحد من اختاروا الهدف، وإن اختار البوت فأحد القتلة الأحياء
+            hitters = sorted(k for k, tgt in picks.items() if tgt == kills[0] and k in alive)
+            if not hitters:
+                hitters = sorted(p.uid for p in alive_players(g) if can_kill(g, p))
+            striker = rng.choice(hitters) if hitters else None
         protect = {}
         for r in ("doctor",):                       # الحماية تسري فقط إن كان صاحب الدور ما زال حيًّا
             if r in g.night_actions and g.night_actions[r] in alive and any(p.role == r and p.alive for p in g.players.values()):
@@ -717,7 +723,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not (journalist_ready(g) and isinstance(jr, int) and jr):
             jr = None
         res = M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective"),
-                                                    snipe=snipe, sniper=sniper_uid, journal=jr))
+                                                    snipe=snipe, sniper=sniper_uid, journal=jr, striker=striker))
         if res.sniper and res.sniper[2] != "beaten":
             g.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب (لا إن سبقته المافيا)
         return res
@@ -1014,6 +1020,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
             pic = "night_kill.jpg" if res.victims else "night_saved.jpg" if res.saved else None
             await show(bot, g, text, None, photo=pic)
             await post_discuss(bot, g, text, photo=pic)
+        if res.curse:                                       # لعنة المسحور: القاتل يسقط معه، ويُكشف أنه من المافيا
+            cu, ks = res.curse
+            ctext = t(L, "mf_cursed_boss" if g.players[ks].role == "boss" else "mf_cursed_res",
+                      name=esc(g.players[cu].name), killer=esc(g.players[ks].name))
+            if g.reveal_death:
+                ctext += "\n" + role_line(g, ks)
+            Lk = db.get_lang(g.players[ks].uid)
+            await dm(bot, g.players[ks].uid, t(Lk, "mf_you_died"), mute_kb(g, g.players[ks].uid), photo="you_died.jpg")
+            await show(bot, g, ctext, None, photo="cursed.jpg")
+            await post_discuss(bot, g, ctext, photo="cursed.jpg")
         if res.sniper and res.sniper[2] == "beaten":        # المافيا سبقت القناص: لا شيء علني، رسالة خاصة للقناص فقط
             await dm(bot, g.players[res.sniper[0]].uid, t(db.get_lang(g.players[res.sniper[0]].uid), "mf_sniper_beaten",
                                                           name=esc(g.players[res.sniper[1]].name)))
@@ -1249,9 +1265,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await night_phase(bot, g)
                 res = resolve_night(g)
                 g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
-                for v in [*res.victims, *res.sniper_dead]:
+                for v in [*res.victims, *res.sniper_dead, *([res.curse[1]] if res.curse else [])]:
                     g.players[v].alive = False
-                night_deaths = bool(res.victims or res.sniper_dead)
+                night_deaths = bool(res.victims or res.sniper_dead or res.curse)
                 await announce_morning(bot, g, res)
                 if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
                     pid = g.night_actions.get("doctor")
@@ -1627,7 +1643,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer()
         await push_config(c.bot, g)
 
-    @pm.callback_query(F.data.regexp(r"^mf:r:\d+:(detective|doctor|mayor|joker|sniper|journalist)$"))
+    @pm.callback_query(F.data.regexp(r"^mf:r:\d+:(detective|doctor|mayor|joker|sniper|journalist|cursed)$"))
     async def cb_roles(c: CallbackQuery):
         L = db.get_lang(c.from_user.id)
         _, _, gid, role = c.data.split(":")

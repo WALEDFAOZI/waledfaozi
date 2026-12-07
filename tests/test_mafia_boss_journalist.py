@@ -140,3 +140,21 @@ def test_mafia_count_notes_living_boss():
     from otaku_bot import mafia_game as mg
     import inspect
     assert "mafia_count" in inspect.getsource(mg)
+
+
+def test_cursed_takes_the_striker_with_him():
+    from otaku_bot import mafia as M
+    roles = {1: "killer", 2: "killer", 3: "cursed", 4: "citizen", 5: "citizen", 6: "citizen"}
+    r = M.resolve_night(roles, set(roles), M.Night(kills=[3], striker=2))
+    assert r.victims == [3] and r.curse == (3, 2)
+    # الطبيب حمى المسحور: لا موت ولا لعنة
+    r = M.resolve_night(roles, set(roles), M.Night(kills=[3], striker=2, protect={"doctor": 3}))
+    assert r.curse is None and not r.victims
+    # مواطن عادي: لا لعنة
+    assert M.resolve_night(roles, set(roles), M.Night(kills=[4], striker=2)).curse is None
+
+
+def test_cursed_appears_from_12_and_wins_with_town():
+    from otaku_bot import mafia as M
+    assert "cursed" not in M.auto_config(11)[1] and "cursed" in M.auto_config(12)[1]
+    assert M.winner({1: "killer", 2: "cursed", 3: "citizen", 4: "citizen", 5: "citizen"}, {2, 3, 4, 5}) == M.TOWN

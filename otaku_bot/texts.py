@@ -2004,6 +2004,7 @@ T["ar"]["mf_help_long"] = (
 "🩺 <b>الطبيب:</b> يحمي لاعبًا كل ليلة (حتى نفسه).\n"
 "🔍 <b>المحقق:</b> يكشف فريق لاعب كل ليلة: مافيا أو مواطنون.\n"
 "📰 <b>الصحفي:</b> مرة واحدة في اللعبة يختار لاعبًا فيُعلن البوت دوره للجميع، دون ذكر اسم الصحفي. إن تخطى أو لم يختر، يقدر في ليلة قادمة ما لم يُقتل.\n"
+"🔮 <b>المسحور:</b> من المواطنين. إن قتلته المافيا ليلًا يسحب القاتل معه ويُكشف أنه من المافيا.\n"
 "🎖 <b>العمدة:</b> يكشف نفسه مرة في النهار، فيُحسب صوته مرتين.\n"
 "🎯 <b>القناص:</b> رصاصتان في اللعبة كلها. إن أصاب مافيا مات وكمل، وإن أصاب مواطنًا مات الاثنان.\n"
 "🃏 <b>المجنون:</b> مع المواطنين. إن طُرد بالتصويت يسحب معه لاعبًا خلال 60 ثانية.\n"
@@ -2015,7 +2016,8 @@ T["ar"]["mf_help_long"] = (
 "• <b>8:</b> + عمدة\n"
 "• <b>9:</b> قاتلان\n"
 "• <b>10:</b> + مجنون + قناص\n"
-"• <b>11-12:</b> + صحفي\n"
+"• <b>11:</b> + صحفي\n"
+"• <b>12:</b> + مسحور\n"
 "• <b>13 فأكثر:</b> 3 قتلة، أحدهم الزعيم\n"
 "<i>(والمضيف يقدر يغيّر الأدوار من إعداداته)</i>\n\n"
 "🔁 <b>سير اللعبة</b>\n"
@@ -2039,6 +2041,7 @@ T["en"]["mf_help_long"] = (
 "🩺 <b>Doctor:</b> protects a player each night (self allowed).\n"
 "🔍 <b>Detective:</b> checks a player's team each night.\n"
 "📰 <b>Journalist:</b> once per game picks a player and the bot announces their role to all, without naming the journalist. If they skip or don't choose, they may try again a later night unless killed.\n"
+"🔮 <b>Cursed:</b> a citizen. If the mafia kills them at night, the killer is dragged down and exposed as mafia.\n"
 "🎖 <b>Mayor:</b> reveals once by day; vote counts twice.\n"
 "🎯 <b>Sniper:</b> two bullets all game. Hit a mafia: they die, sniper lives. Hit a citizen: both die.\n"
 "🃏 <b>Joker:</b> on the citizens' side. If voted out, takes a player along within 60 seconds.\n"
@@ -2050,7 +2053,8 @@ T["en"]["mf_help_long"] = (
 "• <b>8:</b> + mayor\n"
 "• <b>9:</b> 2 killers\n"
 "• <b>10:</b> + joker + sniper\n"
-"• <b>11-12:</b> + journalist\n"
+"• <b>11:</b> + journalist\n"
+"• <b>12:</b> + cursed\n"
 "• <b>13+:</b> 3 killers, one is the Boss\n"
 "<i>(The host can change roles in settings)</i>\n\n"
 "🔁 <b>Flow</b>\n"
@@ -2068,3 +2072,15 @@ T["en"]["mf_sniper_boss"] = "👔 <b>And they were the Mafia Boss!</b>"
 
 T["ar"]["mf_boss_alive"] = "(زعيم المافيا ما زال حيًا)"
 T["en"]["mf_boss_alive"] = "(the Mafia Boss is still alive)"
+
+for _k, _ar, _en in (
+    ("mf_r_cursed", "المسحور", "Cursed"),
+    ("mf_desc_cursed", "🔮 أنت المسحور، من المواطنين. لا قدرة لك ليلًا. إن قتلتك المافيا ليلًا يسحب القاتل معه إلى القبر، ويُكشف أنه من المافيا.",
+     "🔮 You're the Cursed, on the citizens' side. No night power. If the mafia kills you at night, the killer is dragged down with you and exposed as mafia."),
+    ("mf_cursed_res", "🔮 <b>「 لعنة المسحور! 」</b>\n<b>{name}</b> كان المسحور… وسحب معه <b>{killer}</b> إلى القبر! وكان من المافيا.",
+     "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia."),
+    ("mf_cursed_boss", "🔮 <b>「 لعنة المسحور! 」</b>\n<b>{name}</b> كان المسحور… وسحب معه <b>{killer}</b> إلى القبر! وكان من المافيا وكان زعيم المافيا!",
+     "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia, and the Mafia Boss!"),
+):
+    T["ar"][_k] = _ar
+    T["en"][_k] = _en
