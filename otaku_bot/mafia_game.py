@@ -1171,7 +1171,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             else:
                 head += "\n" + t(L, "mf_vote_other", name=esc(voted.name), role=t(L, "mf_r_" + voted.role))
         reveal = "\n".join(
-            f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}{' ✅' if p.uid in won else ''}"
+            f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}{' ✅' if p.uid in won else ' ❌'}"
             for p in g.players.values())
         for p in list(g.players.values()):
             if db.is_admin(p.uid) or p.absent:
