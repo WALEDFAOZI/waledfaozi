@@ -55,10 +55,10 @@ def test_boss_does_not_kill_and_is_revealed_with_detective_note_when_voted_out()
         assert await wait_until(lambda: g.state == "night"), g.state
         roles = {uid: p.role for uid, p in g.players.items()}
         boss = next(u for u, r in roles.items() if r == "boss")
-        killers = [u for u, r in roles.items() if r in ("killer", "silencer")]
+        killers = [u for u, r in roles.items() if r == "killer"]
         sil = next(u for u, r in roles.items() if r == "silencer")
         det = next(u for u, r in roles.items() if r == "detective")
-        assert len(killers) == 2
+        assert len(killers) == 1
         # الزعيم يعرف زملاءه، ولا تصله أزرار قتل ما دام القتلة أحياء
         assert any("زعيم المافيا" in (c.text or "") and "دورك" in (c.text or "") for c in dms_to(h, boss))
         assert not any(c.reply_markup and any("mf:n:" in (b.callback_data or "") for r in c.reply_markup.inline_keyboard for b in r)
@@ -218,6 +218,8 @@ def test_silencer_blocks_target_from_voting_and_can_silence_self():
         assert g.silenced == target
         assert any("تم تسكيتك" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, target))
         assert any("تم تسكيت" in x for x in group_texts(h))
+        for u in users:                                                # الكل يصله خاصًا أنه سُكّت فلان (والمسكَّت إشعاره الخاص)
+            assert any("تم تسكيت" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, u.id)), u.id
         await gtap(h, by[target], f"mf:v:{g.gid}:{killer}")
         assert target not in g.votes                                   # صوته مرفوض
         g.task.cancel()
@@ -229,3 +231,15 @@ def test_silencer_cannot_repeat_same_target_and_self_is_allowed():
     assert "silencer" in M.MAFIA_ROLES and M.is_mafia("silencer")
     roles = {1: "silencer", 2: "citizen", 3: "citizen", 4: "citizen", 5: "citizen"}
     assert M.seen_team("silencer") == M.MAFIA and M.winner(roles, {1, 2}) == M.MAFIA
+
+
+def test_silencer_kills_only_when_all_mates_are_dead():
+    g = MG.Game(gid=1, chat_id=1, scope="group", host_id=1, host_name="h", lang="ar")
+    for uid, role in ((1, "killer"), (2, "boss"), (3, "silencer"), (4, "citizen")):
+        g.players[uid] = MG.Player(uid=uid, name=f"P{uid}", role=role)
+    sil, boss, killer = g.players[3], g.players[2], g.players[1]
+    assert MG.can_kill(g, killer) and not MG.can_kill(g, boss) and not MG.can_kill(g, sil)
+    killer.alive = False
+    assert MG.can_kill(g, boss) and not MG.can_kill(g, sil)          # الزعيم يقتل، والمُسكِت ما زال له رفيق
+    boss.alive = False
+    assert MG.can_kill(g, sil)                                       # مات كل رفاقه: يقتل
