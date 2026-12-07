@@ -1699,8 +1699,8 @@ T["en"]["mf_morning_dead_many"] = "💀 <b>{names} fell in the dark…</b>\nThe 
 T["ar"]["mf_killers_left"] = "🔪 <b>المافيا المتبقون: {n}</b>"
 T["en"]["mf_killers_left"] = "🔪 <b>Mafia left: {n}</b>"
 
-T["ar"]["mf_night_comment"] = "🌙 <b>بدأت الليلة {r}…</b>\nالمافيا يتهامسون في الظلام، والباقون ينتظرون الفجر.\n👥 الأحياء: <b>{n}</b>\n🔪 المافيا المتبقون: <b>{k}</b>"
-T["en"]["mf_night_comment"] = "🌙 <b>Night {r} has begun…</b>\nThe mafia are whispering in the dark, and everyone else waits for dawn.\n👥 Alive: <b>{n}</b>\n🔪 Mafia left: <b>{k}</b>"
+T["ar"]["mf_night_comment"] = "🌙 <b>بدأت الليلة {r}…</b>\n👥 الأحياء: <b>{n}</b>\n🔪 المافيا المتبقون: <b>{k}</b>"
+T["en"]["mf_night_comment"] = "🌙 <b>Night {r} has begun…</b>\n👥 Alive: <b>{n}</b>\n🔪 Mafia left: <b>{k}</b>"
 T["ar"]["mf_no_exec"] = '⚖️ <b>「 لم يُحسم الحكم 」</b>\nالتعادل على الأعلى أصواتًا = لا طرد، فلم يُطرد أحد اليوم.'
 T["en"]["mf_no_exec"] = '⚖️ <b>No verdict</b>\nA tie for the most votes means no elimination, so nobody was voted out today.'
 
@@ -2070,8 +2070,8 @@ T["en"]["mf_help_long"] = (
 T["ar"]["mf_sniper_boss"] = "👔 <b>وكان زعيم المافيا!</b>"
 T["en"]["mf_sniper_boss"] = "👔 <b>And they were the Mafia Boss!</b>"
 
-T["ar"]["mf_boss_alive"] = "(زعيم المافيا ما زال حيًا)"
-T["en"]["mf_boss_alive"] = "(the Mafia Boss is still alive)"
+T["ar"]["mf_boss_alive"] = "(زعيم المافيا حي)"
+T["en"]["mf_boss_alive"] = "(the Mafia Boss is alive)"
 
 for _k, _ar, _en in (
     ("mf_r_cursed", "المسحور", "Cursed"),
