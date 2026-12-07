@@ -2124,3 +2124,8 @@ for _k, _ar, _en in (
 
 T["ar"]["mf_jr_beaten"] = "📰 القاتل سبقك: <b>{name}</b> قُتل هذه الليلة قبل أن تكشف دوره. لم تُستهلك قدرتك، ويمكنك استخدامها الليلة القادمة."
 T["en"]["mf_jr_beaten"] = "📰 The killer beat you to it: <b>{name}</b> was killed tonight before you could reveal their role. Your ability isn't used up, you can use it again next night."
+
+T["ar"]["mf_unsilenced_pub"] = "🔓 تم فك التسكيت عن <b>{name}</b>."
+T["en"]["mf_unsilenced_pub"] = "🔓 <b>{name}</b> is no longer silenced."
+T["ar"]["mf_unsilenced_dm"] = "🔓 <b>انتهى التسكيت!</b>\nيمكنك الآن الكلام مع البقية."
+T["en"]["mf_unsilenced_dm"] = "🔓 <b>Your silence is over!</b>\nYou can talk with everyone again."

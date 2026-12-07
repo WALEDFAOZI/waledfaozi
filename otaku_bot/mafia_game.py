@@ -831,6 +831,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             self_text = "\n\n".join(parts)
             await show(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")          # من بقي صامتًا: بصورة
             await post_discuss(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")
+        await lift_silence(bot, g, notify=True)             # انتهى التصويت: يُفكّ التسكيت ويصله إشعار وخبر
         tally: dict[int, int] = {}
         skips = 0
         weights = vote_weights(g)
@@ -1068,19 +1069,24 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """المحادثة التي يُمنع فيها من الكتابة: المجموعة نفسها، أو مجموعة تعليقات القناة."""
         return g.chat_id if g.scope == "group" else g.discuss_group
 
-    async def lift_silence(bot: Bot, g: Game) -> None:
-        """يفكّ تقييد الكتابة عمّن سُكّت (بصلاحيات المجموعة الأصلية)، ويصفّر التسكيت."""
+    async def lift_silence(bot: Bot, g: Game, notify: bool = False) -> None:
+        """يفكّ تقييد الكتابة عمّن سُكّت (بصلاحيات المجموعة الأصلية)، ويصفّر التسكيت.
+        notify: ينتهي وقت التسكيت فيصله إشعار خاص وخبر «تم فك التسكيت»."""
         uid, cid = g.silenced, silence_chat(g)
         was = g.silence_muted
         g.silenced, g.silence_muted = None, False
-        if not (was and uid and cid):
-            return
-        try:
-            perms = (await bot.get_chat(cid)).permissions
-            if perms is not None:
-                await bot.restrict_chat_member(cid, uid, permissions=perms)
-        except Exception:  # noqa: BLE001  لا نكسر اللعبة أبدًا بسبب الصلاحيات
-            pass
+        if was and uid and cid:
+            try:
+                perms = (await bot.get_chat(cid)).permissions
+                if perms is not None:
+                    await bot.restrict_chat_member(cid, uid, permissions=perms)
+            except Exception:  # noqa: BLE001  لا نكسر اللعبة أبدًا بسبب الصلاحيات
+                pass
+        if notify and uid and uid in g.players and g.players[uid].alive:
+            text = t(g.lang, "mf_unsilenced_pub", name=esc(g.players[uid].name))
+            await show(bot, g, text, None)                  # في المجموعة رسالة، وفي القناة تدخل أخبار الجولة
+            await post_discuss(bot, g, text)
+            await dm(bot, uid, t(db.get_lang(uid), "mf_unsilenced_dm"))
 
     async def announce_silence(bot: Bot, g: Game) -> None:
         """بداية النهار: يُقيَّد كتابة المسكَّت (إن سمحت الصلاحيات) ويُعلَن، ويصله إشعار خاص."""

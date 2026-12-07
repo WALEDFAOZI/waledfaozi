@@ -237,6 +237,8 @@ def test_silencer_blocks_target_from_voting_and_can_silence_self():
         await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=j))
         assert len(calls()) == before + 2
         assert await wait_until(lambda: any("مُسكَّت اليوم" in x for x in group_texts(h)), 15)   # يُذكر قبل «من بقي صامتًا»
+        assert await wait_until(lambda: any("تم فك التسكيت" in x for x in group_texts(h)), 15)   # خبر فك التسكيت
+        assert any("يمكنك الآن الكلام" in (c.text or "") for c in dms_to(h, target))               # وإشعار خاص للمسكَّت
         g.task.cancel()
     run(go())
 
