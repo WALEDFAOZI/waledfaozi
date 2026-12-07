@@ -280,6 +280,27 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             (m.chat.id, m.message_id))
         raise SkipHandler()
 
+    @msgs.message()
+    async def guard_silenced(m: Message):
+        """من سُكّت: إن خرج وعاد (يسقط التقييد) أو كتب، يُصمَّت من جديد حتى نهاية التصويت. لا حظر أبدًا."""
+        try:
+            g = next((x for x in games.values() if x.silence_muted and x.silenced and x.state == "day"
+                      and m.chat.id == silence_chat(x)), None)
+            if g:
+                joined = any(u.id == g.silenced for u in (m.new_chat_members or []))
+                wrote = m.from_user is not None and m.from_user.id == g.silenced
+                if joined or wrote:
+                    await m.bot.restrict_chat_member(m.chat.id, g.silenced, permissions=ChatPermissions(can_send_messages=False),
+                                                     until_date=int(time.time()) + g.discuss_secs + g.day_secs + 180)
+                    if wrote:
+                        try:
+                            await m.delete()
+                        except TelegramAPIError:
+                            pass
+        except Exception:  # noqa: BLE001  لا نعطّل بقية المعالجات
+            pass
+        raise SkipHandler()
+
     cbs = Router(name="mafia_cbs")
     cbs.callback_query.filter(F.message.chat.type.in_(GROUP_TYPES | {"channel"}))
     pm = Router(name="mafia_pm")

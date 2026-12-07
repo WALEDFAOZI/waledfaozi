@@ -222,6 +222,20 @@ def test_silencer_blocks_target_from_voting_and_can_silence_self():
             assert any("تم تسكيت" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, u.id)), u.id
         await gtap(h, by[target], f"mf:v:{g.gid}:{killer}")
         assert target not in g.votes                                   # صوته مرفوض
+        # التقييد (لا حظر) طُبّق، وإن خرج وعاد أو كتب يُصمَّت من جديد
+        calls = lambda: [c for c in h.bot.session.calls if type(c).__name__ == "RestrictChatMember"]
+        assert g.silence_muted and calls() and not any(type(c).__name__ == "BanChatMember" for c in h.bot.session.calls)
+        before = len(calls())
+        import datetime as dt
+        from aiogram.types import Message, Update
+        h.uid += 1
+        m = Message(message_id=900, date=dt.datetime.now(), chat=GROUP, from_user=by[target], text="hello")
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+        assert len(calls()) == before + 1
+        h.uid += 1
+        j = Message(message_id=901, date=dt.datetime.now(), chat=GROUP, from_user=by[killer], new_chat_members=[by[target]])
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=j))
+        assert len(calls()) == before + 2
         g.task.cancel()
     run(go())
 
