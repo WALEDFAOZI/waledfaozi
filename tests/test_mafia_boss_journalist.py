@@ -156,5 +156,5 @@ def test_cursed_takes_the_striker_with_him():
 
 def test_cursed_appears_from_12_and_wins_with_town():
     from otaku_bot import mafia as M
-    assert "cursed" not in M.auto_config(11)[1] and "cursed" in M.auto_config(12)[1]
+    assert "cursed" not in M.auto_config(11)[1] and "cursed" not in M.auto_config(12)[1] and "cursed" in M.auto_config(13)[1]
     assert M.winner({1: "killer", 2: "cursed", 3: "citizen", 4: "citizen", 5: "citizen"}, {2, 3, 4, 5}) == M.TOWN

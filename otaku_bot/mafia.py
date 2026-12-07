@@ -99,7 +99,7 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
         specials.append("sniper")
     if n >= 11:                                  # الصحفي من 11 (حتى يبقى 3 مواطنين عاديين على الأقل)
         specials.append("journalist")
-    if n >= 12:                                  # المسحور من 12 (يبقى 3 مواطنين عاديين على الأقل)
+    if n >= 13:                                  # المسحور من 13 (يبقى 3 مواطنين عاديين على الأقل)
         specials.append("cursed")
     Config(killers=killers, specials=specials).validate(n)
     return killers, specials
