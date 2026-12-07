@@ -2121,3 +2121,6 @@ for _k, _ar, _en in (
 ):
     T["ar"][_k] = _ar
     T["en"][_k] = _en
+
+T["ar"]["mf_jr_beaten"] = "📰 القاتل سبقك: <b>{name}</b> قُتل هذه الليلة قبل أن تكشف دوره. لم تُستهلك قدرتك، ويمكنك استخدامها الليلة القادمة."
+T["en"]["mf_jr_beaten"] = "📰 The killer beat you to it: <b>{name}</b> was killed tonight before you could reveal their role. Your ability isn't used up, you can use it again next night."

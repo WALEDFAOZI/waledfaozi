@@ -1400,6 +1400,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             await dm(bot, p.uid, t(Lp, "mf_detect_res", name=esc(g.players[tid].name),
                                                    team=t(Lp, "mf_team_" + team_key)) + note,
                                      photo="detect_town.jpg" if team_key == M.TOWN else "detect_mafia.jpg")   # نتيجة التحقيق: بصورة
+                if res.journal_beaten and journalist_ready(g):   # المافيا سبقته على هدفه: لا إعلان وتبقى قدرته لليلة قادمة
+                    for p in alive_players(g):
+                        if p.role == "journalist":
+                            await dm(bot, p.uid, t(db.get_lang(p.uid), "mf_jr_beaten", name=esc(g.players[res.journal_beaten].name)))
                 if res.journalist and journalist_ready(g):     # الصحفي (الحيّ) يعلن دور لاعب علنًا، ولا يُستهلك إلا بعد النجاح
                     jid, shown = res.journalist
                     g.journal_used = True

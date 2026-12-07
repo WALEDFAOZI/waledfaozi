@@ -147,6 +147,7 @@ class Result:
     sniper: tuple[int, int, str] | None = None  # (القناص، الهدف، النتيجة: mafia | citizen | saved | beaten) إن أطلق
     sniper_dead: list = field(default_factory=list)   # من مات برصاصة القناص (الهدف، وربما القناص نفسه)
     journalist: tuple[int, str] | None = None  # (الهدف، دوره كما يظهر علنًا: الزعيم يظهر مواطنًا)
+    journal_beaten: int | None = None          # الصحفي اختار من قتلته المافيا نفس الليلة: لا إعلان وتبقى قدرته
     curse: tuple[int, int] | None = None       # (المسحور، القاتل الذي سُحب معه) إن قتلت المافيا المسحور
 
 
@@ -187,8 +188,12 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
             sniper_dead += [tgt, night.sniper]
         sniper_dead = [u for u in dict.fromkeys(sniper_dead) if u not in victims]
     jr = None
+    beaten = None
     if night.journal in alive and roles.get(night.journal) is not None:
-        jr = (night.journal, seen_role(roles[night.journal]))
+        if night.journal in victims:                          # قتلته المافيا قبل أن يُعلن دوره
+            beaten = night.journal
+        else:
+            jr = (night.journal, seen_role(roles[night.journal]))
     curse = None
     st = night.striker
     if st in alive and is_mafia(roles.get(st)) and st not in victims and st not in sniper_dead:
@@ -196,7 +201,7 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
         if cu is not None:
             curse = (cu, st)
     return Result(victim=victims[0] if victims else None, victims=victims, saved=saved, detective=det,
-                  sniper=shot, sniper_dead=sniper_dead, journalist=jr, curse=curse)
+                  sniper=shot, sniper_dead=sniper_dead, journalist=jr, curse=curse, journal_beaten=beaten)
 
 
 def strike_targets(picks: dict[int, int], alive: set[int], rng: random.Random, killers_alive: bool,

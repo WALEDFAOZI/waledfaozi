@@ -258,3 +258,11 @@ def test_silencer_kills_only_when_all_mates_are_dead():
     assert MG.can_kill(g, boss) and not MG.can_kill(g, sil)          # الزعيم يقتل، والمُسكِت ما زال له رفيق
     boss.alive = False
     assert MG.can_kill(g, sil)                                       # مات كل رفاقه: يقتل
+
+
+def test_journalist_target_killed_same_night_gives_no_reveal_and_keeps_ability():
+    roles = {1: "killer", 2: "journalist", 3: "citizen", 4: "citizen", 5: "citizen", 6: "citizen"}
+    r = M.resolve_night(roles, set(roles), M.Night(kills=[3], journal=3))
+    assert r.journalist is None and r.journal_beaten == 3
+    ok = M.resolve_night(roles, set(roles), M.Night(kills=[3], journal=4))
+    assert ok.journalist == (4, "citizen") and ok.journal_beaten is None
