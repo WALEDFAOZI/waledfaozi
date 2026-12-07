@@ -910,11 +910,24 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             pass
 
-    @pm.callback_query(F.data.regexp(r"^mf:rv:\d+$"))
+    @pm.callback_query(F.data.regexp(r"^mf:rv[yn]?:\d+$"))
     async def cb_reveal(c: CallbackQuery):
-        """العمدة يكشف نفسه أثناء النهار قبل إغلاق التصويت، مرة واحدة فقط."""
+        """العمدة يكشف نفسه أثناء النهار قبل إغلاق التصويت، مرة واحدة فقط. أول ضغطة تطلب تأكيدًا (لو ضغطها بالغلط)."""
         L = db.get_lang(c.from_user.id)
-        g = next((x for x in games.values() if x.gid == int(c.data.split(":")[2])), None)
+        step, gid = c.data.split(":")[1], c.data.split(":")[2]
+        if step in ("rv", "rvn"):
+            try:                                           # تأكيد، أو إلغاء يرجع الرسالة الأصلية
+                if step == "rv":
+                    await c.message.edit_text(t(L, "mf_reveal_confirm"), parse_mode="HTML", reply_markup=kb(
+                        [btn(t(L, "mf_reveal_yes"), f"mf:rvy:{gid}"), btn(t(L, "mf_reveal_no"), f"mf:rvn:{gid}")]))
+                else:
+                    await c.message.edit_text(t(L, "mf_mayor_dm"), parse_mode="HTML", reply_markup=kb(
+                        [btn(t(L, "mf_reveal_btn"), f"mf:rv:{gid}")]))
+            except TelegramAPIError:
+                pass
+            await c.answer()
+            return
+        g = next((x for x in games.values() if x.gid == int(gid)), None)
         if not g or g.state != "day":
             await c.answer(t(L, "mf_late"), show_alert=True)
             return
@@ -930,6 +943,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.mayor_revealed = True
         await c.answer()
+        try:
+            await c.message.edit_reply_markup(reply_markup=None)       # تختفي الأزرار بعد الكشف
+        except TelegramAPIError:
+            pass
         text = t(g.lang, "mf_mayor_revealed", name=esc(m.name))
         # إعلان منفصل: في مكان النقاش فقط (القروب نفسه، أو تعليقات القناة)، وفي الخاص لكل لاعب
         if g.scope == "group":

@@ -2112,3 +2112,12 @@ for _k, _ar, _en in (
 ):
     T["ar"][_k] = _ar
     T["en"][_k] = _en
+
+for _k, _ar, _en in (
+    ("mf_reveal_confirm", "🎖 <b>متأكد أنك تبي تكشف نفسك؟</b>\nيعرف الجميع أنك العمدة ويُحسب صوتك مرتين، ولا يمكن التراجع.",
+     "🎖 <b>Are you sure you want to reveal yourself?</b>\nEveryone will know you're the Mayor (your vote counts twice). This can't be undone."),
+    ("mf_reveal_yes", "✅ نعم، اكشف نفسي", "✅ Yes, reveal me"),
+    ("mf_reveal_no", "↩️ إلغاء", "↩️ Cancel"),
+):
+    T["ar"][_k] = _ar
+    T["en"][_k] = _en
