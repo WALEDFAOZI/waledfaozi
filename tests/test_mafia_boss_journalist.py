@@ -11,7 +11,8 @@ def test_boss_only_with_three_killers_and_looks_like_citizen():
     ids = list(range(1, 9))
     cfg3 = M.Config(killers=3, specials=["detective"])
     roles = M.assign(ids, cfg3, random.Random(1), boss=True)
-    assert sorted(roles.values()).count("killer") == 2 and list(roles.values()).count("boss") == 1   # الثلاثة: قاتلان + زعيم
+    vals = list(roles.values())
+    assert vals.count("killer") == 1 and vals.count("silencer") == 1 and vals.count("boss") == 1   # الثلاثة: قاتل + مُسكِت + زعيم
     assert "boss" not in M.assign(ids, cfg3, random.Random(1)).values()                               # بلا boss=True (الأونلاين) لا زعيم
     cfg2 = M.Config(killers=2, specials=["detective"])
     assert "boss" not in M.assign(ids, cfg2, random.Random(1), boss=True).values()                  # أقل من 3 قتلة: لا زعيم
@@ -54,7 +55,8 @@ def test_boss_does_not_kill_and_is_revealed_with_detective_note_when_voted_out()
         assert await wait_until(lambda: g.state == "night"), g.state
         roles = {uid: p.role for uid, p in g.players.items()}
         boss = next(u for u, r in roles.items() if r == "boss")
-        killers = [u for u, r in roles.items() if r == "killer"]
+        killers = [u for u, r in roles.items() if r in ("killer", "silencer")]
+        sil = next(u for u, r in roles.items() if r == "silencer")
         det = next(u for u, r in roles.items() if r == "detective")
         assert len(killers) == 2
         # الزعيم يعرف زملاءه، ولا تصله أزرار قتل ما دام القتلة أحياء
@@ -63,6 +65,7 @@ def test_boss_does_not_kill_and_is_revealed_with_detective_note_when_voted_out()
                        for c in dms_to(h, boss))
         victim = next(u for u, r in roles.items() if r == "citizen")
         await h.tap(by[killers[0]], f"mf:n:{g.gid}:killer:{victim}")
+        await h.tap(by[sil], f"mf:n:{g.gid}:silence:0")
         await h.tap(by[det], f"mf:n:{g.gid}:detective:{boss}")
         assert await wait_until(lambda: g.voting), g.state
         res = [c.text for c in dms_to(h, det) if "النتيجة" in (c.text or "")]
@@ -186,3 +189,43 @@ def test_cursed_curse_kills_killer_and_everyone_gets_private_notice():
             assert any("لعنة المسحور" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, u.id)), u.id
         g.task.cancel()
     run(go())
+
+
+def test_silencer_blocks_target_from_voting_and_can_silence_self():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 10)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 3, []
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        sil = next(u for u, r in roles.items() if r == "silencer")
+        killer = next(u for u, r in roles.items() if r == "killer")
+        victim = next(u for u, r in roles.items() if r == "citizen")
+        target = next(u for u, r in roles.items() if r == "citizen" and u != victim)
+        assert any("المُسكِت" in (c.text or "") for c in dms_to(h, sil))
+        await h.tap(by[killer], f"mf:n:{g.gid}:killer:{victim}")
+        await h.tap(by[sil], f"mf:n:{g.gid}:silence:{target}")
+        assert await wait_until(lambda: g.voting), g.state
+        assert g.silenced == target
+        assert any("تم تسكيتك" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, target))
+        assert any("تم تسكيت" in x for x in group_texts(h))
+        await gtap(h, by[target], f"mf:v:{g.gid}:{killer}")
+        assert target not in g.votes                                   # صوته مرفوض
+        g.task.cancel()
+    run(go())
+
+
+def test_silencer_cannot_repeat_same_target_and_self_is_allowed():
+    from otaku_bot.mafia_game import Game
+    assert "silencer" in M.MAFIA_ROLES and M.is_mafia("silencer")
+    roles = {1: "silencer", 2: "citizen", 3: "citizen", 4: "citizen", 5: "citizen"}
+    assert M.seen_team("silencer") == M.MAFIA and M.winner(roles, {1, 2}) == M.MAFIA

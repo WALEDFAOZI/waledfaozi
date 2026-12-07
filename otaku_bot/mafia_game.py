@@ -18,7 +18,7 @@ from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BufferedInputFile, CallbackQuery, Message, ReplyParameters
+from aiogram.types import BufferedInputFile, CallbackQuery, ChatPermissions, Message, ReplyParameters
 
 from . import mafia as M
 from . import progress
@@ -56,7 +56,7 @@ DM_RETRY_SECS = 90      # إن تعذّر إرسال الدور لبعض الل�
 LOBBY_TICK = 10.0          # كم ثانية بين تحديثات عدّاد اللوبي
 GROUP_TYPES = {"group", "supergroup"}
 SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed"]
-ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "cursed": "🔮", "boss": "👔"}
+ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "cursed": "🔮", "boss": "👔", "silencer": "🤐"}
 
 
 @dataclass
@@ -132,6 +132,9 @@ class Game:
     day_markup: object = None
     user_stop: bool = False           # أوقفها المضيف/المالك (وليس إعادة تشغيل البوت): لا تُستأنف
     repeat: int = 0                   # كم مرة تتكرر اللعبة تلقائيًا بعد انتهائها (بعد AUTO_REPEAT_SECS ثانية)
+    silenced: int | None = None       # من سكّته المُسكِت: لا كتابة ولا تصويت حتى نهاية هذا النهار
+    last_silenced: int | None = None  # من سُكّت الليلة الماضية: لا يُسكَّت مرتين متتاليتين
+    silence_muted: bool = False       # قيّدنا فعلًا كتابته في المجموعة (يلزم فكّه)
 
 
 MAX_REPEAT = 15                      # أقصى عدد مرات للتكرار التلقائي
@@ -181,7 +184,7 @@ def news_section(g: Game, key: tuple, items: list) -> str:
 
 
 def roles_line(g: Game, L: str) -> str:
-    parts = [f"🔪 {t(L, 'mf_killers')}: {g.killers}"] + ([f"{ICON['boss']} {t(L, 'mf_r_boss')}"] if g.killers >= M.BOSS_KILLERS else []) \
+    parts = [f"🔪 {t(L, 'mf_killers')}: {g.killers}"] + ([f"{ICON['silencer']} {t(L, 'mf_r_silencer')}", f"{ICON['boss']} {t(L, 'mf_r_boss')}"] if g.killers >= M.BOSS_KILLERS else []) \
         + [f"{ICON[r]} {t(L, 'mf_r_' + r)}" for r in g.specials]
     return " · ".join(parts)
 
@@ -192,9 +195,13 @@ def alive_players(g: Game) -> list[Player]:
 
 def can_kill(g: Game, p: Player) -> bool:
     """القاتل يقتل دائمًا؛ وزعيم المافيا فقط بعد موت كل القتلة."""
-    if p.role == "killer":
+    if p.role in ("killer", "silencer"):
         return True
-    return p.role == "boss" and not any(q.role == "killer" and q.alive for q in g.players.values())
+    return p.role == "boss" and not any(q.role in ("killer", "silencer") and q.alive for q in g.players.values())
+
+
+def silencer_alive(g: Game) -> bool:
+    return any(p.role == "silencer" and p.alive for p in g.players.values())
 
 
 def journalist_ready(g: Game) -> bool:
@@ -222,6 +229,8 @@ def night_complete(g: Game) -> bool:
     if any(can_kill(g, k) for k in alive_players(g)) and not g.night_picks:
         return False
     if journalist_ready(g) and "journalist" not in g.night_actions:      # الصحفي يختار أو يتخطى
+        return False
+    if silencer_alive(g) and "silence" not in g.night_actions:           # المُسكِت يختار أو يتخطى
         return False
     # الطبيب والمحقق يجب يختاروا إذا كانوا أحياء
     if "doctor" in {p.role for p in alive_players(g)} and "doctor" not in g.night_actions:
@@ -410,7 +419,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         took = t(L, "mf_joker_took", joker=esc(g.players[joker_uid].name), victim=esc(g.players[victim].name))
         if g.players[victim].role == "boss":                    # زعيم المافيا: يُكشف أنه كان من المافيا وزعيمها
             took += "\n" + t(L, "mf_joker_victim_boss")
-        elif g.players[victim].role == "killer":                # من المافيا: يُكشف
+        elif g.players[victim].role in ("killer", "silencer"):   # من المافيا: يُكشف
             took += "\n" + t(L, "mf_joker_victim_mafia")
         elif g.reveal_death:
             took += "\n" + role_line(g, victim)
@@ -626,6 +635,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.night_picks, g.night_actions, g.acted = {}, {}, set()
         g.killer_msgs = {}
         L = g.lang
+        await lift_silence(bot, g)                          # انتهى النهار: يُفكّ التسكيت
         back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
         await post_discuss(bot, g, t(L, "mf_night_comment", r=g.round, n=len(alive_players(g)), k=killers_left(g)),   # إشعار في تعليقات المنشور + زر للتوجه للبوت
                            kb(*await open_private_rows(bot, L)), photo="night_start.jpg")
@@ -664,6 +674,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     pass
             else:
                 await dm(bot, p.uid, text, kb(*rows, *back))
+            if p.role == "silencer":                        # رسالة ثانية: من يُسكَّت طوال النهار (يجوز نفسه)
+                srows = [[btn(q.name[:24], f"mf:n:{g.gid}:silence:{q.uid}")] for q in alive if q.uid != g.last_silenced]
+                srows.append([btn(t(L, "mf_jr_skip"), f"mf:n:{g.gid}:silence:0")])
+                await dm(bot, p.uid, t(L, "mf_n_silence"), kb(*srows, *back))
         await show(bot, g, t(L, "mf_night_live", r=g.round, s=g.night_secs, n=len(alive), names=names(g, True), k=killers_left(g)),
                    kb(*await open_private_rows(bot, L)), status=True, photo="night_start.jpg")      # الليل يبدأ: بصورة
         deadline = time.monotonic() + g.night_secs
@@ -726,6 +740,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             jr = None
         res = M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective"),
                                                     snipe=snipe, sniper=sniper_uid, journal=jr, striker=striker))
+        sil = g.night_actions.get("silence")                # المُسكِت (الحيّ وقت الليل) يسكّت من اختاره
+        g.silenced = sil if (silencer_alive(g) and isinstance(sil, int) and sil in alive) else None
+        g.last_silenced = g.silenced
         if res.sniper and res.sniper[2] != "beaten":
             g.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب (لا إن سبقته المافيا)
         return res
@@ -746,6 +763,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.day_mid = await show(bot, g, g.day_text, g.day_markup, status=True, photo="discuss.jpg")   # النقاش بصورة
         await post_discuss(bot, g, g.day_text, photo="discuss.jpg")                                  # ونفس التحديث في تعليقات المنشور
         await notify_discuss_start(bot, g, alive)
+        await announce_silence(bot, g)
         await notify_mayor(bot, g)                            # العمدة يقدر يكشف نفسه من بداية النقاش
         deadline = time.monotonic() + g.discuss_secs
         while time.monotonic() < deadline and g.state == "day" and not g.gone:
@@ -768,14 +786,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.vote_deadline = time.monotonic() + g.day_secs
         reminded = False
         while time.monotonic() < g.vote_deadline and g.state == "day":
-            if all(p.uid in g.votes for p in alive_players(g)):
+            if all(p.uid in g.votes for p in alive_players(g) if p.uid != g.silenced):
                 break
             if not reminded and time.monotonic() > g.vote_deadline - g.day_secs / 2:
                 reminded = True
                 await remind_vote(bot, g)
             await asyncio.sleep(0.1)
         g.voting = False                                    # أُغلق التصويت: لا أصوات بعد الآن
-        missed = [p for p in alive_players(g) if p.uid not in g.votes]
+        missed = [p for p in alive_players(g) if p.uid not in g.votes and p.uid != g.silenced]
         if missed:                                          # من لم يصوّت: صوته يُحسب على نفسه (لا يطرد أحدًا)
             for p in missed:
                 g.votes[p.uid] = p.uid                      # يُسجَّل فعلًا قبل الحساب، فيظهر له الصوت في النتيجة
@@ -810,6 +828,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         pending = [p for p in alive_players(g) if
                    (can_kill(g, p) and not g.night_picks) or
                    (p.role == "journalist" and not g.journal_used and p.uid not in g.acted) or
+                   (p.role == "silencer" and "silence" not in g.night_actions) or
                    (p.role in ("doctor", "detective") and p.uid not in g.acted) or
                    (p.role == "sniper" and g.ammo > 0 and p.uid not in g.acted)]
         for p in pending:
@@ -821,7 +840,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     async def remind_vote(bot: Bot, g: Game) -> None:
         """تذكير خاص لمن لم يصوّت بعد، مع زر يفتح رسالة التصويت."""
-        pending = [p for p in alive_players(g) if p.uid not in g.votes]
+        pending = [p for p in alive_players(g) if p.uid not in g.votes and p.uid != g.silenced]
         for p in pending:
             Lp = db.get_lang(p.uid)
             rows = await msg_rows(bot, g.chat_id, g.day_mid, "btn_go_vote", Lp)
@@ -997,6 +1016,45 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await show(bot, g, text, None, photo="night_kill.jpg")
         await post_discuss(bot, g, text, photo="night_kill.jpg")
         await flush_news(bot, g)
+
+    def silence_chat(g: Game) -> int | None:
+        """المحادثة التي يُمنع فيها من الكتابة: المجموعة نفسها، أو مجموعة تعليقات القناة."""
+        return g.chat_id if g.scope == "group" else g.discuss_group
+
+    async def lift_silence(bot: Bot, g: Game) -> None:
+        """يفكّ تقييد الكتابة عمّن سُكّت (بصلاحيات المجموعة الأصلية)، ويصفّر التسكيت."""
+        uid, cid = g.silenced, silence_chat(g)
+        was = g.silence_muted
+        g.silenced, g.silence_muted = None, False
+        if not (was and uid and cid):
+            return
+        try:
+            perms = (await bot.get_chat(cid)).permissions
+            if perms is not None:
+                await bot.restrict_chat_member(cid, uid, permissions=perms)
+        except Exception:  # noqa: BLE001  لا نكسر اللعبة أبدًا بسبب الصلاحيات
+            pass
+
+    async def announce_silence(bot: Bot, g: Game) -> None:
+        """بداية النهار: يُقيَّد كتابة المسكَّت (إن سمحت الصلاحيات) ويُعلَن، ويصله إشعار خاص."""
+        uid = g.silenced
+        if not uid or uid not in g.players or not g.players[uid].alive:
+            g.silenced = None
+            return
+        cid = silence_chat(g)
+        if cid:
+            try:
+                until = int(time.time()) + g.discuss_secs + g.day_secs + 180      # شبكة أمان: يُفكّ تلقائيًا لو تعطل البوت
+                await bot.restrict_chat_member(cid, uid, permissions=ChatPermissions(can_send_messages=False), until_date=until)
+                g.silence_muted = True
+            except Exception:  # noqa: BLE001  (البوت ليس مشرفًا، أو الهدف مشرف): يبقى منع التصويت فقط
+                g.silence_muted = False
+        L = g.lang
+        text = t(L, "mf_silenced_pub", name=esc(g.players[uid].name))
+        await show(bot, g, text, None, photo="silenced.jpg")
+        await post_discuss(bot, g, text, photo="silenced.jpg")
+        await dm(bot, uid, t(db.get_lang(uid), "mf_silenced_dm"), None, photo="silenced.jpg")
+        save_state(g)
 
     async def announce_morning(bot: Bot, g: Game, res: M.Result) -> None:
         L = g.lang
@@ -1240,7 +1298,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         text = t(L, "mf_role_dm", icon=ICON[p.role], role=t(L, "mf_r_" + p.role),
                                  desc=t(L, "mf_desc_" + p.role), team=t(L, "mf_team_" + M.ROLES[p.role][1]))
                         if M.is_mafia(p.role) and killer_count > 1:            # المافيا (القتلة والزعيم) يعرفون بعض
-                            mates = [esc(q.name) + (f" ({t(L, 'mf_r_boss')})" if q.role == "boss" else "")
+                            mates = [esc(q.name) + (f" ({t(L, 'mf_r_' + q.role)})" if q.role in ("boss", "silencer") else "")
                                      for q in g.players.values() if M.is_mafia(q.role) and q.uid != p.uid]
                             text += "\n" + t(L, "mo_killer_mates", names="، ".join(mates))
                         ok = await dm(bot, p.uid, text, photo=f"roles/{p.role}.jpg" if L == "ar" else None)   # بطاقة الدور (عربي)
@@ -1320,12 +1378,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     g.last_out = out
                     last = g.players[out].role
                     text = t(L, "mf_executed", name=esc(g.players[out].name))
-                    if last not in ("killer", "boss", "joker") and not g.reveal_death:
+                    if last not in ("killer", "boss", "silencer", "joker") and not g.reveal_death:
                         text += "\n" + t(L, "mf_not_mafia")       # الدور سرّ، لكن نوضح أنه ليس من المافيا
                     public = text                                 # بدون دور: التعليقات لا تكشف الأدوار
                     if last == "joker":                           # المجنون طُرد: يُكشف دوره في الأخبار، ويسحب معه أحدًا
                         text = t(L, "mf_executed_joker", name=esc(g.players[out].name))
-                    if last in ("killer", "boss"):                # قاتل أو زعيم سقط: كشف درامي في الرسالة الحيّة
+                    if last in ("killer", "boss", "silencer"):   # قاتل أو زعيم سقط: كشف درامي في الرسالة الحيّة
                         left_k = mafia_count(g)
                         text = t(L, "mf_executed_boss" if last == "boss" else "mf_executed_killer", name=esc(g.players[out].name), left=left_k)
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
@@ -1412,6 +1470,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass
         finally:
             g.state = "done"
+            try:
+                await lift_silence(bot, g)                # لا يبقى أحد مكتومًا بعد نهاية اللعبة أو إيقافها
+            except Exception:  # noqa: BLE001
+                pass
             if g.gone:
                 try:
                     await bot.send_message(g.host_id, t(g.lang, "mf_gone_stop"))
@@ -1433,7 +1495,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
              "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
              "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
-             "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used")
+             "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used", "silenced", "last_silenced", "silence_muted")
 
     def _states() -> dict:
         try:
@@ -1934,6 +1996,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not voter.alive:
             await c.answer(t(L, "mf_not_alive"), show_alert=True)
             return
+        if g.silenced == voter.uid:
+            await c.answer(t(L, "mf_silenced_vote"), show_alert=True)
+            return
         target = int(tgt)
         if target and (target not in g.players or not g.players[target].alive or target == voter.uid):
             await c.answer(t(L, "mf_bad_target"), show_alert=True)
@@ -1968,7 +2033,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer(t(L, "mf_info_toast")[:190], show_alert=True)
 
     # ── الخاص: أفعال الليل ────────────────────────────────
-    @pm.callback_query(F.data.regexp(r"^mf:n:\d+:(killer|doctor|detective|sniper|journalist):\d+$"))
+    @pm.callback_query(F.data.regexp(r"^mf:n:\d+:(killer|doctor|detective|sniper|journalist|silence):\d+$"))
     async def cb_night(c: CallbackQuery):
         L = db.get_lang(c.from_user.id)
         _, _, gid, role, tgt = c.data.split(":")
@@ -1980,11 +2045,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not p:
             await c.answer(t(L, "mf_not_player"), show_alert=True)
             return
-        if not p.alive or (p.role != role and not (role == "killer" and can_kill(g, p))):
+        if not p.alive or (role != "silence" and p.role != role and not (role == "killer" and can_kill(g, p))):
             await c.answer(t(L, "mf_not_yours"), show_alert=True)
             return
         target = int(tgt)
         tp = g.players.get(target)
+        if role == "silence":                                 # 0 = تخطّي؛ ويجوز تسكيت نفسه، لا نفس اللاعب ليلتين متتاليتين
+            if p.role != "silencer" or (target and (not tp or not tp.alive or target == g.last_silenced)):
+                await c.answer(t(L, "mf_bad_target"), show_alert=True)
+                return
+            g.night_actions["silence"] = target
+            await c.answer(t(L, "mf_jr_hold") if not target else t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
+            return
         if role == "sniper":                                  # 0 = لا أطلق هذه الليلة
             if g.ammo <= 0:
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)

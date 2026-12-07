@@ -2000,7 +2000,8 @@ T["ar"]["mf_help_long"] = (
 "• المافيا: يقتلون حتى يتساوى عددهم مع الباقين.\n\n"
 "🎭 <b>الأدوار</b>\n"
 "🔪 <b>القاتل:</b> كل ليلة يختار مع زملائه ضحية، والأكثر أصواتًا يُقتل.\n"
-"👔 <b>زعيم المافيا:</b> يظهر عند 3 قتلة، وهو واحد منهم. لا يقتل ما دام عنده قتلة أحياء، فإن ماتوا جميعًا صار القتل له. يظهر للمحقق والصحفي كمواطن عادي.\n"
+"🤐 <b>المُسكِت:</b> من المافيا (يظهر عند 3 مافيا). يقتل مع القتلة، وكل ليلة يسكّت لاعبًا (يجوز نفسه): لا كتابة ولا تصويت طوال النهار التالي، ولا نفس اللاعب مرتين متتاليتين.\n"
+"👔 <b>زعيم المافيا:</b> يظهر عند 3 مافيا، وهو واحد منهم. لا يقتل ما دام عنده قتلة أحياء، فإن ماتوا جميعًا صار القتل له. يظهر للمحقق والصحفي كمواطن عادي.\n"
 "🩺 <b>الطبيب:</b> يحمي لاعبًا كل ليلة (حتى نفسه).\n"
 "🔍 <b>المحقق:</b> يكشف فريق لاعب كل ليلة: مافيا أو مواطنون.\n"
 "📰 <b>الصحفي:</b> مرة واحدة في اللعبة يختار لاعبًا فيُعلن البوت دوره للجميع، دون ذكر اسم الصحفي. إن تخطى أو لم يختر، يقدر في ليلة قادمة ما لم يُقتل.\n"
@@ -2017,7 +2018,7 @@ T["ar"]["mf_help_long"] = (
 "• <b>9:</b> قاتلان\n"
 "• <b>10:</b> + مجنون + قناص\n"
 "• <b>11-12:</b> + صحفي\n"
-"• <b>13 فأكثر:</b> 3 قتلة (أحدهم الزعيم) + مسحور\n"
+"• <b>13 فأكثر:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
 "<i>(والمضيف يقدر يغيّر الأدوار من إعداداته)</i>\n\n"
 "🔁 <b>سير اللعبة</b>\n"
 "🌙 <b>الليل:</b> كل صاحب دور يتصرف من الخاص بالأزرار. وإن لم يختر القتلة يختار البوت عنهم.\n"
@@ -2036,7 +2037,8 @@ T["en"]["mf_help_long"] = (
 "• Mafia: kill until they equal everyone else.\n\n"
 "🎭 <b>Roles</b>\n"
 "🔪 <b>Killer:</b> each night picks a victim with teammates; most votes dies.\n"
-"👔 <b>Mafia Boss:</b> appears with 3 killers, one of them. Doesn't kill while other killers live; once they're all dead, the kill is theirs. Looks like a plain citizen to the Detective and Journalist.\n"
+"🤐 <b>Silencer:</b> mafia (appears with 3 mafia). Kills with the killers, and each night silences a player (self allowed): no writing, no voting for the whole next day; not the same player twice in a row.\n"
+"👔 <b>Mafia Boss:</b> appears with 3 mafia, one of them. Doesn't kill while other killers live; once they're all dead, the kill is theirs. Looks like a plain citizen to the Detective and Journalist.\n"
 "🩺 <b>Doctor:</b> protects a player each night (self allowed).\n"
 "🔍 <b>Detective:</b> checks a player's team each night.\n"
 "📰 <b>Journalist:</b> once per game picks a player and the bot announces their role to all, without naming the journalist. If they skip or don't choose, they may try again a later night unless killed.\n"
@@ -2053,7 +2055,7 @@ T["en"]["mf_help_long"] = (
 "• <b>9:</b> 2 killers\n"
 "• <b>10:</b> + joker + sniper\n"
 "• <b>11-12:</b> + journalist\n"
-"• <b>13+:</b> 3 killers (one is the Boss) + cursed\n"
+"• <b>13+:</b> 3 mafia (killer + silencer + boss) + cursed\n"
 "<i>(The host can change roles in settings)</i>\n\n"
 "🔁 <b>Flow</b>\n"
 "🌙 <b>Night:</b> role holders act privately with buttons. If killers don't pick, the bot does.\n"
@@ -2079,6 +2081,21 @@ for _k, _ar, _en in (
      "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia."),
     ("mf_cursed_boss", "🔮 <b>「 لعنة المسحور! 」</b>\n<b>{name}</b> كان المسحور… وسحب معه <b>{killer}</b> إلى القبر! وكان من المافيا وكان زعيم المافيا!",
      "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia, and the Mafia Boss!"),
+):
+    T["ar"][_k] = _ar
+    T["en"][_k] = _en
+
+for _k, _ar, _en in (
+    ("mf_r_silencer", "المُسكِت", "Silencer"),
+    ("mf_desc_silencer", "🤐 أنت المُسكِت، من المافيا. تقتل مع القتلة، وكل ليلة تختار لاعبًا (ويجوز نفسك) فيُمنع من الكتابة والتصويت طوال النهار التالي. لا تكشف نفسك.",
+     "🤐 You're the Silencer, on the mafia. You kill with the killers, and each night you pick a player (yourself allowed) who can neither write nor vote for the whole next day. Don't reveal yourself."),
+    ("mf_n_silence", "🤐 اختر لاعبًا ليُسكَّت طوال النهار القادم (لا كتابة ولا تصويت). يجوز نفسك، ولا نفس اللاعب ليلتين متتاليتين، أو تخطَّ:",
+     "🤐 Pick a player to silence for the whole next day (no writing, no voting). Yourself is allowed, not the same player two nights in a row, or skip:"),
+    ("mf_silenced_pub", "🤐 <b>「 تم تسكيت {name}! 」</b>\nلا كتابة ولا تصويت له طوال هذا النهار.",
+     "🤐 <b>{name} has been silenced!</b>\nNo writing and no voting for them all day."),
+    ("mf_silenced_dm", "🤐 <b>تم تسكيتك!</b>\nلا تكتب ولا تصوّت طوال هذا النهار.",
+     "🤐 <b>You have been silenced!</b>\nNo writing and no voting for this whole day."),
+    ("mf_silenced_vote", "🤐 تم تسكيتك: لا تصويت لك اليوم.", "🤐 You're silenced: no voting today."),
 ):
     T["ar"][_k] = _ar
     T["en"][_k] = _en

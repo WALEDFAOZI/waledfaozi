@@ -29,10 +29,11 @@ ROLES = {
     "sniper": ("القناص", TOWN),
     "journalist": ("الصحفي", TOWN),
     "cursed": ("المسحور", TOWN),                # إن قتلته المافيا ليلًا يسحب القاتل معه
+    "silencer": ("المُسكِت", MAFIA),            # من المافيا: يقتل مع القتلة، ويسكّت لاعبًا (يمنعه من الكتابة والتصويت) طوال النهار
     "boss": ("زعيم المافيا", MAFIA),            # من المافيا لكن يبدو مواطنًا للمحقق والصحفي، ولا يقتل إلا بعد موت كل القتلة
 }
 SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed")   # فريدة: لا يتكرر أي منها
-MAFIA_ROLES = ("killer", "boss")
+MAFIA_ROLES = ("killer", "boss", "silencer")
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
 
 
@@ -113,8 +114,9 @@ def assign(player_ids: list[int], cfg: Config, rng: random.Random, boss: bool = 
     roles: dict[int, str] = {}
     for uid in ids[: cfg.killers]:
         roles[uid] = "killer"
-    if boss and cfg.killers >= BOSS_KILLERS:
+    if boss and cfg.killers >= BOSS_KILLERS:      # 3 مافيا: قاتل + مُسكِت + زعيم
         roles[ids[cfg.killers - 1]] = "boss"
+        roles[ids[cfg.killers - 2]] = "silencer"
     rest = ids[cfg.killers:]
     for uid, role in zip(rest, cfg.specials):
         roles[uid] = role
