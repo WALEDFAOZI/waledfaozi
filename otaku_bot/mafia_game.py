@@ -1165,8 +1165,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 dm_key = "mf_sniper_self_died" if v == sn and out == "citizen" else "mf_you_shot"
                 await dm(bot, g.players[v].uid, t(Lv, dm_key), mute_kb(g, g.players[v].uid),
                          photo="sniper_shot.jpg" if dm_key == "mf_you_shot" else None)      # من قُتل برصاصة القناص: بصورة
-            if out == "mafia" and g.players[tg].role in ("boss", "silencer"):      # الهدف زعيم المافيا أو المُسكِت: يُذكر دائمًا
-                stext += "\n" + t(L, "mf_sniper_boss" if g.players[tg].role == "boss" else "mf_sniper_silencer")
+            if out == "mafia":                                    # نوع المافيا (قاتل / مُسكِت / زعيم) يُذكر دائمًا
+                stext += "\n" + t(L, {"boss": "mf_sniper_boss", "silencer": "mf_sniper_silencer"}.get(g.players[tg].role, "mf_sniper_killer"))
             spic = {"citizen": "sniper_citizen.jpg", "mafia": "sniper_mafia.jpg", "saved": "sniper_saved.jpg"}[out]
             await show(bot, g, stext, None, photo=spic)
             await post_discuss(bot, g, stext, photo=spic)

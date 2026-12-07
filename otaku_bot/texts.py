@@ -2129,3 +2129,6 @@ T["ar"]["mf_unsilenced_pub"] = "🔓 تم فك التسكيت عن <b>{name}</b>
 T["en"]["mf_unsilenced_pub"] = "🔓 <b>{name}</b> is no longer silenced."
 T["ar"]["mf_unsilenced_dm"] = "🔓 <b>انتهى التسكيت!</b>\nيمكنك الآن الكلام مع البقية."
 T["en"]["mf_unsilenced_dm"] = "🔓 <b>Your silence is over!</b>\nYou can talk with everyone again."
+
+T["ar"]["mf_sniper_killer"] = "🔪 <b>وكان القاتل!</b>"
+T["en"]["mf_sniper_killer"] = "🔪 <b>And they were a Killer!</b>"
