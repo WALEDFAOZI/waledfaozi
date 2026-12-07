@@ -706,11 +706,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
         pool = [p.uid for p in alive_players(g) if not M.is_mafia(p.role)]
         kills = M.strike_targets(picks, alive, rng, killers_alive, pool)     # ضربة لكل قاتل حيّ اختار (أو ضربة واحدة أقل من 6)
         striker = None
-        if kills:                                    # من نفّذ الضربة: أحد من اختاروا الهدف، وإن اختار البوت فأحد القتلة الأحياء
-            hitters = sorted(k for k, tgt in picks.items() if tgt == kills[0] and k in alive)
-            if not hitters:
-                hitters = sorted(p.uid for p in alive_players(g) if can_kill(g, p))
-            striker = rng.choice(hitters) if hitters else None
+        if kills:                                    # من نفّذ الضربة: أول قاتل اختار هذا الهدف؛ وإن اختار البوت بالنيابة فأي أحد من المافيا الأحياء
+            hitters = [k for k, tgt in picks.items() if tgt == kills[0] and k in alive]
+            if hitters:
+                striker = hitters[0]
+            else:
+                mafia_alive = sorted(p.uid for p in alive_players(g) if M.is_mafia(p.role))
+                striker = rng.choice(mafia_alive) if mafia_alive else None
         protect = {}
         for r in ("doctor",):                       # الحماية تسري فقط إن كان صاحب الدور ما زال حيًّا
             if r in g.night_actions and g.night_actions[r] in alive and any(p.role == r and p.alive for p in g.players.values()):
