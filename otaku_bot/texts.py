@@ -2156,3 +2156,11 @@ T["ar"]["mf_showvotes_btn"] = "🗳 إظهار من صوّت على من"
 T["en"]["mf_showvotes_btn"] = "🗳 Show who voted for whom"
 T["ar"]["mf_vote_results_named"] = '📊 <b>「 حصيلة الأصوات 」</b>\n━━━━━━━━━━━━━━━━\n{lines}'
 T["en"]["mf_vote_results_named"] = "📊 <b>Vote results</b>\n━━━━━━━━━━━━━━━━\n{lines}"
+
+for _k, _ar, _en in (
+    ("mf_silence_repeat", "🤐 سكّتّ هذا الشخص الليلة الماضية. اختر غيره.", "🤐 You silenced this player last night. Pick someone else."),
+    ("mf_no_ammo", "🎯 انتهت رصاصاتك.", "🎯 You're out of bullets."),
+    ("mf_jr_used", "📰 استخدمت قدرتك من قبل: مرة واحدة في اللعبة.", "📰 You already used your ability: once per game."),
+):
+    T["ar"][_k] = _ar
+    T["en"][_k] = _en

@@ -2222,7 +2222,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
         target = int(tgt)
         tp = g.players.get(target)
         if role == "silence":                                 # 0 = تخطّي؛ ويجوز تسكيت نفسه، لا نفس اللاعب ليلتين متتاليتين
-            if p.role != "silencer" or (target and (not tp or not tp.alive or target == g.last_silenced)):
+            if p.role != "silencer":
+                await c.answer(t(L, "mf_not_yours"), show_alert=True)
+                return
+            if target and target == g.last_silenced:
+                await c.answer(t(L, "mf_silence_repeat"), show_alert=True)
+                return
+            if target and (not tp or not tp.alive):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
                 return
             g.night_actions["silence"] = target
@@ -2230,7 +2236,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         if role == "sniper":                                  # 0 = لا أطلق هذه الليلة
             if g.ammo <= 0:
-                await c.answer(t(L, "mf_bad_target"), show_alert=True)
+                await c.answer(t(L, "mf_no_ammo"), show_alert=True)
                 return
             if target and (not tp or not tp.alive or target == p.uid):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
@@ -2243,7 +2249,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.answer(t(L, "mf_sn_hold") if not target else t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
             return
         if role == "journalist":                              # 0 = تخطّي: يبقى بإمكانه الاختيار في ليلة قادمة
-            if g.journal_used or (target and (not tp or not tp.alive or target == p.uid)):
+            if g.journal_used:
+                await c.answer(t(L, "mf_jr_used"), show_alert=True)
+                return
+            if target and (not tp or not tp.alive or target == p.uid):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
                 return
             if target and not night_confirmed(c, g, role, target):     # الكشف علني ومرة واحدة: تأكيد قبل الاختيار
