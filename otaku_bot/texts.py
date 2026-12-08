@@ -2135,3 +2135,19 @@ T["en"]["mf_sniper_killer"] = "🔪 <b>And they were a Killer!</b>"
 
 T["ar"]["mf_resumed_day"] = "🔄 <b>أُعيد تشغيل البوت وتُكمل اللعبة</b>\nنبدأ نهار الجولة {r} من جديد (نتيجة الليل محفوظة)."
 T["en"]["mf_resumed_day"] = "🔄 <b>The bot restarted; the game continues</b>\nDay {r} starts over (the night result is kept)."
+
+for _k, _ar, _en in (
+    ("mf_confirm_yes", "✅ نعم، تأكيد", "✅ Yes, confirm"),
+    ("mf_confirm_no", "↩️ رجوع", "↩️ Back"),
+    ("mf_confirm_sniper", "🎯 <b>متأكد أنك تبي تطلق على {name}؟</b>\nإذا كان مواطنًا تموت معه، والرصاصة لا تُسترجع.",
+     "🎯 <b>Are you sure you want to shoot {name}?</b>\nIf they're a citizen you die with them, and the bullet is gone."),
+    ("mf_confirm_journalist", "📰 <b>متأكد أنك تبي تكشف دور {name} أمام الجميع؟</b>\nقدرتك مرة واحدة في اللعبة.",
+     "📰 <b>Are you sure you want to reveal {name}'s role to everyone?</b>\nYour ability works once per game."),
+    ("mf_confirm_joker", "🃏 <b>متأكد أنك تبي تسحب {name} معك؟</b>\nلا يمكن التراجع.",
+     "🃏 <b>Are you sure you want to take {name} with you?</b>\nThis can't be undone."),
+    ("mf_confirm_joker_sent", "🃏 أرسلت لك رسالة تأكيد في الخاص.", "🃏 I sent you a confirmation message in private."),
+    ("mf_confirm_joker_back", "↩️ تراجعت. اختر من الرسالة في المجموعة.", "↩️ Cancelled. Pick again from the group message."),
+    ("mf_confirm_joker_done", "🃏 تم، ستسحب <b>{name}</b> معك.", "🃏 Done, you take <b>{name}</b> with you."),
+):
+    T["ar"][_k] = _ar
+    T["en"][_k] = _en

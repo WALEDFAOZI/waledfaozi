@@ -69,6 +69,7 @@ def test_sniper_in_a_real_game_shoots_mafia_and_loses_a_bullet():
                 await h.tap(next(u for u in users if u.id == p.uid), f"mf:n:{g.gid}:doctor:{cit.uid}")
         await h.tap(next(u for u in users if u.id == kl.uid), f"mf:n:{g.gid}:killer:{cit.uid}")
         await h.tap(su, f"mf:n:{g.gid}:sniper:{kl.uid}")
+        await h.tap(su, f"mf:nc:{g.gid}:sniper:{kl.uid}")                 # تأكيد الطلقة
         assert await wait_until(lambda: g.state == "day" or g.state == "done" or not g.players[kl.uid].alive, 20)
         assert g.ammo == 1
         assert not g.players[kl.uid].alive and g.players[sn.uid].alive

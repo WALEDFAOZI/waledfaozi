@@ -5,7 +5,7 @@ from aiogram.types import Chat, Message, MessageEntity, Update
 
 from harness import Harness, run
 from otaku_bot import mafia_game as MG
-from test_mafia_game import fast, wait_until  # noqa: F401  (fixture + helper)
+from test_mafia_game import dms_to, fast, wait_until  # noqa: F401  (fixture + helper)
 
 GROUP = Chat(id=-2601, type="supergroup", title="أدوار")
 
@@ -115,6 +115,9 @@ def test_joker_voted_out_reveals_and_only_he_takes_someone_with_him():
         cb2 = CallbackQuery(id="jk2", from_user=by[joker.uid], chat_instance="g", data=f"mf:jk:{g.gid}:{victim.uid}",
                             message=Message(message_id=602, date=dt.datetime.now(), chat=GROUP, text="."))
         await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=cb2))
+        assert g.joker_pick is None                                # أول ضغطة: تأكيد في الخاص فقط
+        assert any("متأكد أنك تبي تسحب" in (c.text or "") for c in dms_to(h, joker.uid))
+        await h.tap(by[joker.uid], f"mf:jc:{g.gid}:{victim.uid}")   # يؤكد في الخاص
         assert await wait_until(lambda: g.joker_pick == victim.uid, 10)
         assert await wait_until(lambda: g.players[victim.uid].alive is False, 5)   # الضحية تموت بعد أن تستيقظ دالة المجنون
         assert g.players[joker.uid].alive is False                 # المجنون طُرد بالتصويت

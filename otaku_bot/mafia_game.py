@@ -1917,7 +1917,43 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if target == presser.uid or target not in g.players or not g.players[target].alive:
             await c.answer(t(L, "mf_bad_target"), show_alert=True)
             return
+        if True:                                                  # تأكيد خاص قبل السحب (لا رجعة فيه)
+            Lj = db.get_lang(presser.uid)
+            try:
+                await c.bot.send_message(presser.uid, t(Lj, "mf_confirm_joker", name=esc(g.players[target].name)), parse_mode="HTML",
+                                         protect_content=True, reply_markup=kb([btn(t(Lj, "mf_confirm_yes"), f"mf:jc:{g.gid}:{target}"),
+                                                                                btn(t(Lj, "mf_confirm_no"), f"mf:jb:{g.gid}:0")]))
+                await c.answer(t(Lj, "mf_confirm_joker_sent"), show_alert=True)
+                return
+            except TelegramAPIError:
+                pass                                              # لا خاص مفتوح: نكمل الاختيار مباشرة
         g.joker_pick = target
+        await c.answer()
+
+    @pm.callback_query(F.data.regexp(r"^mf:jb:\d+:0$"))
+    async def cb_joker_back(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        try:
+            await c.message.edit_text(t(L, "mf_confirm_joker_back"), parse_mode="HTML")
+        except TelegramAPIError:
+            pass
+        await c.answer()
+
+    @pm.callback_query(F.data.regexp(r"^mf:jc:\d+:\d+$"))
+    async def cb_joker_confirm(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        _, _, gid, tgt = c.data.split(":")
+        g = next((x for x in games.values() if x.gid == int(gid)), None)
+        target = int(tgt)
+        if (not g or g.state != "joker" or g.joker_pick is not None or c.from_user.id != g.joker_uid
+                or target not in g.players or not g.players[target].alive):
+            await c.answer(t(L, "mf_late"), show_alert=True)
+            return
+        g.joker_pick = target
+        try:
+            await c.message.edit_text(t(L, "mf_confirm_joker_done", name=esc(g.players[target].name)), parse_mode="HTML")
+        except TelegramAPIError:
+            pass
         await c.answer()
 
     @cbs.callback_query(F.data.regexp(r"^mf:xt:\d+$"))
@@ -2104,6 +2140,51 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer(t(L, "mf_info_toast")[:190], show_alert=True)
 
     # ── الخاص: أفعال الليل ────────────────────────────────
+    CONFIRMED: set[tuple[int, int, str, int]] = set()          # (المستخدم، اللعبة، الدور، الهدف) أكّد للتو
+    CONFIRM_BACK: dict[tuple[int, int, str], tuple[str, object]] = {}   # (اللعبة، المستخدم، الدور) -> (نص الرسالة الأصلية، أزرارها)
+
+    def night_confirmed(c: CallbackQuery, g: Game, role: str, target: int) -> bool:
+        key = (c.from_user.id, g.gid, role, target)
+        if key in CONFIRMED:
+            CONFIRMED.discard(key)
+            return True
+        return False
+
+    async def ask_night_confirm(c: CallbackQuery, g: Game, role: str, tp: Player) -> None:
+        """أول ضغطة: تتحول الرسالة إلى سؤال تأكيد (نعم / رجوع)، ونحفظ الأصل لنرجعه."""
+        L = db.get_lang(c.from_user.id)
+        CONFIRM_BACK[(g.gid, c.from_user.id, role)] = (c.message.html_text or c.message.text or ".", c.message.reply_markup)
+        try:
+            await c.message.edit_text(t(L, "mf_confirm_" + role, name=esc(tp.name)), parse_mode="HTML", reply_markup=kb(
+                [btn(t(L, "mf_confirm_yes"), f"mf:nc:{g.gid}:{role}:{tp.uid}"), btn(t(L, "mf_confirm_no"), f"mf:nb:{g.gid}:{role}:0")]))
+        except TelegramAPIError:
+            pass
+        await c.answer()
+
+    async def restore_night_message(c: CallbackQuery, g_gid: int, role: str) -> None:
+        orig = CONFIRM_BACK.pop((g_gid, c.from_user.id, role), None)
+        if orig:
+            try:
+                await c.message.edit_text(orig[0], parse_mode="HTML", reply_markup=orig[1])
+            except TelegramAPIError:
+                pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:nb:\d+:(sniper|journalist):0$"))
+    async def cb_night_back(c: CallbackQuery):
+        _, _, gid, role, _ = c.data.split(":")
+        await restore_night_message(c, int(gid), role)
+        await c.answer()
+
+    @pm.callback_query(F.data.regexp(r"^mf:nc:\d+:(sniper|journalist):\d+$"))
+    async def cb_night_confirm(c: CallbackQuery):
+        _, _, gid, role, tgt = c.data.split(":")
+        CONFIRMED.add((c.from_user.id, int(gid), role, int(tgt)))
+        try:
+            await cb_night(c.model_copy(update={"data": f"mf:n:{gid}:{role}:{tgt}"}))
+        finally:
+            CONFIRMED.discard((c.from_user.id, int(gid), role, int(tgt)))
+        await restore_night_message(c, int(gid), role)
+
     @pm.callback_query(F.data.regexp(r"^mf:n:\d+:(killer|doctor|detective|sniper|journalist|silence):\d+$"))
     async def cb_night(c: CallbackQuery):
         L = db.get_lang(c.from_user.id)
@@ -2135,6 +2216,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if target and (not tp or not tp.alive or target == p.uid):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
                 return
+            if target and not night_confirmed(c, g, role, target):     # الرصاصة غالية: تأكيد قبل الاختيار
+                await ask_night_confirm(c, g, role, tp)
+                return
             g.night_actions["sniper"] = target
             g.acted.add(p.uid)
             await c.answer(t(L, "mf_sn_hold") if not target else t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
@@ -2142,6 +2226,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if role == "journalist":                              # 0 = تخطّي: يبقى بإمكانه الاختيار في ليلة قادمة
             if g.journal_used or (target and (not tp or not tp.alive or target == p.uid)):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
+                return
+            if target and not night_confirmed(c, g, role, target):     # الكشف علني ومرة واحدة: تأكيد قبل الاختيار
+                await ask_night_confirm(c, g, role, tp)
                 return
             g.night_actions["journalist"] = target
             g.acted.add(p.uid)

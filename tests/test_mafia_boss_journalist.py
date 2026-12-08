@@ -126,6 +126,8 @@ def test_journalist_reveal_marks_used_and_names_the_role():
         cits = [u for u, r in roles.items() if r == "citizen"]
         await h.tap(by[killer], f"mf:n:{g.gid}:killer:{cits[0]}")
         await h.tap(by[jr], f"mf:n:{g.gid}:journalist:{killer}")
+        assert "journalist" not in g.night_actions                       # أول ضغطة: تأكيد فقط
+        await h.tap(by[jr], f"mf:nc:{g.gid}:journalist:{killer}")
         assert await wait_until(lambda: g.voting), g.state
         assert g.journal_used
         txt = [x for x in group_texts(h) if "الصحفي كشف" in x]

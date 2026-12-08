@@ -62,6 +62,8 @@ async def night_taps(h, g, by, shoot, protect=None):
             await h.tap(by[p.uid], f"mf:n:{g.gid}:doctor:{tgt}")
         if p.role == "sniper":
             await h.tap(by[p.uid], f"mf:n:{g.gid}:sniper:{shoot}")
+            if shoot:
+                await h.tap(by[p.uid], f"mf:nc:{g.gid}:sniper:{shoot}")      # تأكيد الطلقة
 
 
 def test_group_sniper_hits_citizen_both_die_and_news_hides_the_shooter():
