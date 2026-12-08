@@ -69,9 +69,9 @@ class Config:
         if not MIN_PLAYERS <= n_players <= MAX_PLAYERS:
             raise ConfigError(f"عدد اللاعبين لازم يكون بين {MIN_PLAYERS} و{MAX_PLAYERS}")
         if self.killers < 1:
-            raise ConfigError("لازم قاتل واحد على الأقل")
+            raise ConfigError("لازم مافيا واحد على الأقل")
         if self.killers > MAX_KILLERS:
-            raise ConfigError(f"أقصى عدد للقتلة {MAX_KILLERS}")
+            raise ConfigError(f"أقصى عدد للمافيا {MAX_KILLERS}")
         for r in self.specials:
             if r not in SPECIAL:
                 raise ConfigError(f"دور غير معروف: {r}")
@@ -83,7 +83,7 @@ class Config:
         if citizens < MIN_CITIZENS:
             raise ConfigError(f"لازم يكون في {MIN_CITIZENS} مواطنين على الأقل (الآن {max(citizens, 0)})")
         if 2 * self.killers + 1 >= n_players:      # بعد أول ضربة ليلية يتساوى القتلة مع الباقين فيفوزون قبل أي تصويت
-            raise ConfigError("عدد القتلة كبير على هذا العدد: سيفوز القتلة بعد أول ليلة. قلّل القتلة أو زد اللاعبين")
+            raise ConfigError("عدد المافيا كبير على هذا العدد: ستفوز المافيا بعد أول ليلة. قلّل المافيا أو زد اللاعبين")
 
 
 def auto_config(n_players: int) -> tuple[int, list[str]]:

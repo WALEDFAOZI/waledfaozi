@@ -726,8 +726,8 @@ T["en"].update({
 
 T["ar"]["mf_title"] = '🎌 <b>「 المافيا 」</b> · <i>لعبة الظلال والخيانة</i>'
 T["ar"]['mf_host'] = '🎩 المضيف: {h}'
-T["ar"]['mf_killers'] = 'القتلة'
-T["ar"]['mf_killers_btn'] = '🔪 القتلة: {k}'
+T["ar"]['mf_killers'] = 'المافيا'
+T["ar"]['mf_killers_btn'] = '🔪 عدد المافيا: {k}'
 T["ar"]['mf_players'] = '👥 المنضمون ({n}): {names}'
 T["ar"]['mf_left'] = '⏳ تبدأ بعد {s} ثانية، ويلزم {min} لاعبين على الأقل'
 T["ar"]["mf_howto"] = '📖 <b>كيف تلعب المافيا؟</b>\n🎯 <b>الهدف:</b> المواطنون يكشفون القتلة ويطردونهم، والقتلة يقتلون حتى يتساووا مع الباقين.\n1️⃣ انضم بزر «انضم». عند البدء تصلك رسالة خاصة فيها دورك (سرّي).\n2️⃣ <b>الليل:</b> القتلة يختارون ضحية، والطبيب يحمي، والمحقق يكشف فريقًا. كل ذلك من الخاص بالأزرار.\n3️⃣ <b>الصباح:</b> يُعلن من قُتل، أو أن الضحية كانت محمية.\n4️⃣ <b>النهار:</b> ناقشوا في المجموعة، ثم كل حي يصوّت لطرد من يشتبه به، أو يضغط «تخطّي».\n⚖️ يُطرد صاحب <b>الأصوات الأكثر</b>، وإن تعادل الأعلى لا يُطرد أحد.\n⏳ إذا مرت 3 جولات بدون قتل ولا طرد، يختار النظام لاعبًا عشوائيًا يخرج.\n🏆 المواطنون يفوزون بطرد كل القتلة، والقتلة يفوزون إذا تساووا مع الباقين.'
@@ -793,8 +793,8 @@ T["ar"]['mf_pick_channel'] = '📢 اختر القناة لبدء لعبة ال�
 T["ar"]['mf_channel_started'] = '✅ نُشرت لعبة المافيا في القناة. تحكّم منها بالأزرار هناك.'
 T["en"]['mf_title'] = '🎌 <b>Mafia · Anime game</b>'
 T["en"]['mf_host'] = '🎩 Host: {h}'
-T["en"]['mf_killers'] = 'Killers'
-T["en"]['mf_killers_btn'] = '🔪 Killers: {k}'
+T["en"]['mf_killers'] = 'Mafia'
+T["en"]['mf_killers_btn'] = '🔪 Mafia: {k}'
 T["en"]['mf_players'] = '👥 Players ({n}): {names}'
 T["en"]['mf_left'] = '⏳ Starts in {s}s, at least {min} players needed'
 T["en"]["mf_howto"] = '📖 <b>How to play Mafia</b>\n🎯 <b>Goal:</b> Citizens find and eliminate the killers; killers win when they equal the rest.\n1️⃣ Join with «Join». At the start you get a private message with your secret role.\n2️⃣ <b>Night:</b> killers pick a victim; the doctor and guard protect; the detective checks a team. All privately, with buttons.\n3️⃣ <b>Morning:</b> the result is announced: who was killed, or that the target was protected.\n4️⃣ <b>Day:</b> discuss in the group, then every living player votes to eliminate a suspect, or taps «Skip».\n⚖️ The player with the <b>most votes</b> is eliminated; a tie for first means nobody is.\n⏳ If 3 rounds pass with no death or vote, the game picks a random player to leave.\n🏆 Citizens win by eliminating all killers; killers win when they equal the rest.'
@@ -1020,12 +1020,12 @@ T["en"]['on_draw'] = '🤝 <b>Draw!</b>'
 T["en"]['on_result'] = '🏁 <b>Match over</b>\n{head}\n\nYou: <b>{me}</b> · Opponent ({name}): <b>{op}</b> of {n}'
 
 T["ar"]['mf_cfg_title'] = '⚙️ <b>إعدادات لعبة المافيا</b>'
-T["ar"]['mf_cfg_hint'] = 'ضبط عدد القتلة والأدوار الخاصة، ثم ابدأ. (الإعدادات تظهر لك فقط)'
+T["ar"]['mf_cfg_hint'] = 'ضبط عدد المافيا والأدوار الخاصة، ثم ابدأ. (الإعدادات تظهر لك فقط)'
 T["ar"]['mf_host_dm_missing'] = '⚠️ ما قدرت أرسل لك إعدادات اللعبة. افتح البوت بالخاص أولًا: @{me} ثم أعد /mafia.'
 T["ar"]['mf_joined_dm'] = '✅ انضممت للعبة المافيا! انتظر بدء اللعبة، وستصلك رسالة دورك هنا.'
 T["ar"]['mf_starting'] = '▶️ تبدأ اللعبة الآن.'
 T["en"]['mf_cfg_title'] = '⚙️ <b>Mafia game settings</b>'
-T["en"]['mf_cfg_hint'] = 'Set the number of killers and special roles, then start. (Settings are only shown to you)'
+T["en"]['mf_cfg_hint'] = 'Set the number of mafia and special roles, then start. (Settings are only shown to you)'
 T["en"]['mf_host_dm_missing'] = "⚠️ I couldn't send you the game settings. Open the bot privately first: @{me}, then /mafia again."
 T["en"]['mf_joined_dm'] = '✅ You joined the mafia game! Wait for the start; your role will arrive here.'
 T["en"]['mf_starting'] = '▶️ The game starts now.'
@@ -1874,8 +1874,8 @@ T["en"]["mf_day_live_head"] = '☀️ <b>Day {r}</b>\n⏳ {s}s\n🔪 Mafia left:
 T["ar"]["mf_sniper_beaten"] = "🎯 <b>المافيا سبقتك!</b>\nقتلت المافيا <b>{name}</b> قبل أن تطلق رصاصتك عليه، وهذا في صالحك: كنت ستقتل مواطنًا بريئًا بالخطأ. رصاصتك لم تُستهلك."
 T["en"]["mf_sniper_beaten"] = "🎯 <b>The mafia beat you to it!</b>\nThe mafia killed <b>{name}</b> before your bullet landed. That's lucky: you'd have killed an innocent citizen. Your bullet was not spent."
 
-T["ar"]["mf_cfg_auto"] = "🎲 القتلة والأدوار الخاصة: <b>تلقائي حسب عدد اللاعبين</b>\n(اضغط «تلقائي» لإيقافه وتحديدها يدويًا)"
-T["en"]["mf_cfg_auto"] = "🎲 Killers and special roles: <b>automatic by player count</b>\n(tap Auto to turn it off and pick them manually)"
+T["ar"]["mf_cfg_auto"] = "🎲 المافيا والأدوار الخاصة: <b>تلقائي حسب عدد اللاعبين</b>\n(اضغط «تلقائي» لإيقافه وتحديدها يدويًا)"
+T["en"]["mf_cfg_auto"] = "🎲 Mafia and special roles: <b>automatic by player count</b>\n(tap Auto to turn it off and pick them manually)"
 
 T["ar"]["name_taken"] = "⚠️ لم أستطع إدخالك اللعبة: يوجد مشترك باسم <b>{name}</b> مسبقًا.\nغيّر اسمك في تيليجرام ثم اضغط «شارك» مرة ثانية."
 T["en"]["name_taken"] = "⚠️ I couldn't add you: a player named <b>{name}</b> has already joined.\nChange your Telegram name, then press Join again."
