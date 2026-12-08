@@ -2132,3 +2132,6 @@ T["en"]["mf_unsilenced_dm"] = "🔓 <b>Your silence is over!</b>\nYou can talk w
 
 T["ar"]["mf_sniper_killer"] = "🔪 <b>وكان القاتل!</b>"
 T["en"]["mf_sniper_killer"] = "🔪 <b>And they were a Killer!</b>"
+
+T["ar"]["mf_resumed_day"] = "🔄 <b>أُعيد تشغيل البوت وتُكمل اللعبة</b>\nنبدأ نهار الجولة {r} من جديد (نتيجة الليل محفوظة)."
+T["en"]["mf_resumed_day"] = "🔄 <b>The bot restarted; the game continues</b>\nDay {r} starts over (the night result is kept)."

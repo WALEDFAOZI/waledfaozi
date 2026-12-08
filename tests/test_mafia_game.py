@@ -436,3 +436,35 @@ def test_joker_gets_check_mark_when_citizens_win():
 def test_repeat_row_has_minus_plus_and_caps_at_fifteen():
     from otaku_bot import mafia_game as MG2
     assert MG2.MAX_REPEAT == 15
+
+
+def test_restart_during_the_day_keeps_the_night_deaths_and_resumes_at_day():
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 90)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night")
+        roles = {u: p.role for u, p in g.players.items()}
+        killer = next(u for u, r in roles.items() if r == "killer")
+        victim = next(u for u, r in roles.items() if r == "citizen")
+        await h.tap(by[killer], f"mf:n:{g.gid}:killer:{victim}")
+        assert await wait_until(lambda: g.state == "day" and not g.players[victim].alive, 10)
+        g.task.cancel()                                                    # إعادة تشغيل أثناء النهار
+        assert await wait_until(lambda: GROUP.id not in MG.games, 5)
+        MG.games.clear()
+        await h.ctx.mafia_resume(h.bot)
+        g2 = MG.games[GROUP.id]
+        assert not g2.players[victim].alive                                # القتيل يبقى ميتًا ولا تُعاد الليلة
+        assert await wait_until(lambda: g2.state == "day" and g2.round == 1, 5)
+        assert any("نهار الجولة 1" in x for x in group_texts(h))
+        g2.user_stop = True
+        g2.task.cancel()
+        await wait_until(lambda: GROUP.id not in MG.games, 5)
+    run(go())

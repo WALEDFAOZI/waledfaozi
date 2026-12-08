@@ -268,3 +268,38 @@ def test_journalist_target_killed_same_night_gives_no_reveal_and_keeps_ability()
     assert r.journalist is None and r.journal_beaten == 3
     ok = M.resolve_night(roles, set(roles), M.Night(kills=[3], journal=4))
     assert ok.journalist == (4, "citizen") and ok.journal_beaten is None
+
+
+def test_sniper_killed_by_mafia_stays_dead_and_cannot_vote_or_shoot():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 12)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")                     # 11 لاعبًا: إعداد تلقائي فيه القناص
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        sn = next(u for u, r in roles.items() if r == "sniper")
+        killer = next(u for u, r in roles.items() if r == "killer")
+        for u, r in roles.items():                                 # الكل يتصرف عدا القناص (لا يطلق)
+            if r == "doctor":
+                await h.tap(by[u], f"mf:n:{g.gid}:doctor:{killer}")
+            elif r == "detective":
+                await h.tap(by[u], f"mf:n:{g.gid}:detective:{killer}")
+            elif r == "journalist":
+                await h.tap(by[u], f"mf:n:{g.gid}:journalist:0")
+        await h.tap(by[killer], f"mf:n:{g.gid}:killer:{sn}")
+        await h.tap(by[sn], f"mf:n:{g.gid}:sniper:0")
+        assert await wait_until(lambda: not g.players[sn].alive, 10)
+        assert await wait_until(lambda: g.voting, 10), g.state
+        assert not g.players[sn].alive
+        await gtap(h, by[sn], f"mf:v:{g.gid}:{killer}")
+        assert sn not in g.votes                                   # الميت لا يصوّت
+        g.task.cancel()
+    run(go())

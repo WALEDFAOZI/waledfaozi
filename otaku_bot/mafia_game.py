@@ -134,6 +134,7 @@ class Game:
     repeat: int = 0                   # كم مرة تتكرر اللعبة تلقائيًا بعد انتهائها (بعد AUTO_REPEAT_SECS ثانية)
     silenced: int | None = None       # من سكّته المُسكِت: لا كتابة ولا تصويت حتى نهاية هذا النهار
     last_silenced: int | None = None  # من سُكّت الليلة الماضية: لا يُسكَّت مرتين متتاليتين
+    resume_phase: str = "night"       # عند إعادة التشغيل: نكمل من بداية الليل أو من بداية النهار
     silence_muted: bool = False       # قيّدنا فعلًا كتابته في المجموعة (يلزم فكّه)
 
 
@@ -1316,6 +1317,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def run(bot: Bot, g: Game, resume: bool = False) -> None:
         L = g.lang
         kept = False
+        skip_night = resume and g.resume_phase == "day"
+        night_deaths = skip_night                       # أُعيد التشغيل في النهار: لا نعدّ هذه الجولة هادئة
         try:
             if not resume:
                 await lobby_phase(bot, g)
@@ -1382,51 +1385,57 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     await dm(bot, uid, t(Lo, "mf_owner_roles_msg"),                         # رسالة واحدة بزر: يكشف الأدوار فيها نفسها
                              kb([btn(t(Lo, "mf_owner_roles_btn"), f"mf:ar:{g.gid}", style="primary")]))
             while True:
-                save_state(g)                                   # لقطة قبل كل ليلة: إن أُعيد التشغيل نكمل من هنا
-                await night_phase(bot, g)
-                res = resolve_night(g)
-                g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
-                for v in [*res.victims, *res.sniper_dead, *([res.curse[1]] if res.curse else [])]:
-                    g.players[v].alive = False
-                night_deaths = bool(res.victims or res.sniper_dead or res.curse)
-                await announce_morning(bot, g, res)
-                if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
-                    pid = g.night_actions.get("doctor")
-                    for p in alive_players(g):
-                        if p.role == "doctor" and pid in g.players:
-                            Lp = db.get_lang(p.uid)
-                            await dm(bot, p.uid, t(Lp, "mf_doc_success", name=esc(g.players[pid].name)),
-                                     photo="doctor_saved.jpg")
-                if res.detective:                              # نتيجة التحقيق في الصباح، وللمحقق الحيّ فقط
-                    tid, team_key = res.detective
-                    for p in alive_players(g):
-                        if p.role == "detective":
-                            Lp = db.get_lang(p.uid)
-                            note = ("\n" + t(Lp, "mf_boss_note")) if (team_key == M.TOWN and boss_possible(g)) else ""
-                            await dm(bot, p.uid, t(Lp, "mf_detect_res", name=esc(g.players[tid].name),
-                                                   team=t(Lp, "mf_team_" + team_key)) + note,
-                                     photo="detect_town.jpg" if team_key == M.TOWN else "detect_mafia.jpg")   # نتيجة التحقيق: بصورة
-                if res.journal_beaten and journalist_ready(g):   # المافيا سبقته على هدفه: لا إعلان وتبقى قدرته لليلة قادمة
-                    for p in alive_players(g):
-                        if p.role == "journalist":
-                            await dm(bot, p.uid, t(db.get_lang(p.uid), "mf_jr_beaten", name=esc(g.players[res.journal_beaten].name)))
-                if res.journalist and journalist_ready(g):     # الصحفي (الحيّ) يعلن دور لاعب علنًا، ولا يُستهلك إلا بعد النجاح
-                    jid, shown = res.journalist
-                    g.journal_used = True
-                    jtext = t(L, "mf_journal_res", name=esc(g.players[jid].name), role=t(L, "mf_r_" + shown))
-                    if shown == "citizen" and boss_possible(g):
-                        jtext += " " + t(L, "mf_boss_note")
-                    await show(bot, g, jtext, None, photo="journalist.jpg")
-                    await post_discuss(bot, g, jtext, photo="journalist.jpg")
-                    if g.scope != "channel":                   # في القناة تصل الأخبار خاصةً أصلًا؛ في المجموعة نرسله خاصًا للجميع (والصحفي)
-                        for uid in list(g.players):
-                            if (g.gid, uid) not in MUTED:
-                                await dm(bot, uid, jtext, None, photo="journalist.jpg")
-                current_roles = {p.uid: p.role for p in g.players.values()}
-                w = M.winner(current_roles, {p.uid for p in alive_players(g)})
-                if w:
-                    await finish_safe(bot, g, w)
-                    return
+                if skip_night:                                  # أُعيد التشغيل أثناء النهار: نكمل من بداية النهار بدل إعادة الليلة
+                    skip_night = False
+                else:
+                    g.resume_phase = "night"
+                    save_state(g)                               # لقطة قبل كل ليلة: إن أُعيد التشغيل نكمل من هنا
+                    await night_phase(bot, g)
+                    res = resolve_night(g)
+                    g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
+                    for v in [*res.victims, *res.sniper_dead, *([res.curse[1]] if res.curse else [])]:
+                        g.players[v].alive = False
+                    night_deaths = bool(res.victims or res.sniper_dead or res.curse)
+                    await announce_morning(bot, g, res)
+                    if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
+                        pid = g.night_actions.get("doctor")
+                        for p in alive_players(g):
+                            if p.role == "doctor" and pid in g.players:
+                                Lp = db.get_lang(p.uid)
+                                await dm(bot, p.uid, t(Lp, "mf_doc_success", name=esc(g.players[pid].name)),
+                                         photo="doctor_saved.jpg")
+                    if res.detective:                              # نتيجة التحقيق في الصباح، وللمحقق الحيّ فقط
+                        tid, team_key = res.detective
+                        for p in alive_players(g):
+                            if p.role == "detective":
+                                Lp = db.get_lang(p.uid)
+                                note = ("\n" + t(Lp, "mf_boss_note")) if (team_key == M.TOWN and boss_possible(g)) else ""
+                                await dm(bot, p.uid, t(Lp, "mf_detect_res", name=esc(g.players[tid].name),
+                                                       team=t(Lp, "mf_team_" + team_key)) + note,
+                                         photo="detect_town.jpg" if team_key == M.TOWN else "detect_mafia.jpg")   # نتيجة التحقيق: بصورة
+                    if res.journal_beaten and journalist_ready(g):   # المافيا سبقته على هدفه: لا إعلان وتبقى قدرته لليلة قادمة
+                        for p in alive_players(g):
+                            if p.role == "journalist":
+                                await dm(bot, p.uid, t(db.get_lang(p.uid), "mf_jr_beaten", name=esc(g.players[res.journal_beaten].name)))
+                    if res.journalist and journalist_ready(g):     # الصحفي (الحيّ) يعلن دور لاعب علنًا، ولا يُستهلك إلا بعد النجاح
+                        jid, shown = res.journalist
+                        g.journal_used = True
+                        jtext = t(L, "mf_journal_res", name=esc(g.players[jid].name), role=t(L, "mf_r_" + shown))
+                        if shown == "citizen" and boss_possible(g):
+                            jtext += " " + t(L, "mf_boss_note")
+                        await show(bot, g, jtext, None, photo="journalist.jpg")
+                        await post_discuss(bot, g, jtext, photo="journalist.jpg")
+                        if g.scope != "channel":                   # في القناة تصل الأخبار خاصةً أصلًا؛ في المجموعة نرسله خاصًا للجميع (والصحفي)
+                            for uid in list(g.players):
+                                if (g.gid, uid) not in MUTED:
+                                    await dm(bot, uid, jtext, None, photo="journalist.jpg")
+                    current_roles = {p.uid: p.role for p in g.players.values()}
+                    w = M.winner(current_roles, {p.uid for p in alive_players(g)})
+                    if w:
+                        await finish_safe(bot, g, w)
+                        return
+                    g.resume_phase = "day"
+                    save_state(g)                               # لقطة بعد نتيجة الليل: إن أُعيد التشغيل نكمل من النهار (لا يرجع الميت حيًّا)
                 out = await day_phase(bot, g)
                 last = None
                 if out is not None:
@@ -1556,7 +1565,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
              "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
              "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
-             "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used", "silenced", "last_silenced", "silence_muted")
+             "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used", "silenced", "last_silenced", "silence_muted", "resume_phase")
 
     def _states() -> dict:
         try:
@@ -1588,14 +1597,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g = Game(**{k: d[k] for k in SAVED if k in d})
                 g.players = {u: Player(u, n, a, r, ab) for u, n, a, r, ab in d["players"]}
                 g.checked = set(d.get("checked", []))
-                g.state = "night"
+                g.state = "day" if g.resume_phase == "day" else "night"
                 counter[0] = max(counter[0], g.gid)
                 games[g.chat_id] = g
                 activegames.mark(db, "mafia", g.chat_id, g.gid, g.live, g.host_id, g.lang)
                 kept.add(f"mafia:{g.chat_id}")
                 g.task = asyncio.create_task(run(bot, g, resume=True))
                 try:
-                    await send(bot, g, t(g.lang, "mf_resumed", r=g.round + 1))
+                    await send(bot, g, t(g.lang, "mf_resumed_day" if g.resume_phase == "day" else "mf_resumed",
+                                         r=g.round if g.resume_phase == "day" else g.round + 1))
                 except TelegramAPIError:
                     pass
             except Exception:  # noqa: BLE001
