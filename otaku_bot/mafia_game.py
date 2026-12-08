@@ -101,6 +101,7 @@ class Game:
     voting: bool = False              # التصويت مفتوح (بعد انتهاء النقاش)
     last_protect: int | None = None   # من حماه الطبيب في الليلة الماضية: لا يُحمى مرتين متتاليتين
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُحقَّق معهم مرة ثانية حتى يخلص الجميع
+    show_votes: bool = False          # يُظهر في حصيلة التصويت من صوّت على من (يضبطه المضيف)
     reveal_death: bool = False        # إظهار دور القتيل/المطرود في الإعلان (افتراضيًا مخفي)
     day_mid: int | None = None        # رسالة التصويت الحالية (تُحدَّث مع كل صوت)
     day_text: str = ""
@@ -599,6 +600,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
         rows += [sp[:3], sp[3:]]
         rows += times_rows(g)
+        rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
             return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
@@ -848,9 +850,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if skips:
                 results.append((None, skips))
             results.sort(key=lambda kv: -kv[1])
-            lines = [t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}" for u, n in results]
-            await show(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)), None)
-            await post_discuss(bot, g, t(L, "mf_vote_results", lines="\n".join(lines)))
+            def who(u):                                     # من صوّت على هذا الهدف (u=None: التخطّي)
+                names = [esc(g.players[v].name) + (" ×2" if weights.get(v, 1) > 1 else "")
+                         for v, tg in g.votes.items() if v in g.players and g.players[v].alive and (tg or None) == u]
+                return "\n   ↳ " + "، ".join(names) if (g.show_votes and names) else ""
+            lines = [(t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}") + who(u) for u, n in results]
+            key = "mf_vote_results_named" if g.show_votes else "mf_vote_results"
+            await show(bot, g, t(L, key, lines="\n".join(lines)), None)
+            await post_discuss(bot, g, t(L, key, lines="\n".join(lines)))
         g.skip_won = bool(skips) and skips > max(tally.values(), default=0)   # التخطّي وحده الأكثر؛ التساوي معه = تعادل
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
         return M.vote({p.uid for p in alive_players(g)}, ballots, weights, skips)
@@ -1232,7 +1239,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                               "cfg": {"auto": g.auto, "killers": g.killers,
                                       "lobby_secs": g.lobby_secs, "night_secs": g.night_secs,
                                       "day_secs": g.day_secs, "discuss_secs": g.discuss_secs,
-                                      "reveal_death": g.reveal_death}}
+                                      "reveal_death": g.reveal_death, "show_votes": g.show_votes}}
             if g.repeat > 0 and not g.gone:                 # تكرار تلقائي: لعبة جديدة بعد 15 ثانية في نفس الرسالة
                 gid0 = g.gid
                 task = asyncio.create_task(auto_repeat(bot, gid0))
@@ -1563,7 +1570,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # ── حفظ اللعبة واستئنافها بعد إعادة تشغيل البوت ───────────────
     STATE_KEY = "mafia_state"
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
-             "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death",
+             "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death", "show_votes",
              "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
              "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used", "silenced", "last_silenced", "silence_muted", "resume_phase")
 
@@ -1821,6 +1828,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.message.edit_text(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML")
         except TelegramAPIError:
             pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:sv:\d+$"))
+    async def cb_showvotes_cfg(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        g = host_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        g.show_votes = not g.show_votes
+        g.dirty = True
+        await c.answer()
+        await push_config(c.bot, g)
 
     @pm.callback_query(F.data.regexp(r"^mf:rd:\d+$"))
     async def cb_reveal_cfg(c: CallbackQuery):

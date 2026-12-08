@@ -305,3 +305,40 @@ def test_sniper_killed_by_mafia_stays_dead_and_cannot_vote_or_shoot():
         assert sn not in g.votes                                   # الميت لا يصوّت
         g.task.cancel()
     run(go())
+
+
+def test_host_can_show_who_voted_for_whom_in_the_results():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        assert not g.show_votes
+        await h.tap(users[1], f"mf:sv:{g.gid}")                    # غير المضيف: مرفوض
+        assert not g.show_votes
+        await h.tap(users[0], f"mf:sv:{g.gid}")                    # المضيف يفعّلها
+        assert g.show_votes
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        roles = {uid: p.role for uid, p in g.players.items()}
+        killer = next(u for u, r in roles.items() if r == "killer")
+        victim = next(u for u, r in roles.items() if r == "citizen")
+        await h.tap(by[killer], f"mf:n:{g.gid}:killer:{victim}")
+        for u, r in roles.items():
+            if r == "detective":
+                await h.tap(by[u], f"mf:n:{g.gid}:detective:{killer}")
+        assert await wait_until(lambda: g.voting), g.state
+        voters = [u for u in g.players if g.players[u].alive and u != killer][:3]
+        for u in voters:
+            await gtap(h, by[u], f"mf:v:{g.gid}:{killer}")
+        assert await wait_until(lambda: any("↳" in x and "حصيلة الأصوات" in x for x in group_texts(h)), 15)
+        txt = next(x for x in group_texts(h) if "↳" in x)
+        assert all(g.players[u].name in txt for u in voters)       # أسماء من صوّتوا تظهر تحت الهدف
+        g.task.cancel()
+    run(go())
