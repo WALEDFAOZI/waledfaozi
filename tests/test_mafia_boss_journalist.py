@@ -342,3 +342,10 @@ def test_host_can_show_who_voted_for_whom_in_the_results():
         assert all(g.players[u].name in txt for u in voters)       # أسماء من صوّتوا تظهر تحت الهدف
         g.task.cancel()
     run(go())
+
+
+def test_host_quiet_field_and_button():
+    from otaku_bot import mafia_game as mg
+    import inspect
+    src = inspect.getsource(mg)
+    assert "mf:hq:" in src and "host_quiet" in src

@@ -101,6 +101,8 @@ class Game:
     voting: bool = False              # التصويت مفتوح (بعد انتهاء النقاش)
     last_protect: int | None = None   # من حماه الطبيب في الليلة الماضية: لا يُحمى مرتين متتاليتين
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُحقَّق معهم مرة ثانية حتى يخلص الجميع
+    host_quiet: bool = False          # المضيف أوقف إشعاراته الخاصة (اكتمال العدد/النتيجة/إعادة اللعبة)
+    from_rematch: bool = False
     show_votes: bool = False          # يُظهر في حصيلة التصويت من صوّت على من (يضبطه المضيف)
     reveal_death: bool = False        # إظهار دور القتيل/المطرود في الإعلان (افتراضيًا مخفي)
     day_mid: int | None = None        # رسالة التصويت الحالية (تُحدَّث مع كل صوت)
@@ -601,6 +603,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rows += [sp[:3], sp[3:]]
         rows += times_rows(g)
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
+        rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
             return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
@@ -608,6 +611,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     async def push_config(bot: Bot, g: Game) -> None:
         """رسالة الإعدادات للمضيف في الخاص فقط (تُعدَّل ولا تتراكم)."""
+        if g.host_quiet and g.from_rematch and not g.cfg_msg:   # لعبة مكررة والمضيف كاتم الإشعارات: لا رسالة إعدادات جديدة
+            return
         back = await back_rows(bot, g.chat_id, g.live, g.lang)
         if g.cfg_msg:
             try:
@@ -1239,7 +1244,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                               "cfg": {"auto": g.auto, "killers": g.killers,
                                       "lobby_secs": g.lobby_secs, "night_secs": g.night_secs,
                                       "day_secs": g.day_secs, "discuss_secs": g.discuss_secs,
-                                      "reveal_death": g.reveal_death, "show_votes": g.show_votes}}
+                                      "reveal_death": g.reveal_death, "show_votes": g.show_votes, "host_quiet": g.host_quiet}}
             if g.repeat > 0 and not g.gone:                 # تكرار تلقائي: لعبة جديدة بعد 15 ثانية في نفس الرسالة
                 gid0 = g.gid
                 task = asyncio.create_task(auto_repeat(bot, gid0))
@@ -1251,8 +1256,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for chat_id, mid in g.temp_discuss:                  # رسائل المراحل في التعليقات: تنحذف بعد ساعة
             if mid != result_comment:
                 schedule_delete(bot, chat_id, [mid], AFTER_GAME_SECS)
-        recipients = [p.uid for p in g.players.values() if (g.gid, p.uid) not in MUTED]
-        if g.host_id and g.host_id not in g.players:         # من بدأ اللعبة يستلم النتيجة حتى لو ما شارك
+        recipients = [p.uid for p in g.players.values()
+                      if (g.gid, p.uid) not in MUTED and not (g.host_quiet and p.uid == g.host_id)]
+        if g.host_id and g.host_id not in g.players and not g.host_quiet:         # من بدأ اللعبة يستلم النتيجة حتى لو ما شارك
             recipients.append(g.host_id)
         play_kb = kb([btn(t(L, "mf_card_btn"), url=f"https://t.me/{g.me}?startgroup=mafia&admin=delete_messages+invite_users",
                           style="success")])
@@ -1570,7 +1576,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     # ── حفظ اللعبة واستئنافها بعد إعادة تشغيل البوت ───────────────
     STATE_KEY = "mafia_state"
     SAVED = ("gid", "chat_id", "scope", "host_id", "host_name", "lang", "reply_to", "thread", "killers", "live", "round",
-             "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death", "show_votes",
+             "me", "auto", "lobby_secs", "night_secs", "day_secs", "discuss_secs", "last_protect", "reveal_death", "show_votes", "host_quiet",
              "discuss_line", "discuss_url", "mayor_revealed", "last_out", "discuss_post", "discuss_group", "vote_comment", "cmt_post", "cmt_chan", "cmt_user",
              "chat_username", "repeat", "status_text", "specials", "ammo", "quiet", "journal_used", "silenced", "last_silenced", "silence_muted", "resume_phase")
 
@@ -1762,8 +1768,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         elif len(g.players) == M.MIN_PLAYERS:                 # اكتمل الحد الأدنى: المضيف يُبلَّغ مرة واحدة ويقدر يبدأ
             Lh = db.get_lang(g.host_id)
             try:
-                await m.bot.send_message(g.host_id, t(Lh, "mf_ready_host", n=len(g.players)), parse_mode="HTML",
-                                         reply_markup=kb([btn(t(Lh, "mf_start"), f"mf:s:{g.gid}")]))
+                if not g.host_quiet:
+                    await m.bot.send_message(g.host_id, t(Lh, "mf_ready_host", n=len(g.players)), parse_mode="HTML",
+                                             reply_markup=kb([btn(t(Lh, "mf_start"), f"mf:s:{g.gid}")]))
             except TelegramAPIError:
                 pass
 
@@ -1828,6 +1835,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.message.edit_text(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML")
         except TelegramAPIError:
             pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:hq:\d+$"))
+    async def cb_hostquiet_cfg(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        g = host_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        g.host_quiet = not g.host_quiet
+        g.dirty = True
+        await c.answer(t(L, "mf_hostquiet_on" if g.host_quiet else "mf_hostquiet_off"), show_alert=True)
+        await push_config(c.bot, g)
 
     @pm.callback_query(F.data.regexp(r"^mf:sv:\d+$"))
     async def cb_showvotes_cfg(c: CallbackQuery):
@@ -2014,6 +2033,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.chat_username, g.discuss_line = info["chat_username"], info["discuss_line"]
         for k, v in info.get("cfg", {}).items():              # نفس إعدادات اللعبة السابقة
             setattr(g, k, list(v) if isinstance(v, list) else v)
+        g.from_rematch = True
         g.repeat = max(0, info.get("repeat", 0) - 1) if info.get("auto_run") else info.get("repeat", 0)
         g.live = info["mid"]                                  # نفس الرسالة تتحول إلى اللوبي
         await open_lobby(bot, g)
@@ -2022,7 +2042,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         # من شارك في اللعبة السابقة يوصله إشعار خاص فيه زر الانضمام للعبة الجديدة
         join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
         for uid in info.get("players", []):
-            if uid == info["host_id"] and info.get("by_host"):
+            if uid == info["host_id"] and (info.get("by_host") or info.get("cfg", {}).get("host_quiet")):
                 continue
             try:
                 await bot.send_message(uid, t(db.get_lang(uid), "mf_rematch_notice"), parse_mode="HTML",

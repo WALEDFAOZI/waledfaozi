@@ -2164,3 +2164,11 @@ for _k, _ar, _en in (
 ):
     T["ar"][_k] = _ar
     T["en"][_k] = _en
+
+for _k,_ar,_en in (
+    ("mf_hostquiet_btn_on","🔔 إشعارات المضيف: مفعّلة","🔔 Host alerts: on"),
+    ("mf_hostquiet_btn_off","🔕 إشعارات المضيف: متوقفة","🔕 Host alerts: off"),
+    ("mf_hostquiet_on","🔕 تم إيقاف إشعارات المضيف (اكتمال العدد، النتيجة، إعادة اللعبة).","🔕 Host alerts off (ready, result, rematch)."),
+    ("mf_hostquiet_off","🔔 تم تفعيل إشعارات المضيف.","🔔 Host alerts on."),
+):
+    T["ar"][_k]=_ar; T["en"][_k]=_en
