@@ -1735,7 +1735,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """شرح اللعبة في الخاص: رسالة مفصلة من زر «شرح اللعبة» في رسالة البدء."""
         L = db.get_lang(m.from_user.id)
         db.upsert_user(m.from_user.id, m.from_user.full_name)
-        await m.answer(t(L, "mf_help_long"), parse_mode="HTML")
+        await m.answer(t(L, "mf_help_long"), parse_mode="HTML",
+                       reply_markup=kb([btn(t(L, "mf_help_roles_btn"), "mf:hr")]))
+
+    @pm.callback_query(F.data == "mf:hr")
+    async def cb_help_roles(c: CallbackQuery):
+        await c.answer()
+        await c.message.answer(t(db.get_lang(c.from_user.id), "mf_help_roles"), parse_mode="HTML")
 
     @pm.message(CommandStart(deep_link=True, magic=F.args.startswith("mf_")))
     async def on_join_start(m: Message):

@@ -468,3 +468,9 @@ def test_restart_during_the_day_keeps_the_night_deaths_and_resumes_at_day():
         g2.task.cancel()
         await wait_until(lambda: GROUP.id not in MG.games, 5)
     run(go())
+
+
+def test_help_roles_button():
+    from otaku_bot.texts import T
+    assert all(r in T["ar"]["mf_help_roles"] for r in ("المُسكِت", "الصحفي", "المسحور"))
+    assert len(T["ar"]["mf_help_long"]) < 900

@@ -2172,3 +2172,96 @@ for _k,_ar,_en in (
     ("mf_hostquiet_off","🔔 تم تفعيل إشعارات المضيف.","🔔 Host alerts on."),
 ):
     T["ar"][_k]=_ar; T["en"][_k]=_en
+
+for _k,_ar,_en in (
+ ("mf_help_long",
+"""🎌 <b>المافيا · دليل اللعبة الكامل</b>
+━━━━━━━━━━━━━━━━
+🎯 <b>الهدف</b>
+• المواطنون: يكشفون القتلة ويطردونهم بالتصويت.
+• المافيا: يقتلون حتى يتساوى عددهم مع الباقين.
+
+🔁 <b>سير اللعبة</b>
+🌙 <b>الليل:</b> أصحاب الأدوار يتصرفون من الخاص بالأزرار. والقتلة يختارون ضحية.
+🌅 <b>الصباح:</b> يُعلن من قُتل، أو ليلة هادئة.
+☀️ <b>النهار:</b> نقاش في المجموعة أو التعليقات، ثم تصويت لطرد من تشك فيه أو «تخطّي».
+⚖️ يُطرد صاحب الأصوات الأكثر، والتعادل = لا طرد. من لا يصوّت يُحسب صوته على نفسه.
+
+⏳ الانتظار 5 دقائق، النقاش دقيقتان، التصويت دقيقة (والمضيف يعدّلها).
+⚠️ بعد 3 جولات بلا قتل ولا طرد يخرج لاعب عشوائي.
+━━━━━━━━━━━━━━━━
+<i>الأدوار سرّية إلى النهاية. لا تكشف دورك بنفسك!</i>""",
+"""🎌 <b>Mafia · Guide</b>
+━━━━━━━━━━━━━━━━
+🎯 <b>Goal</b>
+• Citizens: find and vote out the killers.
+• Mafia: kill until they equal everyone else.
+
+🔁 <b>Flow</b>
+🌙 <b>Night:</b> role holders act privately with buttons; killers pick a victim.
+🌅 <b>Morning:</b> announces a death, or a quiet night.
+☀️ <b>Day:</b> discuss in the group or comments, then vote someone out or skip.
+⚖️ Most votes is out; a tie = nobody. Not voting counts as a vote for yourself.
+
+⏳ Join 5 min, discussion 2 min, vote 1 min (host can change).
+⚠️ After 3 rounds with no death or vote, a random player leaves.
+━━━━━━━━━━━━━━━━
+<i>Roles stay secret to the end. Don't reveal yours!</i>"""),
+ ("mf_help_roles_btn","📖 شرح الأدوار","📖 Roles guide"),
+ ("mf_help_roles",
+"""🎭 <b>الأدوار</b>
+━━━━━━━━━━━━━━━━
+<b>🔪 المافيا</b>
+🔪 <b>القاتل:</b> كل ليلة يختار مع زملائه ضحية.
+🤐 <b>المُسكِت:</b> يسكّت لاعبًا كل ليلة (يجوز نفسه): لا كتابة ولا تصويت في النهار التالي. لا يقتل إلا إذا مات رفاقه.
+👔 <b>زعيم المافيا:</b> لا يقتل ما دام عنده قتلة أحياء. يظهر للمحقق والصحفي كمواطن.
+
+<b>👥 المواطنون</b>
+🩺 <b>الطبيب:</b> يحمي لاعبًا كل ليلة (حتى نفسه).
+🔍 <b>المحقق:</b> يكشف فريق لاعب كل ليلة.
+📰 <b>الصحفي:</b> مرة واحدة يكشف دور لاعب للجميع (بدون ذكر اسمه).
+🔮 <b>المسحور:</b> إن قتلته المافيا يسحب القاتل معه.
+🎖 <b>العمدة:</b> يكشف نفسه مرة فيُحسب صوته مرتين.
+🎯 <b>القناص:</b> رصاصتان. إن أصاب مافيا مات المصاب، وإن أصاب مواطنًا يموت هو والمصاب.
+🃏 <b>المجنون:</b> إن طُرد بالتصويت يسحب معه لاعبًا.
+👥 <b>المواطن:</b> بلا قدرة، قوته في النقاش والتصويت.
+
+👥 <b>الأدوار حسب عدد اللاعبين</b>
+• <b>5:</b> قاتل + مواطنون
+• <b>6:</b> + محقق
+• <b>7:</b> + طبيب
+• <b>8:</b> + عمدة
+• <b>9:</b> قاتلان
+• <b>10:</b> + مجنون + قناص
+• <b>11-12:</b> + صحفي
+• <b>13+:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور
+<i>(المضيف يقدر يغيّر الأدوار من إعداداته)</i>""",
+"""🎭 <b>Roles</b>
+━━━━━━━━━━━━━━━━
+<b>🔪 Mafia</b>
+🔪 <b>Killer:</b> each night picks a victim with teammates.
+🤐 <b>Silencer:</b> silences a player each night (self allowed): no chat or vote next day. Kills only once his mates are dead.
+👔 <b>Boss:</b> doesn't kill while other killers live. Looks like a citizen to Detective and Journalist.
+
+<b>👥 Citizens</b>
+🩺 <b>Doctor:</b> protects a player each night (self allowed).
+🔍 <b>Detective:</b> checks a player's team each night.
+📰 <b>Journalist:</b> once, reveals a player's role to all (without naming themself).
+🔮 <b>Cursed:</b> if the mafia kills them, the killer dies too.
+🎖 <b>Mayor:</b> reveals once; vote counts twice.
+🎯 <b>Sniper:</b> two bullets. Hit mafia: target dies. Hit a citizen: both die.
+🃏 <b>Joker:</b> if voted out, takes a player along.
+👥 <b>Citizen:</b> no power; discussion and voting.
+
+👥 <b>Roles by player count</b>
+• <b>5:</b> 1 killer + citizens
+• <b>6:</b> + detective
+• <b>7:</b> + doctor
+• <b>8:</b> + mayor
+• <b>9:</b> 2 killers
+• <b>10:</b> + joker + sniper
+• <b>11-12:</b> + journalist
+• <b>13+:</b> 3 mafia (killer + silencer + boss) + cursed
+<i>(Host can change roles in settings)</i>"""),
+):
+    T["ar"][_k]=_ar; T["en"][_k]=_en
