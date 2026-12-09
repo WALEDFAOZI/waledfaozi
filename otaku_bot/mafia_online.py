@@ -65,6 +65,7 @@ class Room:
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُعاد التحقيق معهم حتى يخلص الجميع
     mayor_revealed: bool = False
     joker_pick: int | None = None
+    joker_uid: int | None = None      # المجنون الذي طُرد: هو وحده يختار من يسحبه
     votes: dict = field(default_factory=dict)
     last_sent: dict = field(default_factory=dict)       # uid -> وقت آخر رسالة نقاش
     task: asyncio.Task | None = None
@@ -578,14 +579,11 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         others = [s for s in alive(room) if s.uid != joker_uid]
         if not others:
             return
-        room.joker_pick = None
+        room.joker_pick, room.joker_uid = None, joker_uid
         room.state = "joker"
         await broadcast(bot, room, "mo_joker_out", name=esc(room.seats[joker_uid].name), s=60, photo="joker_out.jpg")
-        for s in others:
-            L = L_(s.uid)
-            rows = [[btn(x.name[:24], f"mo:jk:{room.rid}:{x.uid}")] for x in others if x.uid != s.uid]
-            if rows:
-                await say(bot, s.uid, t(L, "mo_joker_pick"), kb(*rows))
+        rows = [[btn(x.name[:24], f"mo:jk:{room.rid}:{x.uid}")] for x in others]       # المجنون وحده يختار (مثل المجموعة)
+        await say(bot, joker_uid, t(L_(joker_uid), "mo_joker_pick"), kb(*rows))
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             if room.joker_pick is not None:
@@ -623,9 +621,11 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if not room or room.state != "joker" or room.joker_pick is not None:
             await c.answer(t(L, "mo_late"), show_alert=True)
             return
-        me = room.seats.get(uid)
         target = room.seats.get(int(tid))
-        if not me or not me.alive or not target or not target.alive or target.uid == uid:
+        if uid != room.joker_uid:                      # المجنون (حتى بعد طرده) هو الذي يختار من يسحبه
+            await c.answer(t(L, "mo_not_yours"), show_alert=True)
+            return
+        if not target or not target.alive or target.uid == uid:
             await c.answer(t(L, "mo_bad_target"), show_alert=True)
             return
         room.joker_pick = target.uid
