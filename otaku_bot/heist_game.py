@@ -77,6 +77,7 @@ class Game:
     chat_username: str | None = None
     me: str = ""                                     # اسم مستخدم البوت (لروابط الانضمام والشرح)
     repeat: int = 0                                  # عدد مرات التكرار التلقائي المتبقية
+    host_quiet: bool = False                         # المضيف أوقف إشعاراته الخاصة
     cfg_msg: int | None = None                       # رسالة إعدادات المضيف في الخاص
     lobby_secs: int = field(default_factory=lambda: LOBBY_SECS)
     choose_secs: int = field(default_factory=lambda: CHOOSE_SECS)
@@ -291,7 +292,7 @@ def build_heist_router(ctx: Ctx) -> Router:
     async def repeat_game(bot: Bot, g: Game) -> None:
         g2 = new_game(g.chat_id, g.host_id, g.host_name, g.reply_to, g.thread, g.lang)
         for k in ("scope", "discuss_post", "discuss_group", "discuss_url", "chat_username", "me", "cfg_msg",
-                  "lobby_secs", "choose_secs", "discuss_secs", "vote_secs"):
+                  "lobby_secs", "choose_secs", "discuss_secs", "vote_secs", "host_quiet"):
             setattr(g2, k, getattr(g, k))
         g2.repeat = g.repeat - 1
         if g.scope == "channel":                               # القناة: المنشور الحي نفسه يتحول إلى لوبي جديد
@@ -509,6 +510,7 @@ def build_heist_router(ctx: Ctx) -> Router:
         for kind in ("lobby", "choose", "discuss", "vote"):
             rows.append([btn("➖", f"hs:tm:{g.gid}:{kind}:-"), btn(f"{t(L, 'hs_t_' + kind)}: {fmt_time(kind, val[kind], L)}", f"hs:tm:{g.gid}:{kind}:0"),
                          btn("➕", f"hs:tm:{g.gid}:{kind}:+")])
+        rows.append([btn(t("ar" if L == "ar" else "en", "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"hs:hq:{g.gid}")])
         if g.state != "lobby":
             return kb([btn(t(L, "hs_cancel"), f"hs:x:{g.gid}", style="danger")])
         rows.append([btn(t(L, "hs_start"), f"hs:s:{g.gid}"), btn(t(L, "hs_cancel"), f"hs:x:{g.gid}", style="danger")])
@@ -628,8 +630,9 @@ def build_heist_router(ctx: Ctx) -> Router:
         elif len(g.players) == MIN_PLAYERS:                    # اكتمل الحد الأدنى: المضيف يُبلَّغ ويقدر يبدأ
             Lh = db.get_lang(g.host_id)
             try:
-                await m.bot.send_message(g.host_id, t(Lh, "hs_ready_host", n=len(g.players)), parse_mode="HTML",
-                                         reply_markup=kb([btn(t(Lh, "hs_start"), f"hs:s:{g.gid}")]))
+                if not g.host_quiet:
+                    await m.bot.send_message(g.host_id, t(Lh, "hs_ready_host", n=len(g.players)), parse_mode="HTML",
+                                             reply_markup=kb([btn(t(Lh, "hs_start"), f"hs:s:{g.gid}")]))
             except TelegramAPIError:
                 pass
 
@@ -639,6 +642,17 @@ def build_heist_router(ctx: Ctx) -> Router:
         if not g or c.from_user.id != g.host_id or (lobby_only and g.state != "lobby"):
             return None
         return g
+
+    @pm.callback_query(F.data.regexp(r"^hs:hq:\d+$"))
+    async def cb_hostquiet(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        g = host_game(c, int(c.data.split(":")[2]), lobby_only=False)
+        if not g:
+            await c.answer(t(L, "hs_gone"), show_alert=True)
+            return
+        g.host_quiet = not g.host_quiet
+        await c.answer(t(L, "mf_hostquiet_on" if g.host_quiet else "mf_hostquiet_off"), show_alert=True)
+        await push_config(c.bot, g)
 
     @pm.callback_query(F.data.regexp(r"^hs:rp:\d+:[-+0]$"))
     async def cb_repeat(c: CallbackQuery):

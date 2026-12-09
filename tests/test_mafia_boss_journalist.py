@@ -349,3 +349,9 @@ def test_host_quiet_field_and_button():
     import inspect
     src = inspect.getsource(mg)
     assert "mf:hq:" in src and "host_quiet" in src
+
+
+def test_heist_host_quiet_present():
+    from otaku_bot import heist_game as hg
+    import inspect
+    assert "hs:hq:" in inspect.getsource(hg)
