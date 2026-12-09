@@ -2265,3 +2265,5 @@ for _k,_ar,_en in (
 <i>(Host can change roles in settings)</i>"""),
 ):
     T["ar"][_k]=_ar; T["en"][_k]=_en
+T["ar"]["mf_morning_sn_saved"] = "🛡 <b>「 الطبيب حماه من رصاصة القناص 」</b>\nالقناص أطلق النار على أحد اللاعبين، لكن الطبيب كان حاميه فنجا. (الحماية هنا من القناص وليست من المافيا.)"
+T["en"]["mf_morning_sn_saved"] = "🛡 <b>The doctor shielded them from the sniper's bullet</b>\nThe sniper shot at one of the players, but the doctor was protecting them and they survived. (This protection was from the sniper, not the mafia.)"
