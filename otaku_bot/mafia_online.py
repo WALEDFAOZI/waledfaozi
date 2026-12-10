@@ -309,22 +309,35 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         return True
 
     def resolve_night(room: Room) -> tuple[M.Result, dict]:
+        """الأسبقية: رصاصة القناص أولًا؛ من أصابته لا تُنفَّذ فعلته هذه الليلة (ضربة/حماية/تحقيق)."""
         alive_ids = {s.uid for s in alive(room)}
         roles = role_of(room)
-        picks = {k: tgt for k, tgt in room.night_picks.items() if k in alive_ids}
         killers_alive = any(s.role == "killer" for s in alive(room))
         pool = [s.uid for s in alive(room) if s.role != "killer"]
-        kills = M.strike_targets(picks, alive_ids, rng, killers_alive, pool)
-        protect = {}
         doc = room.night_actions.get("doctor")
-        if doc in alive_ids and any(s.role == "doctor" and s.alive for s in room.seats.values()):
-            protect["doctor"] = doc
-        check = room.night_actions.get("detective")
         snipe = room.night_actions.get("sniper")
         sniper_uid = next((s.uid for s in alive(room) if s.role == "sniper"), None)
         if not (sniper_uid and room.ammo > 0 and isinstance(snipe, int) and snipe):
             snipe, sniper_uid = None, None
-        res = M.resolve_night(roles, alive_ids, M.Night(kills=kills, protect=protect, check=check, snipe=snipe, sniper=sniper_uid))
+        state = rng.getstate()
+
+        def compute(void: set):
+            picks = {k: tgt for k, tgt in room.night_picks.items() if k in alive_ids and k not in void}
+            kills = M.strike_targets(picks, alive_ids, rng, killers_alive and any(
+                s.role == "killer" and s.uid not in void for s in alive(room)), pool)
+            protect = {}
+            if doc in alive_ids and any(s.role == "doctor" and s.alive and s.uid not in void for s in room.seats.values()):
+                protect["doctor"] = doc
+            check = room.night_actions.get("detective")
+            if any(s.role == "detective" and s.uid in void for s in alive(room)):
+                check = None
+            return M.resolve_night(roles, alive_ids, M.Night(kills=kills, protect=protect, check=check,
+                                                             snipe=snipe, sniper=sniper_uid))
+
+        res = compute(set())
+        if res.sniper and res.sniper[2] in ("mafia", "citizen"):
+            rng.setstate(state)
+            res = compute({res.sniper[1]})
         if res.sniper and res.sniper[2] != "beaten":
             room.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب
         room.last_protect = doc

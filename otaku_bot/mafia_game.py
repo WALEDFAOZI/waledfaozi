@@ -746,35 +746,56 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     break
 
     def resolve_night(g: Game):
+        """الأسبقية: رصاصة القناص أولًا؛ من أصابته (مافيا أو مواطن) لا تُنفَّذ فعلته هذه الليلة (تسكيت/تحقيق/كشف/حماية/ضربة).
+        ثم ضربة المافيا (والطبيب يحمي)، ثم النتائج. من قتلته المافيا لا تُنفَّذ فعلته أيضًا."""
         roles = {p.uid: p.role for p in g.players.values()}
         alive = {p.uid for p in alive_players(g)}
-        picks = {k: tgt for k, tgt in g.night_picks.items() if g.players.get(k) and g.players[k].alive}   # من غادر لا يقتل
         killers_alive = any(can_kill(g, p) for p in alive_players(g))
         pool = [p.uid for p in alive_players(g) if not M.is_mafia(p.role)]
-        kills = M.strike_targets(picks, alive, rng, killers_alive, pool)     # ضربة لكل قاتل حيّ اختار (أو ضربة واحدة أقل من 6)
-        striker = None
-        if kills:                                    # من نفّذ الضربة: أول قاتل اختار هذا الهدف؛ وإن اختار البوت بالنيابة فأي أحد من المافيا الأحياء
-            hitters = [k for k, tgt in picks.items() if tgt == kills[0] and k in alive]
-            if hitters:
-                striker = hitters[0]
-            else:
-                mafia_alive = sorted(p.uid for p in alive_players(g) if M.is_mafia(p.role))
-                striker = rng.choice(mafia_alive) if mafia_alive else None
-        protect = {}
-        for r in ("doctor",):                       # الحماية تسري فقط إن كان صاحب الدور ما زال حيًّا
-            if r in g.night_actions and g.night_actions[r] in alive and any(p.role == r and p.alive for p in g.players.values()):
-                protect[r] = g.night_actions[r]
         snipe = g.night_actions.get("sniper")
         sniper_uid = next((p.uid for p in alive_players(g) if p.role == "sniper"), None)
         if not (sniper_uid and g.ammo > 0 and isinstance(snipe, int) and snipe):
             snipe, sniper_uid = None, None
-        jr = g.night_actions.get("journalist")
-        if not (journalist_ready(g) and isinstance(jr, int) and jr):
-            jr = None
-        res = M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=g.night_actions.get("detective"),
-                                                    snipe=snipe, sniper=sniper_uid, journal=jr, striker=striker))
-        sil = g.night_actions.get("silence")                # المُسكِت (الحيّ وقت الليل) يسكّت من اختاره
-        g.silenced = sil if (silencer_alive(g) and isinstance(sil, int) and sil in alive) else None
+        jr0 = g.night_actions.get("journalist")
+        if not (journalist_ready(g) and isinstance(jr0, int) and jr0):
+            jr0 = None
+        state = rng.getstate()
+
+        def compute(void: set):
+            picks = {k: tgt for k, tgt in g.night_picks.items()
+                     if g.players.get(k) and g.players[k].alive and k not in void}   # من غادر أو أُصيب لا يقتل
+            kills = M.strike_targets(picks, alive, rng, killers_alive and any(
+                can_kill(g, p) for p in alive_players(g) if p.uid not in void), pool)
+            striker = None
+            if kills:                                # من نفّذ الضربة: أول قاتل اختار هذا الهدف؛ وإن اختار البوت فأي أحد من المافيا الأحياء
+                hitters = [k for k, tgt in picks.items() if tgt == kills[0] and k in alive]
+                if hitters:
+                    striker = hitters[0]
+                else:
+                    mafia_alive = sorted(p.uid for p in alive_players(g) if M.is_mafia(p.role) and p.uid not in void)
+                    striker = rng.choice(mafia_alive) if mafia_alive else None
+            protect = {}
+            for r in ("doctor",):                   # الحماية تسري فقط إن كان صاحب الدور حيًّا ولم تُصبه رصاصة
+                if r in g.night_actions and g.night_actions[r] in alive and any(
+                        p.role == r and p.alive and p.uid not in void for p in g.players.values()):
+                    protect[r] = g.night_actions[r]
+            det = g.night_actions.get("detective")
+            if any(p.role == "detective" and p.uid in void for p in alive_players(g)):
+                det = None
+            jr = None if any(p.role == "journalist" and p.uid in void for p in alive_players(g)) else jr0
+            return M.resolve_night(roles, alive, M.Night(kills=kills, protect=protect, check=det, snipe=snipe,
+                                                         sniper=sniper_uid, journal=jr, striker=striker))
+
+        res = compute(set())
+        if res.sniper and res.sniper[2] in ("mafia", "citizen"):   # أُصيب هدف الرصاصة: تسقط أفعاله هذه الليلة ونعيد الحساب
+            void = {res.sniper[1]}
+            rng.setstate(state)
+            res = compute(void)
+        gone = set(res.victims) | set(res.sniper_dead if res.sniper and res.sniper[2] in ("mafia", "citizen") else [])
+        gone.discard(res.sniper[0] if res.sniper else None)
+        sil = g.night_actions.get("silence")                # المُسكِت (الحيّ وقت الليل) يسكّت من اختاره، ما لم تُسقطه رصاصة أو ضربة
+        sil_uid = next((p.uid for p in alive_players(g) if p.role == "silencer"), None)
+        g.silenced = sil if (silencer_alive(g) and sil_uid not in gone and isinstance(sil, int) and sil in alive) else None
         g.last_silenced = g.silenced
         if res.sniper and res.sniper[2] != "beaten":
             g.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب (لا إن سبقته المافيا)

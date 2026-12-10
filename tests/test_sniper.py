@@ -76,3 +76,34 @@ def test_sniper_in_a_real_game_shoots_mafia_and_loses_a_bullet():
         for t in [x for x in MG.games.values() if x.task and not x.task.done()]:
             t.task.cancel()
     run(go())
+
+
+def test_sniped_silencer_cannot_silence_that_night():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        MG.NIGHT_SECS = 6
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 3, ["sniper"]
+        await gtap(h, users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night", 20)
+        role = lambda r: next(p.uid for p in g.players.values() if p.role == r)
+        sn, sil, kl = role("sniper"), role("silencer"), role("killer")
+        cits = [p.uid for p in g.players.values() if p.role == "citizen"]
+        await h.tap(by[kl], f"mf:n:{g.gid}:killer:{cits[0]}")
+        await h.tap(by[sil], f"mf:n:{g.gid}:silence:{cits[1]}")
+        await h.tap(by[sn], f"mf:n:{g.gid}:sniper:{sil}")
+        await h.tap(by[sn], f"mf:nc:{g.gid}:sniper:{sil}")
+        assert await wait_until(lambda: g.state in ("day", "done") or g.voting, 20)
+        assert not g.players[sil].alive
+        assert g.silenced is None and not g.silence_muted
+        for t in [x for x in MG.games.values() if x.task and not x.task.done()]:
+            t.task.cancel()
+    run(go())
