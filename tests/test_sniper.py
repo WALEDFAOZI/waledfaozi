@@ -107,3 +107,34 @@ def test_sniped_silencer_cannot_silence_that_night():
         for t in [x for x in MG.games.values() if x.task and not x.task.done()]:
             t.task.cancel()
     run(go())
+
+
+def test_doctor_has_priority_over_sniper_even_if_shot():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        by = {u.id: u for u in users}
+        MG.NIGHT_SECS = 6
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["sniper", "doctor"]
+        await gtap(h, users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night", 20)
+        role = lambda r: next(p.uid for p in g.players.values() if p.role == r)
+        sn, doc, kl = role("sniper"), role("doctor"), role("killer")
+        cit = next(p.uid for p in g.players.values() if p.role == "citizen")
+        await h.tap(by[doc], f"mf:n:{g.gid}:doctor:{cit}")
+        await h.tap(by[kl], f"mf:n:{g.gid}:killer:{cit}")
+        await h.tap(by[sn], f"mf:n:{g.gid}:sniper:{doc}")
+        await h.tap(by[sn], f"mf:nc:{g.gid}:sniper:{doc}")
+        assert await wait_until(lambda: g.state in ("day", "done") or g.voting, 20)
+        assert g.players[cit].alive                       # حماية الطبيب نفذت قبل أن تصيبه الرصاصة
+        assert not g.players[doc].alive
+        for t in [x for x in MG.games.values() if x.task and not x.task.done()]:
+            t.task.cancel()
+    run(go())

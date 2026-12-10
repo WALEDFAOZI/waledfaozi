@@ -746,7 +746,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     break
 
     def resolve_night(g: Game):
-        """الأسبقية: رصاصة القناص أولًا؛ من أصابته (مافيا أو مواطن) لا تُنفَّذ فعلته هذه الليلة (تسكيت/تحقيق/كشف/حماية/ضربة).
+        """الأسبقية: رصاصة القناص أولًا؛ الطبيب يسبق القناص فحمايته تسري دائمًا؛ ومن أصابته الرصاصة (مافيا أو مواطن) لا تُنفَّذ فعلته هذه الليلة (تسكيت/تحقيق/كشف/ضربة).
         ثم ضربة المافيا (والطبيب يحمي)، ثم النتائج. من قتلته المافيا لا تُنفَّذ فعلته أيضًا."""
         roles = {p.uid: p.role for p in g.players.values()}
         alive = {p.uid for p in alive_players(g)}
@@ -775,9 +775,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     mafia_alive = sorted(p.uid for p in alive_players(g) if M.is_mafia(p.role) and p.uid not in void)
                     striker = rng.choice(mafia_alive) if mafia_alive else None
             protect = {}
-            for r in ("doctor",):                   # الحماية تسري فقط إن كان صاحب الدور حيًّا ولم تُصبه رصاصة
+            for r in ("doctor",):                   # الطبيب له الأسبقية على القناص: حمايته تسري حتى لو أصابته الرصاصة
                 if r in g.night_actions and g.night_actions[r] in alive and any(
-                        p.role == r and p.alive and p.uid not in void for p in g.players.values()):
+                        p.role == r and p.alive for p in g.players.values()):
                     protect[r] = g.night_actions[r]
             det = g.night_actions.get("detective")
             if any(p.role == "detective" and p.uid in void for p in alive_players(g)):

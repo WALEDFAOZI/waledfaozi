@@ -309,7 +309,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         return True
 
     def resolve_night(room: Room) -> tuple[M.Result, dict]:
-        """الأسبقية: رصاصة القناص أولًا؛ من أصابته لا تُنفَّذ فعلته هذه الليلة (ضربة/حماية/تحقيق)."""
+        """الأسبقية: رصاصة القناص أولًا؛ من أصابته لا تُنفَّذ فعلته هذه الليلة (ضربة/تحقيق)، والطبيب يسبق القناص فحمايته تسري."""
         alive_ids = {s.uid for s in alive(room)}
         roles = role_of(room)
         killers_alive = any(s.role == "killer" for s in alive(room))
@@ -326,7 +326,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             kills = M.strike_targets(picks, alive_ids, rng, killers_alive and any(
                 s.role == "killer" and s.uid not in void for s in alive(room)), pool)
             protect = {}
-            if doc in alive_ids and any(s.role == "doctor" and s.alive and s.uid not in void for s in room.seats.values()):
+            if doc in alive_ids and any(s.role == "doctor" and s.alive for s in room.seats.values()):
                 protect["doctor"] = doc
             check = room.night_actions.get("detective")
             if any(s.role == "detective" and s.uid in void for s in alive(room)):
