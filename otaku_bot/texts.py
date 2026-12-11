@@ -2284,3 +2284,5 @@ for _k,_ar,_en in (
  ("mf_pick_closed","انتهى وقت الاختيار.","Choosing time is over."),
 ):
     T["ar"][_k]=_ar; T["en"][_k]=_en
+T["ar"]["mf_try_btn"] = "🎮 جرّب البوت مع أصدقائك"
+T["en"]["mf_try_btn"] = "🎮 Try the bot with your friends"

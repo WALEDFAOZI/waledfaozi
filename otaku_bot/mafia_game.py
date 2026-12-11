@@ -563,11 +563,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
         ] + ([g.discuss_line] if g.discuss_line else []))
 
     def with_discuss(g: Game, markup):
-        """في القناة: زر النقاش يظهر مع كل رسالة حالة (ليل/نهار/لوبي)."""
-        if not g.discuss_url:
+        """في القناة: زر النقاش (إن وُجد) ثم زر أخضر دائم «جرّب البوت مع أصدقائك» يفتح البوت في الخاص، مع كل رسالة حالة."""
+        rows = []
+        if g.discuss_url:
+            rows.append([btn(t(g.lang, "mf_discuss_btn"), url=g.discuss_url)])
+        if g.scope == "channel" and g.me:
+            rows.append([btn(t(g.lang, "mf_try_btn"), url=f"https://t.me/{g.me}", style="success")])
+        if not rows:
             return markup
-        return with_rows(markup, [[btn(t(g.lang, "mf_discuss_btn"), url=g.discuss_url)]]) if markup is not None \
-            else kb([btn(t(g.lang, "mf_discuss_btn"), url=g.discuss_url)])
+        return with_rows(markup, rows) if markup is not None else kb(*rows)
 
     def lobby_markup(g: Game):
         L = g.lang

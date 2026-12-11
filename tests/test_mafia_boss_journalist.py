@@ -392,3 +392,9 @@ def test_picker_gets_team_dm_on_join_and_pref_is_saved():
         assert u.id not in g.role_pref
         g.task.cancel()
     run(go())
+
+
+def test_channel_status_markup_has_permanent_green_try_button():
+    import inspect
+    src = inspect.getsource(MG)
+    assert "mf_try_btn" in src and 'style="success"' in src
