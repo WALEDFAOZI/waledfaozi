@@ -15,6 +15,7 @@ def test_weekly_board_is_posted_once_to_groups_that_played_last_week():
         at = ws - 2 * 86400                                   # الأسبوع الماضي
         for uid, name in [(11, "Ali"), (12, "Sara"), (13, "Lone")]:
             h.db.upsert_user(uid, name)
+            h.user(uid, name)                                  # يعرفه get_chat_member في الاختبار (اسمه الحالي)
         for uid, pts in [(11, 300), (12, 120)]:
             h.db.conn.execute("INSERT INTO group_results(chat_id,tg_id,points,kind,won,at) VALUES(?,?,?,?,?,?)",
                               (-5001, uid, pts, "quiz", int(uid == 11), at))

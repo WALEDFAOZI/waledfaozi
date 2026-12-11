@@ -42,6 +42,7 @@ async def post_due(bot: Bot, db, now: float | None = None) -> int:
         if float(db.get_setting(key, "0") or 0) >= ws:
             continue
         db.set_setting(key, str(ws))                       # أولًا: حتى لا يتكرر لو تعثّر الإرسال
+        await board.refresh_names(bot, db, chat_id, [x["tg_id"] for x in db.group_top(chat_id, ws - WEEK, 10, ws)])
         text = weekly_text(db, chat_id, ws - WEEK, ws)
         if not text:
             continue

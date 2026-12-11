@@ -553,3 +553,24 @@ def test_myid_as_reply_to_a_channel_post_shows_the_senders_own_card():
         out = " ".join((getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls)
         assert "سامي" in out and "777000" not in out and "Telegram" not in out
     run(go())
+
+
+def test_group_leaderboard_refreshes_names_from_telegram_first():
+    import asyncio as _a
+    from types import SimpleNamespace as NS
+    from otaku_bot import board
+
+    class FakeDB:
+        def __init__(self): self.names = {1: "old", 2: "same"}
+        def get_user(self, uid): return {"name": self.names[uid]}
+        def rename_user(self, uid, name): self.names[uid] = name
+
+    class FakeBot:
+        async def get_chat_member(self, chat, uid):
+            if uid == 3:
+                raise RuntimeError("left")
+            return NS(user=NS(id=uid, full_name={1: "New Name", 2: "same"}[uid], is_bot=False))
+
+    db = FakeDB()
+    _a.run(board.refresh_names(FakeBot(), db, -100, [1, 2, 3, 1]))
+    assert db.names == {1: "New Name", 2: "same"}

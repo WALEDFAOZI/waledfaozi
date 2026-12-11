@@ -452,10 +452,15 @@ class DB:
 
     def group_top(self, chat_id: int, since: float = 0.0, limit: int = 10, until: float = 1e18) -> list[sqlite3.Row]:
         return self.conn.execute(
-            """SELECT u.name, SUM(r.points) pts, COUNT(*) games, SUM(r.won) wins FROM group_results r
+            """SELECT r.tg_id, u.name, SUM(r.points) pts, COUNT(*) games, SUM(r.won) wins FROM group_results r
                JOIN users u ON u.tg_id=r.tg_id WHERE r.chat_id=? AND r.at>=? AND r.at<?
                AND r.tg_id NOT IN (SELECT tg_id FROM admins) AND u.lb_hidden=0
                GROUP BY r.tg_id ORDER BY pts DESC LIMIT ?""", (chat_id, since, until, limit)).fetchall()
+
+    def rename_user(self, tg_id: int, name: str) -> None:
+        """تحديث الاسم المعروض فقط (بلا مسّ بالحظر واللغة)."""
+        with self.conn:
+            self.conn.execute("UPDATE users SET name=? WHERE tg_id=?", (name, tg_id))
 
     def groups_played_between(self, since: float, until: float) -> list[int]:
         """المجموعات (بدون القنوات) التي جرت فيها ألعاب في الفترة."""

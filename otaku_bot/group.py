@@ -756,10 +756,15 @@ def build_group_router(ctx: Ctx) -> Router:
         pairs = [(x["name"], f"⭐{x['pts']} · 🏆{x['wins']}") for x in rows[:n]]
         return board.render(t(L, "gp_top_title_plain" if plain else "gp_top_title"), pairs, t(L, "lb_empty"))
 
+    async def fresh_top_text(bot, chat_id: int, L: str, plain: bool = False, n: int = 10) -> str:
+        """يحدّث أسماء المتصدرين من تليجرام أولًا ثم يبني القائمة."""
+        await board.refresh_names(bot, db, chat_id, [x["tg_id"] for x in db.group_top(chat_id, 0.0, n)])
+        return top_text(chat_id, L, plain, n)
+
     @r.message(Command("gtop"))
     async def cmd_top(m: Message):
         L = db.group_lang(m.chat.id)
-        await reply(m, top_text(m.chat.id, L))
+        await reply(m, await fresh_top_text(m.bot, m.chat.id, L))
 
     top_at: dict[int, float] = {}
 
@@ -770,13 +775,13 @@ def build_group_router(ctx: Ctx) -> Router:
         L = db.group_lang(chat)
         now = time.monotonic()
         if now - top_at.get(chat, -1e9) < 15:
-            await c.answer(top_text(chat, L, plain=True, n=5)[:195], show_alert=True)
+            await c.answer((await fresh_top_text(c.bot, chat, L, plain=True, n=5))[:195], show_alert=True)
             return
         top_at[chat] = now
         await c.answer()
         base = c.message.reply_to_message.message_id if c.message.reply_to_message else c.message.message_id
         thread = c.message.message_thread_id if getattr(c.message, "is_topic_message", False) else None
-        await send_to(c.bot, chat, base, thread, top_text(chat, L))
+        await send_to(c.bot, chat, base, thread, await fresh_top_text(c.bot, chat, L))
 
     @r.message(Command("glang"))
     async def cmd_lang(m: Message):

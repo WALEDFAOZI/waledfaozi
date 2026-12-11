@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import html
 
 RULE = "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
@@ -35,3 +36,18 @@ def render(title: str, pairs: list[tuple[str | None, str]], empty: str, footer: 
     if footer:
         parts.append(footer)
     return "\n".join(parts)
+
+
+async def refresh_names(bot, db, chat_id: int, uids) -> None:
+    """يحدّث أسماء اللاعبين من تليجرام قبل بناء الترتيب (الأسماء تتغير؛ المحفوظ قد يكون قديمًا). الفشل صامت."""
+    async def one(uid: int) -> None:
+        try:
+            mem = await asyncio.wait_for(bot.get_chat_member(chat_id, uid), 4)
+            name = (mem.user.full_name or "").strip()
+            if name and not mem.user.is_bot and mem.user.id == uid:
+                row = db.get_user(uid)
+                if row is None or row["name"] != name:
+                    db.rename_user(uid, name)
+        except Exception:  # noqa: BLE001  (غادر/حظر/مهلة): نبقي المحفوظ
+            pass
+    await asyncio.gather(*(one(u) for u in dict.fromkeys(uids)))

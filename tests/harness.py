@@ -20,6 +20,8 @@ from otaku_bot.db import DB
 QPATH = str(Path(__file__).resolve().parent.parent / "data" / "questions.json")
 
 
+KNOWN_NAMES: dict = {}   # اسم كل مستخدم أنشأه الاختبار (لردّ get_chat_member)
+
 class FakeSession(BaseSession):
     def __init__(self):
         super().__init__()
@@ -92,7 +94,7 @@ class FakeSession(BaseSession):
         if isinstance(method, GetChatMember):
             if self.member is None:
                 raise TelegramBadRequest(method=method, message="Bad Request: chat not found")
-            u = User(id=method.user_id, is_bot=False, first_name="x")
+            u = User(id=method.user_id, is_bot=False, first_name=KNOWN_NAMES.get(method.user_id, "x"))
             if method.user_id in self.admins:
                 from aiogram.types import ChatMemberOwner
                 return ChatMemberOwner(user=u, is_anonymous=False)
@@ -131,6 +133,7 @@ class Harness:
         self.uid = 0
 
     def user(self, i, name="U", lang="ar"):
+        KNOWN_NAMES[i] = name
         return User(id=i, is_bot=False, first_name=name, language_code=lang)
 
     def _msg(self, user, text=None, photo=None, caption=None, location=None):
