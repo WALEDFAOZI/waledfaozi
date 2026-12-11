@@ -255,3 +255,40 @@ def name_taken(names, name: str) -> bool:
     """هل الاسم مطابق لاسم أحد المشتركين مسبقًا؟ (تجاهل المسافات وحالة الأحرف)"""
     key = " ".join((name or "").split()).casefold()
     return any(" ".join((n or "").split()).casefold() == key for n in names)
+
+
+TOWN_ORDER = ("citizen", "detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed")   # ترتيب ظهورها حسب عدد اللاعبين
+MAFIA_ORDER = ("killer", "silencer", "boss")
+
+
+def apply_pref(roles: dict[int, str], uid: int, pref: str, rng: random.Random, locked=()) -> None:
+    """يبدّل دور اللاعب برغبته بعد التوزيع (يحفظ توازن اللعبة: تبديل لا إضافة).
+    pref: "team:mafia" / "team:town" (أي دور من الفريق، عشوائيًا) أو مفتاح دور محدد.
+    إن لم يكن الدور المطلوب موجودًا في اللعبة يؤخذ أقرب دور متاح في نفس الفريق."""
+    if uid not in roles or not pref:
+        return
+    if pref.startswith("team:"):
+        team = MAFIA if pref.endswith("mafia") else TOWN
+        want = None
+    elif pref in ROLES:
+        team, want = (MAFIA if is_mafia(pref) else TOWN), pref
+    else:
+        return
+    order = MAFIA_ORDER if team == MAFIA else TOWN_ORDER
+    present = [r for r in order if any(rr == r for rr in roles.values())]
+    if not present:
+        return
+    if want is None:
+        target = rng.choice(present)
+    elif want in present:
+        target = want
+    else:
+        i = order.index(want)
+        target = min(present, key=lambda r: (abs(order.index(r) - i), order.index(r)))
+    if roles[uid] == target:
+        return
+    partners = sorted(u for u, r in roles.items() if r == target and u != uid and u not in locked)
+    if not partners:
+        return
+    other = rng.choice(partners)
+    roles[uid], roles[other] = roles[other], roles[uid]

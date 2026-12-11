@@ -56,6 +56,8 @@ DM_RETRY_SECS = 90      # إن تعذّر إرسال الدور لبعض الل�
 LOBBY_TICK = 10.0          # كم ثانية بين تحديثات عدّاد اللوبي
 GROUP_TYPES = {"group", "supergroup"}
 SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed"]
+# لاعبون مميّزون يختارون فريقهم/دورهم في الخاص عند الانضمام (غير ذلك عشوائي)
+ROLE_PICKERS = {6119629231}
 ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "cursed": "🔮", "boss": "👔", "silencer": "🤐"}
 
 
@@ -101,6 +103,7 @@ class Game:
     voting: bool = False              # التصويت مفتوح (بعد انتهاء النقاش)
     last_protect: int | None = None   # من حماه الطبيب في الليلة الماضية: لا يُحمى مرتين متتاليتين
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُحقَّق معهم مرة ثانية حتى يخلص الجميع
+    role_pref: dict = field(default_factory=dict)   # لاعب مميّز -> رغبة الدور (فريق أو دور) قبل التوزيع
     host_quiet: bool = False          # المضيف أوقف إشعاراته الخاصة (اكتمال العدد/النتيجة/إعادة اللعبة)
     from_rematch: bool = False
     show_votes: bool = False          # يُظهر في حصيلة التصويت من صوّت على من (يضبطه المضيف)
@@ -1378,6 +1381,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     except M.ConfigError as e:
                         await show(bot, g, t(L, "mf_config_err", e=esc(str(e))), None)
                         return
+                    for uid, pref in g.role_pref.items():              # اللاعب المميّز: اختار فريقه/دوره في الخاص
+                        if uid in roles:
+                            M.apply_pref(roles, uid, pref, rng, locked={u for u in g.role_pref if u != uid})
                     for uid, role in roles.items():
                         g.players[uid].role = role
                     for uid in unreachable:
@@ -1790,6 +1796,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.players[uid] = Player(uid, m.from_user.full_name)
         g.dirty = True
         await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML")
+        if uid in ROLE_PICKERS:                              # لاعب مميّز: رسالة خاصة لاختيار الفريق قبل انتهاء الوقت
+            await m.answer(t(L, "mf_pick_team"), reply_markup=pick_team_kb(g, L))
         if len(g.players) == M.MAX_PLAYERS:                 # اكتمل الحد الأقصى: تبدأ اللعبة مباشرة
             g.start_now = True
         elif len(g.players) == M.MIN_PLAYERS:                 # اكتمل الحد الأدنى: المضيف يُبلَّغ مرة واحدة ويقدر يبدأ
@@ -1862,6 +1870,64 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.message.edit_text(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML")
         except TelegramAPIError:
             pass
+
+    def pick_team_kb(g: Game, L: str):
+        return kb([btn(t(L, "mf_pick_town"), f"mf:pt:{g.gid}:t"), btn(t(L, "mf_pick_mafia"), f"mf:pt:{g.gid}:m")],
+                  [btn(t(L, "mf_pick_random"), f"mf:pt:{g.gid}:r")])
+
+    def picker_game(c: CallbackQuery, gid: int) -> Game | None:
+        g = next((x for x in games.values() if x.gid == gid), None)
+        return g if g and g.state == "lobby" and c.from_user.id in g.players and c.from_user.id in ROLE_PICKERS else None
+
+    @pm.callback_query(F.data.regexp(r"^mf:pt:\d+:[tmr]$"))
+    async def cb_pick_team(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        _, _, gid, team = c.data.split(":")
+        g = picker_game(c, int(gid))
+        if not g:
+            await c.answer(t(L, "mf_pick_closed"), show_alert=True)
+            return
+        if team == "r":
+            g.role_pref.pop(c.from_user.id, None)
+            await c.answer()
+            await c.message.edit_text(t(L, "mf_pick_done_random"), reply_markup=pick_team_kb(g, L))
+            return
+        order = M.MAFIA_ORDER if team == "m" else M.TOWN_ORDER
+        rows = [[btn(ICON[r] + " " + t(L, "mf_r_" + r), f"mf:pr:{g.gid}:{r}")] for r in order]
+        rows.append([btn(t(L, "mf_pick_any"), f"mf:pr:{g.gid}:{'team_m' if team == 'm' else 'team_t'}")])
+        rows.append([btn(t(L, "mf_pick_back"), f"mf:pt:{g.gid}:b0")])
+        await c.answer()
+        await c.message.edit_text(t(L, "mf_pick_role_mafia" if team == "m" else "mf_pick_role_town"), reply_markup=kb(*rows))
+
+    @pm.callback_query(F.data.regexp(r"^mf:pt:\d+:b0$"))
+    async def cb_pick_back(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        g = picker_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(L, "mf_pick_closed"), show_alert=True)
+            return
+        await c.answer()
+        await c.message.edit_text(t(L, "mf_pick_team"), reply_markup=pick_team_kb(g, L))
+
+    @pm.callback_query(F.data.regexp(r"^mf:pr:\d+:[a-z_]+$"))
+    async def cb_pick_role(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        _, _, gid, role = c.data.split(":")
+        g = picker_game(c, int(gid))
+        if not g:
+            await c.answer(t(L, "mf_pick_closed"), show_alert=True)
+            return
+        if role in ("team_m", "team_t"):
+            g.role_pref[c.from_user.id] = "team:mafia" if role == "team_m" else "team:town"
+            label = t(L, "mf_pick_any_mafia" if role == "team_m" else "mf_pick_any_town")
+        elif role in M.ROLES:
+            g.role_pref[c.from_user.id] = role
+            label = ICON[role] + " " + t(L, "mf_r_" + role)
+        else:
+            await c.answer()
+            return
+        await c.answer()
+        await c.message.edit_text(t(L, "mf_pick_done", pick=label), reply_markup=pick_team_kb(g, L))
 
     @pm.callback_query(F.data.regexp(r"^mf:hq:\d+$"))
     async def cb_hostquiet_cfg(c: CallbackQuery):

@@ -2267,3 +2267,20 @@ for _k,_ar,_en in (
     T["ar"][_k]=_ar; T["en"][_k]=_en
 T["ar"]["mf_morning_sn_saved"] = "🛡 <b>「 الطبيب حماه من رصاصة القناص 」</b>\nالقناص أطلق النار على أحد اللاعبين، لكن الطبيب كان حاميه فنجا. (الحماية هنا من القناص وليست من المافيا.)"
 T["en"]["mf_morning_sn_saved"] = "🛡 <b>The doctor shielded them from the sniper's bullet</b>\nThe sniper shot at one of the players, but the doctor was protecting them and they survived. (This protection was from the sniper, not the mafia.)"
+
+for _k,_ar,_en in (
+ ("mf_pick_team","🎭 <b>اختر فريقك</b>\nقبل ما ينتهي وقت الانتظار. إن لم تختر يكون دورك عشوائيًا.","🎭 <b>Pick your team</b>\nBefore the lobby ends. If you don't, your role is random."),
+ ("mf_pick_town","👥 مواطن","👥 Citizen side"),
+ ("mf_pick_mafia","🔪 مافيا","🔪 Mafia"),
+ ("mf_pick_random","🎲 عشوائي","🎲 Random"),
+ ("mf_pick_any","🎲 أي دور من الفريق","🎲 Any role of this team"),
+ ("mf_pick_back","↩️ رجوع","↩️ Back"),
+ ("mf_pick_role_town","👥 اختر دورك من المواطنين. إن لم يتوفر الدور في هذه اللعبة يُعطى أقرب دور متاح.","👥 Pick your citizen role. If unavailable this game, the nearest available one is used."),
+ ("mf_pick_role_mafia","🔪 اختر نوعك من المافيا. إن لم يتوفر يُعطى أقرب نوع متاح.","🔪 Pick your mafia type. If unavailable, the nearest available one is used."),
+ ("mf_pick_done","✅ تم اختيارك: <b>{pick}</b>\nإن لم يتوفر هذا الدور بالعدد النهائي يُعطى أقرب دور في نفس الفريق. تقدر تغيّر قبل انتهاء الوقت.","✅ Chosen: <b>{pick}</b>\nIf unavailable at the final count you get the nearest role on that team. You can change it until the lobby ends."),
+ ("mf_pick_done_random","🎲 دورك سيكون عشوائيًا. تقدر تغيّر قبل انتهاء الوقت.","🎲 Your role will be random. You can change it until the lobby ends."),
+ ("mf_pick_any_town","أي دور مواطن","any citizen role"),
+ ("mf_pick_any_mafia","أي نوع مافيا","any mafia type"),
+ ("mf_pick_closed","انتهى وقت الاختيار.","Choosing time is over."),
+):
+    T["ar"][_k]=_ar; T["en"][_k]=_en

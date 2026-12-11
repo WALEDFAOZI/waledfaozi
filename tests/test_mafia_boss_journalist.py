@@ -355,3 +355,40 @@ def test_heist_host_quiet_present():
     from otaku_bot import heist_game as hg
     import inspect
     assert "hs:hq:" in inspect.getsource(hg)
+
+
+def test_apply_pref_swaps_and_falls_back_to_nearest():
+    import random
+    for n in (5, 8, 10, 13):
+        k, sp = M.auto_config(n)
+        rng = random.Random(n)
+        roles = M.assign(list(range(n)), M.Config(killers=k, specials=sp), rng, boss=True)
+        for pref in ("team:mafia", "team:town", "journalist", "boss", "cursed", "killer", "sniper"):
+            rr = dict(roles)
+            M.apply_pref(rr, 0, pref, rng)
+            assert sorted(rr.values()) == sorted(roles.values())            # تبديل فقط: لا يتغير توزيع اللعبة
+            if pref.startswith("team:"):
+                assert M.is_mafia(rr[0]) == (pref == "team:mafia")
+    roles = {0: "citizen", 1: "killer", 2: "detective", 3: "doctor", 4: "citizen"}
+    rr = dict(roles); M.apply_pref(rr, 0, "journalist", random.Random(1))   # غير متاح: أقرب دور (الطبيب)
+    assert rr[0] == "doctor"
+    rr = dict(roles); M.apply_pref(rr, 0, "boss", random.Random(1))         # لا زعيم: أقرب مافيا = القاتل
+    assert rr[0] == "killer"
+
+
+def test_picker_gets_team_dm_on_join_and_pref_is_saved():
+    async def go():
+        h = Harness()
+        u = h.user(6119629231, "Picker")
+        h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, u, "/mafia", 11)
+        g = MG.games[GROUP.id]
+        await h.say(u, f"/start mf_{g.gid}")
+        assert any("اختر فريقك" in (c.text or "") for c in dms_to(h, u.id))
+        await h.tap(u, f"mf:pt:{g.gid}:m")
+        await h.tap(u, f"mf:pr:{g.gid}:silencer")
+        assert g.role_pref[u.id] == "silencer"
+        await h.tap(u, f"mf:pt:{g.gid}:r")
+        assert u.id not in g.role_pref
+        g.task.cancel()
+    run(go())
