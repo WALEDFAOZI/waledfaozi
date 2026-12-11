@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>التقط العائلة</title>
+<meta name="claude:search" content="A fast Arabic arcade game. Family members fall from the top, each labeled with a role like grandfather, aunt or cousin; you slide a basket left and right to catch only the roles in the current call and dodge the rest. Every catch grows a family tree in the background, with combos, rising speed, three lives and a saved best score. Plays with touch drag or arrow keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one tall play field centered on the page; HUD drawn inside the canvas; overlays for start and game over. */
+:root{--paper:#e8eeef;--card:#fff;--ink:#12303b;--accent:#e3a017;--male:#2a6f9e;--female:#b5426c;--display:'Lalezar','IBM Plex Sans Arabic',system-ui,sans-serif;--body:'IBM Plex Sans Arabic',system-ui,Tahoma,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--ink);font-family:var(--body);color:var(--ink);display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:relative;height:100%;width:100%;max-width:520px;background:var(--paper)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(232,238,239,.92)}
+.ov.hide{display:none}
+h1{font-family:var(--display);font-weight:400;font-size:64px;line-height:1;margin:0}
+.ov p{margin:0;max-width:30ch}
+.big{font-family:var(--display);font-size:52px;line-height:1}
+.btn{margin-top:8px;border:0;background:var(--ink);color:#fff;font:600 20px var(--body);padding:12px 36px;border-radius:999px;cursor:pointer}
+.btn:hover{background:#1c4756}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.band{position:absolute;top:0;left:0;right:0;height:10px;background:linear-gradient(135deg,var(--ink) 25%,transparent 25%) -5px 0/10px 10px,linear-gradient(225deg,var(--ink) 25%,transparent 25%) -5px 0/10px 10px,var(--accent);z-index:2}
+.legend{display:flex;gap:14px;font-size:15px}
+.legend b.m{color:var(--male)}.legend b.f{color:var(--female)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="ساحة اللعب"></canvas>
+  <div class="band"></div>
+  <div class="ov" id="start">
+    <h1>التقط العائلة</h1>
+    <p>تتساقط أفراد العائلة من الأعلى. حرّك السلة والتقط فقط من تطلبه اللعبة، وتجنّب الباقي.</p>
+    <div class="legend"><span><b class="m">أزرق</b> ذكر</span><span><b class="f">وردي</b> أنثى</span></div>
+    <p>اسحب بإصبعك أو استخدم الأسهم ← →</p>
+    <button class="btn" id="go" type="button">ابدأ</button>
+  </div>
+  <div class="ov hide" id="over">
+    <h1>انتهت اللعبة</h1>
+    <div class="big" id="fs">٠</div>
+    <p id="fm"></p>
+    <button class="btn" id="again" type="button">العب مرة ثانية</button>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d');
+const INK='#12303b',ACC='#e3a017',M='#2a6f9e',F='#b5426c';
+const CATS=[
+ {n:'الأجداد',r:[['جد','m'],['جدة','f']]},
+ {n:'الآباء والأمهات',r:[['أب','m'],['أم','f']]},
+ {n:'الأعمام والأخوال',r:[['عم','m'],['عمة','f'],['خال','m'],['خالة','f']]},
+ {n:'الإخوة والأخوات',r:[['أخ','m'],['أخت','f']]},
+ {n:'الأحفاد',r:[['حفيد','m'],['حفيدة','f']]}
+];
+const NM={m:['فهد','سالم','خالد','ماجد','ناصر','راشد','بدر','عمر','يوسف','حمد','سلطان','تركي'],f:['نورة','سارة','مها','ريم','لولوة','هند','منيرة','دانة','جواهر','مريم','شما','حصة']};
+const ar=n=>Number(n).toLocaleString('ar-EG');
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let W=0,H=0,dpr=1;
+function resize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);buildTree()}
+/* family tree backdrop: 31 nodes, revealed one per catch */
+let tree=[];
+function buildTree(){
+  tree=[];
+  for(let d=0;d<5;d++){const n=1<<d;for(let k=0;k<n;k++)tree.push({d,k,x:W*(k+.5)/n,y:H*(.80-.1*d),g:(d*7+k*3)%2?'f':'m',p:d?(1<<(d-1))-1+(k>>1):-1})}
+}
+let S,last=0,raf=0,running=false,keys={},targetX=0,best=0;
+try{best=+localStorage.getItem('catch-best')||0}catch(e){}
+function reset(){
+  S={score:0,lives:3,combo:1,caught:0,level:1,cat:0,cards:[],parts:[],spawn:0.4,bx:W/2,shake:0,flash:0,msg:'',msgT:0,reveal:0,t:0};
+  targetX=W/2;newTarget(true);
+}
+function newTarget(first){let c;do{c=Math.floor(Math.random()*CATS.length)}while(!first&&c===S.cat);S.cat=c;S.flash=1.2}
+function spawn(){
+  const good=Math.random()<0.5;let ci;
+  if(good)ci=S.cat;else{do{ci=Math.floor(Math.random()*CATS.length)}while(ci===S.cat)}
+  const [role,g]=pick(CATS[ci].r),sc=H/700;
+  S.cards.push({x:rnd(48,W-48),y:-50,vy:(120+16*S.level)*sc*rnd(.85,1.15),role,g,ci,name:pick(NM[g]),rot:rnd(-.15,.15),w:78,h:94});
+}
+function burst(x,y,col){for(let i=0;i<10;i++)S.parts.push({x,y,vx:rnd(-140,140),vy:rnd(-220,-40),life:.7,col,r:rnd(3,6)})}
+function say(t){S.msg=t;S.msgT=1}
+function update(dt){
+  S.t+=dt;
+  const sp=520*(W/400);
+  if(keys.ArrowLeft||keys.a)targetX-=sp*dt;
+  if(keys.ArrowRight||keys.d)targetX+=sp*dt;
+  targetX=Math.max(50,Math.min(W-50,targetX));
+  S.bx+=(targetX-S.bx)*Math.min(1,dt*18);
+  S.spawn-=dt;
+  if(S.spawn<=0){spawn();S.spawn=Math.max(.42,1.05-.06*S.level)*rnd(.8,1.1)}
+  const by=H-86;
+  for(let i=S.cards.length-1;i>=0;i--){
+    const c=S.cards[i];c.y+=c.vy*dt;
+    if(c.y+c.h/2>=by&&c.y-c.h/2<=by+30&&Math.abs(c.x-S.bx)<62+c.w/2-14){
+      S.cards.splice(i,1);
+      if(c.ci===S.cat){
+        S.score+=10*S.combo;S.combo=Math.min(5,S.combo+1);S.caught++;S.reveal++;
+        burst(c.x,by,c.g==='m'?M:F);
+        if(S.reveal>=tree.length){S.reveal=0;S.lives=Math.min(5,S.lives+1);say('اكتملت الشجرة! قلب إضافي');}
+        if(S.caught%10===0){S.level++;say('المستوى '+ar(S.level));newTarget()}
+        else if(S.caught%5===0)newTarget();
+      }else{
+        S.lives--;S.combo=1;S.shake=.3;burst(c.x,by,'#c23b3b');
+        if(S.lives<=0){end();return}
+      }
+    }else if(c.y>H+60){if(c.ci===S.cat)S.combo=1;S.cards.splice(i,1)}
+  }
+  S.parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt});
+  S.parts=S.parts.filter(p=>p.life>0);
+  S.shake=Math.max(0,S.shake-dt);S.flash=Math.max(0,S.flash-dt);S.msgT=Math.max(0,S.msgT-dt);
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function text(t,x,y,font,col,al){ctx.font=font;ctx.fillStyle=col;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.direction='rtl';ctx.fillText(t,x,y)}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  if(S.shake>0)ctx.translate(rnd(-5,5),rnd(-3,3));
+  // tree backdrop
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(18,48,59,.18)';
+  tree.forEach((n,i)=>{if(i<S.reveal&&n.p>=0&&n.p<S.reveal){const p=tree[n.p];ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(n.x,n.y);ctx.stroke()}});
+  tree.forEach((n,i)=>{
+    const on=i<S.reveal;ctx.beginPath();ctx.arc(n.x,n.y,on?11:5,0,7);
+    ctx.fillStyle=on?(n.g==='m'?M:F):'rgba(18,48,59,.12)';ctx.globalAlpha=on?.55:1;ctx.fill();ctx.globalAlpha=1;
+  });
+  // cards
+  S.cards.forEach(c=>{
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    const col=c.g==='m'?M:F;
+    rr(-c.w/2,-c.h/2,c.w,c.h,14);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=col;ctx.stroke();
+    ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(-c.w/2,-c.h/2,c.w,22,[14,14,0,0]);ctx.fill();
+    text(c.name,0,-c.h/2+11,'600 13px IBM Plex Sans Arabic, sans-serif','#fff');
+    text(c.role,0,10,'26px Lalezar, sans-serif',col);
+    ctx.restore();
+  });
+  // basket
+  const by=H-86,bx=S.bx;
+  ctx.beginPath();ctx.moveTo(bx-62,by);ctx.lineTo(bx+62,by);ctx.lineTo(bx+46,by+54);ctx.lineTo(bx-46,by+54);ctx.closePath();
+  ctx.fillStyle=ACC;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+  ctx.beginPath();for(let i=-3;i<=3;i++){ctx.moveTo(bx+i*16-8,by+8);ctx.lineTo(bx+i*16,by+22);ctx.lineTo(bx+i*16+8,by+8)}
+  ctx.lineWidth=2;ctx.stroke();
+  rr(bx-66,by-6,132,10,5);ctx.fillStyle=INK;ctx.fill();
+  S.parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/.7);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()});ctx.globalAlpha=1;
+  ctx.restore();
+  // HUD
+  const pulse=S.flash>0?1+.08*Math.sin(S.flash*18):1;
+  ctx.save();ctx.translate(W/2,52);ctx.scale(pulse,pulse);
+  rr(-130,-22,260,44,22);ctx.fillStyle=S.flash>0?ACC:INK;ctx.fill();
+  text('التقط: '+CATS[S.cat].n,0,1,'24px Lalezar, sans-serif',S.flash>0?INK:'#fff');
+  ctx.restore();
+  text(ar(S.score),W-16,100,'34px Lalezar, sans-serif',INK,'right');
+  text('المستوى '+ar(S.level),W-16,128,'600 14px IBM Plex Sans Arabic, sans-serif','rgba(18,48,59,.7)','right');
+  let hs='';for(let i=0;i<S.lives;i++)hs+='♥';
+  text(hs,16,100,'28px sans-serif',F,'left');
+  if(S.combo>1)text('×'+ar(S.combo),16,130,'24px Lalezar, sans-serif',ACC,'left');
+  if(S.msgT>0){ctx.globalAlpha=Math.min(1,S.msgT*2);text(S.msg,W/2,H*.42,'40px Lalezar, sans-serif',INK);ctx.globalAlpha=1}
+}
+function loop(ts){
+  if(!running)return;
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  update(dt);if(running)draw();
+  raf=requestAnimationFrame(loop);
+}
+function begin(){
+  $('start').classList.add('hide');$('over').classList.add('hide');
+  reset();running=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function end(){
+  running=false;draw();
+  const nb=S.score>best;if(nb){best=S.score;try{localStorage.setItem('catch-best',best)}catch(e){}}
+  $('fs').textContent=ar(S.score);
+  $('fm').textContent=(nb?'رقم قياسي جديد! ':'أفضل نتيجة '+ar(best)+' · ')+'التقطت '+ar(S.caught)+' من أفراد العائلة';
+  setTimeout(()=>$('over').classList.remove('hide'),400);
+}
+function pointer(e){const r=cv.getBoundingClientRect();targetX=e.clientX-r.left}
+cv.addEventListener('pointermove',pointer);
+cv.addEventListener('pointerdown',pointer);
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.key]=false});
+addEventListener('blur',()=>{keys={}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){running=false;cancelAnimationFrame(raf);}else if(!document.hidden&&S&&S.lives>0&&!$('start').classList.contains('hide')===false&&$('over').classList.contains('hide')&&!running&&S.t>0){running=true;last=performance.now();raf=requestAnimationFrame(loop)}});
+$('go').addEventListener('click',begin);
+$('again').addEventListener('click',begin);
+addEventListener('resize',()=>{resize();if(S)draw()});
+resize();reset();draw();
+if(document.fonts)document.fonts.load('26px Lalezar').then(()=>{if(!running)draw()});
+</script>
+</body>
+</html>
