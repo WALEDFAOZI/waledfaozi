@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شجرة العائلة</title>
+<meta name="claude:search" content="An Arabic family tree puzzle game. Read the clues about who is whose uncle, cousin, grandparent or spouse, then place each name in the right spot on the tree. Every round is randomly generated with exactly one solution, with easy and medium sizes, hints, a timer and a score. Looks like a clean paper-and-ink logic puzzle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: tree card + name bank on one side, clue list on the other; one light "paper and ink" world. */
+:root{
+  --paper:#e8eeef;
+  --card:#ffffff;
+  --ink:#12303b;
+  --accent:#e3a017;
+  --male:#2a6f9e;
+  --female:#b5426c;
+  --good:#2f8a57;
+  --bad:#c23b3b;
+  --display:'Lalezar','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --body:'IBM Plex Sans Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;min-height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.band{height:12px;background:
+  linear-gradient(135deg,var(--ink) 25%,transparent 25%) -6px 0/12px 12px,
+  linear-gradient(225deg,var(--ink) 25%,transparent 25%) -6px 0/12px 12px,
+  var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,8vw,64px);line-height:1;margin:0}
+.sub{margin:6px 0 0;opacity:.75;max-width:34ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--card);border-radius:12px;padding:6px 14px;min-width:78px;text-align:center;border:1px solid #cfd9db}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;opacity:.7}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;border:1px solid #cfd9db}
+.seg button{border:0;background:transparent;padding:6px 18px;border-radius:999px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.btn{border:2px solid var(--ink);background:var(--card);border-radius:999px;padding:6px 20px;font-weight:600}
+.btn:hover{background:#f6fafa}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#1c4756}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}.grid .clues{order:-1}}
+.card{background:var(--card);border-radius:18px;padding:16px;border:1px solid #cfd9db}
+h2{font-size:18px;margin:0 0 10px;font-weight:600}
+.tree{position:relative;height:300px;direction:ltr;margin:4px auto 12px;max-width:760px}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.node{position:absolute;z-index:1;width:clamp(58px,17.5%,118px);height:60px;transform:translateX(-50%);border-radius:12px;border:2px dashed;background:#f2f6f7;display:flex;align-items:center;justify-content:center;padding:0 4px;direction:rtl;font-weight:600;font-size:clamp(13px,3.4vw,17px);text-align:center;line-height:1.2}
+.node.m{border-color:var(--male);color:var(--male)}
+.node.f{border-color:var(--female);color:var(--female)}
+.node.filled{border-style:solid;background:var(--card);box-shadow:0 2px 0 rgba(18,48,59,.15)}
+.node.sel{outline:4px solid var(--accent);outline-offset:2px}
+.node.ok{background:#e3f4ea;border-color:var(--good);color:var(--good)}
+.node.bad{background:#fbe6e6;border-color:var(--bad);color:var(--bad)}
+.node.locked::after{content:"💡";position:absolute;top:-10px;left:-6px;font-size:14px}
+.node .q{font-size:22px;opacity:.55}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:44px}
+.chip{border:2px solid;border-radius:999px;background:var(--card);padding:4px 16px;font-weight:600}
+.chip.m{border-color:var(--male);color:var(--male)}
+.chip.f{border-color:var(--female);color:var(--female)}
+.chip.sel{background:var(--accent);border-color:var(--ink);color:var(--ink)}
+.chip.used{opacity:.25;pointer-events:none}
+.hint-line{font-size:14px;opacity:.7;margin:0 0 10px;text-align:center}
+.cluelist{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:c}
+.cluelist button{width:100%;text-align:right;border:1px solid #cfd9db;background:#f6fafa;border-radius:12px;padding:8px 12px 8px 12px;display:flex;gap:10px;align-items:baseline}
+.cluelist button::before{counter-increment:c;content:counter(c,arabic-indic);font-family:var(--display);color:var(--accent);font-size:20px;min-width:1.2em}
+.cluelist button[aria-pressed="true"]{opacity:.4;text-decoration:line-through}
+.cn.m{color:var(--male);font-weight:600}
+.cn.f{color:var(--female);font-weight:600}
+.note{font-size:13px;opacity:.7;margin:10px 0 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(18,48,59,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.show{display:flex}
+.win{background:var(--card);border-radius:22px;padding:28px 24px;max-width:380px;width:100%;text-align:center}
+.win h3{font-family:var(--display);font-weight:400;font-size:40px;margin:0}
+.stars{font-size:40px;letter-spacing:6px;color:var(--accent)}
+.win p{margin:4px 0}
+.win .row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+@keyframes shake{25%{transform:translateX(calc(-50% - 4px))}75%{transform:translateX(calc(-50% + 4px))}}
+.node.shake{animation:shake .25s 2}
+@media(prefers-reduced-motion:reduce){.node.shake{animation:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>شجرة العائلة</h1>
+      <p class="sub">اقرأ الدلائل ورتّب الأسماء في مكانها الصحيح على الشجرة.</p>
+    </div>
+    <div class="stats" aria-live="off">
+      <div class="stat"><b id="timer">٠٠:٠٠</b><span>الوقت</span></div>
+      <div class="stat"><b id="filled">٠</b><span>خانات معبّأة</span></div>
+      <div class="stat"><b id="best">—</b><span>أفضل نتيجة</span></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="المستوى">
+      <button id="m-easy" type="button" aria-pressed="true">سهل ٧</button>
+      <button id="m-med" type="button" aria-pressed="false">متوسط ١٠</button>
+    </div>
+    <button class="btn" id="check" type="button">تحقق</button>
+    <button class="btn" id="hint" type="button">تلميح</button>
+    <button class="btn primary" id="new" type="button">لعبة جديدة</button>
+  </div>
+
+  <div class="grid">
+    <section class="card board">
+      <h2>الشجرة</h2>
+      <div class="tree" id="tree"><svg id="lines" aria-hidden="true"></svg></div>
+      <p class="hint-line">اضغط اسماً من الأسفل ثم اضغط الخانة. اضغط خانة معبّأة لإرجاع الاسم.</p>
+      <div class="bank" id="bank"></div>
+    </section>
+    <section class="card clues">
+      <h2>الدلائل</h2>
+      <ol class="cluelist" id="clues"></ol>
+      <p class="note">اضغط على دليل لتشطبه بعد ما تستفيد منه. اللون الأزرق للذكور والوردي للإناث.</p>
+    </section>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div class="win">
+    <h3 id="wt">أحسنت! الشجرة كاملة</h3>
+    <div class="stars" id="stars"></div>
+    <p id="wscore"></p>
+    <p id="wmeta"></p>
+    <div class="row">
+      <button class="btn primary" id="again" type="button">لعبة جديدة</button>
+      <button class="btn" id="close" type="button">إغلاق</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- Family template (slot index = fixed position on the tree) ---------- */
+const T=[
+ {g:'m',p:[],s:1,row:0,x:41},{g:'f',p:[],s:0,row:0,x:59},
+ {g:'m',p:[0,1],s:5,row:1,x:10},{g:'f',p:[0,1],s:6,row:1,x:71},{g:'m',p:[0,1],s:null,row:1,x:50},
+ {g:'f',p:[],s:2,row:1,x:29},{g:'m',p:[],s:3,row:1,x:90},
+ {g:'m',p:[2,5],s:null,row:2,x:10},{g:'f',p:[2,5],s:null,row:2,x:29},{g:'f',p:[3,6],s:null,row:2,x:80.5}
+];
+const COUPLES=[[0,1],[2,5],[3,6]];
+const MALE=['فهد','سالم','خالد','ماجد','ناصر','راشد','بدر','عمر','يوسف','حمد','سلطان','تركي','مشعل','زايد'];
+const FEMALE=['نورة','سارة','مها','ريم','لولوة','هند','منيرة','العنود','دانة','جواهر','مريم','شما','لطيفة','حصة'];
+const SUBSETS={easy:[0,1,2,3,4,5,7],med:[0,1,2,3,4,5,6,7,8,9]};
+const sib=(a,b)=>a!==b&&T[a].p.length>0&&T[a].p.join()===T[b].p.join();
+function relRaw(x,y){
+  const m=T[x].g==='m',P=i=>T[i].p;
+  if(T[x].s===y)return m?'زوج':'زوجة';
+  if(P(y).includes(x))return m?'أب':'أم';
+  if(P(x).includes(y))return m?'ابن':'بنت';
+  if(sib(x,y))return m?'أخ':'أخت';
+  if(P(y).some(q=>P(q).includes(x)))return m?'جد':'جدة';
+  if(P(x).some(q=>P(q).includes(y)))return m?'حفيد':'حفيدة';
+  const q=P(y).find(q=>sib(x,q));
+  if(q!==undefined){const f=T[q].g==='m';return f?(m?'عم':'عمة'):(m?'خال':'خالة')}
+  const q2=P(x).find(q=>sib(y,q));
+  if(q2!==undefined)return (m?'ابن ':'بنت ')+(T[q2].g==='m'?'أخ':'أخت');
+  for(const p of P(x))for(const r of P(y))if(sib(p,r)){
+    const f=T[r].g==='m',pm=T[p].g==='m';
+    return (m?'ابن ':'بنت ')+(f?(pm?'عم':'عمة'):(pm?'خال':'خالة'));
+  }
+  return null;
+}
+const RT=T.map((_,x)=>T.map((_,y)=>x===y?null:relRaw(x,y)));
+const rel=(x,y)=>RT[x][y];
+
+/* ---------- Puzzle generator ---------- */
+function rng32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,r){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function countSolutions(names,slots,clues){
+  const k=names.length,used={},asg=[],by=names.map(()=>[]);
+  clues.forEach(c=>by[Math.max(c.a,c.b)].push(c));
+  let n=0;
+  (function go(i){
+    if(n>1)return;
+    if(i===k){n++;return}
+    for(const s of slots){
+      if(used[s]||T[s].g!==names[i].g)continue;
+      asg[i]=s;
+      if(by[i].every(c=>rel(asg[c.a],asg[c.b])===c.r)){used[s]=true;go(i+1);used[s]=false}
+    }
+  })(0);
+  return n;
+}
+function makePuzzle(mode,seed){
+  const r=rng32(seed),slots=SUBSETS[mode];
+  const mp=shuffle(MALE,r),fp=shuffle(FEMALE,r);
+  const names=slots.map(s=>({slot:s,g:T[s].g,name:T[s].g==='m'?mp.pop():fp.pop()}));
+  const pairs=[];
+  names.forEach((x,a)=>names.forEach((y,b)=>{if(a!==b){const q=rel(x.slot,y.slot);if(q)pairs.push({a,b,r:q})}}));
+  const all=shuffle(pairs,r);let chosen=[];
+  for(const c of all){chosen.push(c);if(countSolutions(names,slots,chosen)===1)break}
+  for(let i=chosen.length-1;i>=0;i--){const t=chosen.filter((_,j)=>j!==i);if(countSolutions(names,slots,t)===1)chosen=t}
+  const rest=all.filter(c=>!chosen.includes(c));
+  chosen=shuffle(chosen.concat(rest.slice(0,mode==='easy'?3:2)),r);
+  return{names,slots,clues:chosen,bankOrder:shuffle(names.map((_,i)=>i),r)};
+}
+
+/* ---------- State ---------- */
+const $=id=>document.getElementById(id);
+const ar=n=>Number(n).toLocaleString('ar-EG');
+let G=null; // current game
+let S=null; // {mode,seed,placed,locked,marks,done,hints,wrong,elapsed,won}
+let sel=null,t0=0,tick=null;
+
+function newGame(mode,seed){
+  mode=mode||(S&&S.mode)||'easy';
+  seed=seed||Math.floor(Math.random()*1e9)+1;
+  S={mode,seed,placed:{},locked:{},marks:{},done:{},hints:0,wrong:0,elapsed:0,won:false};
+  start();
+}
+function start(){
+  G=makePuzzle(S.mode,S.seed);sel=null;
+  $('m-easy').setAttribute('aria-pressed',S.mode==='easy');
+  $('m-med').setAttribute('aria-pressed',S.mode==='med');
+  $('overlay').classList.remove('show');
+  buildTree();renderClues();render();
+  clearInterval(tick);t0=Date.now()-S.elapsed;
+  if(!S.won)tick=setInterval(updTimer,500);
+  updTimer();showBest();
+}
+
+/* ---------- Rendering ---------- */
+function buildTree(){
+  const tree=$('tree');
+  tree.querySelectorAll('.node').forEach(n=>n.remove());
+  G.slots.forEach(s=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='node '+T[s].g;b.dataset.slot=s;
+    b.style.left=T[s].x+'%';b.style.top=(T[s].row*120)+'px';
+    b.addEventListener('click',()=>onSlot(s));
+    tree.appendChild(b);
+  });
+  requestAnimationFrame(drawLines);
+}
+function nodeEl(s){return document.querySelector('.node[data-slot="'+s+'"]')}
+function drawLines(){
+  const tree=$('tree'),svg=$('lines'),tr=tree.getBoundingClientRect();
+  const geo=s=>{const e=nodeEl(s);if(!e)return null;const r=e.getBoundingClientRect();
+    return{cx:r.left-tr.left+r.width/2,top:r.top-tr.top,bot:r.bottom-tr.top,cy:r.top-tr.top+r.height/2,l:r.left-tr.left,r:r.right-tr.left}};
+  let d='',dd='';
+  COUPLES.forEach(([a,b])=>{
+    const A=geo(a),B=geo(b);if(!A||!B)return;
+    dd+=`M${A.cx} ${A.cy}L${B.cx} ${B.cy}`;
+    const kids=G.slots.filter(s=>T[s].p[0]===a&&T[s].p[1]===b).map(geo);
+    if(!kids.length)return;
+    const mx=(A.cx+B.cx)/2,bus=A.bot+30;
+    const xs=kids.map(k=>k.cx).concat(mx);
+    d+=`M${mx} ${A.cy}L${mx} ${bus}M${Math.min(...xs)} ${bus}L${Math.max(...xs)} ${bus}`;
+    kids.forEach(k=>{d+=`M${k.cx} ${bus}L${k.cx} ${k.top}`});
+  });
+  svg.innerHTML=`<path d="${d}" fill="none" stroke="#12303b" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round"/><path d="${dd}" fill="none" stroke="#e3a017" stroke-width="4" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+}
+function cn(i){const n=G.names[i];return `<span class="cn ${n.g}">${n.name}</span>`}
+function genitive(t){return t==='أب'?'أبو':t==='أخ'?'أخو':t}
+function renderClues(){
+  const ol=$('clues');ol.innerHTML='';
+  G.clues.forEach((c,k)=>{
+    const li=document.createElement('li'),b=document.createElement('button');
+    b.type='button';b.setAttribute('aria-pressed',!!S.done[k]);
+    const m=G.names[c.a].g==='m';
+    b.innerHTML=`<span>${cn(c.a)} ${m?'هو':'هي'} ${genitive(c.r)} ${cn(c.b)}</span>`;
+    b.addEventListener('click',()=>{S.done[k]=!S.done[k];b.setAttribute('aria-pressed',!!S.done[k])});
+    li.appendChild(b);ol.appendChild(li);
+  });
+}
+function render(){
+  const placedNames=new Set(Object.values(S.placed));
+  G.slots.forEach(s=>{
+    const e=nodeEl(s);if(!e)return;
+    const i=S.placed[s];
+    e.className='node '+T[s].g+(i!==undefined?' filled':'')+(sel&&sel.type==='slot'&&sel.s===s?' sel':'')+(S.locked[s]?' locked':'')+(S.marks[s]?' '+S.marks[s]:'');
+    e.innerHTML=i!==undefined?G.names[i].name:'<span class="q">؟</span>';
+    e.setAttribute('aria-label',i!==undefined?G.names[i].name:'خانة فارغة');
+  });
+  const bank=$('bank');bank.innerHTML='';
+  G.bankOrder.forEach(i=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='chip '+G.names[i].g+(placedNames.has(i)?' used':'')+(sel&&sel.type==='name'&&sel.i===i?' sel':'');
+    b.textContent=G.names[i].name;b.addEventListener('click',()=>onName(i));bank.appendChild(b);
+  });
+  $('filled').textContent=ar(Object.keys(S.placed).length)+'/'+ar(G.slots.length);
+  snapshotSave();
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1800)}
+function shake(s){const e=nodeEl(s);if(!e)return;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
+
+/* ---------- Interaction ---------- */
+function onName(i){
+  if(S.won)return;
+  if(sel&&sel.type==='slot'){place(i,sel.s);return}
+  sel=(sel&&sel.type==='name'&&sel.i===i)?null:{type:'name',i};render();
+}
+function onSlot(s){
+  if(S.won)return;
+  if(S.locked[s]){toast('هذي الخانة ثبّتها التلميح');return}
+  if(sel&&sel.type==='name'){place(sel.i,s);return}
+  if(S.placed[s]!==undefined){delete S.placed[s];delete S.marks[s];sel=null;render();return}
+  sel=(sel&&sel.type==='slot'&&sel.s===s)?null:{type:'slot',s};render();
+}
+function place(i,s){
+  if(G.names[i].g!==T[s].g){toast('هذا الاسم ما يناسب الخانة، الألوان تفرّق بين الذكر والأنثى');shake(s);sel=null;render();return}
+  delete S.placed[s];
+  S.placed[s]=i;delete S.marks[s];sel=null;render();checkWin();
+}
+function correct(s){const i=S.placed[s];return i!==undefined&&G.names[i].slot===s}
+function checkWin(){
+  if(S.won||!G.slots.every(correct))return;
+  S.won=true;S.elapsed=Date.now()-t0;clearInterval(tick);
+  G.slots.forEach(s=>S.marks[s]='ok');render();
+  const secs=Math.round(S.elapsed/1000);
+  const score=Math.max(100,(S.mode==='easy'?800:1200)-S.hints*150-S.wrong*80-Math.floor(secs/2));
+  const stars=S.hints===0&&S.wrong<=1?3:score>=(S.mode==='easy'?500:800)?2:1;
+  $('stars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('wscore').textContent='النتيجة: '+ar(score);
+  $('wmeta').textContent='الوقت '+fmt(secs)+' · تلميحات '+ar(S.hints)+' · محاولات خاطئة '+ar(S.wrong);
+  let best=getBest();if(!best[S.mode]||score>best[S.mode]){best[S.mode]=score;setBest(best)}
+  showBest();
+  setTimeout(()=>$('overlay').classList.add('show'),500);
+}
+$('check').addEventListener('click',()=>{
+  if(S.won)return;
+  const filled=G.slots.filter(s=>S.placed[s]!==undefined);
+  if(!filled.length){toast('ما وضعت أي اسم للحين');return}
+  let ok=0,bad=0;
+  filled.forEach(s=>{if(correct(s)){S.marks[s]='ok';ok++}else{S.marks[s]='bad';bad++}});
+  if(bad)S.wrong++;
+  toast(bad?`${ar(ok)} صحيحة و${ar(bad)} خاطئة، عدّل الحمراء`:`${ar(ok)} صحيحة، كمّل`);
+  render();checkWin();
+});
+$('hint').addEventListener('click',()=>{
+  if(S.won)return;
+  const cands=G.slots.filter(s=>!S.locked[s]&&!correct(s));
+  if(!cands.length)return;
+  const s=cands[Math.floor(Math.random()*cands.length)];
+  const i=G.names.findIndex(n=>n.slot===s);
+  for(const k in S.placed)if(S.placed[k]===i)delete S.placed[k];
+  S.placed[s]=i;S.locked[s]=true;S.marks[s]='ok';S.hints++;sel=null;
+  toast('وضعت لك اسماً واحداً، وينقص هذا من نتيجتك');render();checkWin();
+});
+$('new').addEventListener('click',()=>newGame());
+$('again').addEventListener('click',()=>newGame());
+$('close').addEventListener('click',()=>$('overlay').classList.remove('show'));
+$('m-easy').addEventListener('click',()=>newGame('easy'));
+$('m-med').addEventListener('click',()=>newGame('med'));
+window.addEventListener('resize',drawLines);
+
+/* ---------- Timer, best score, persistence ---------- */
+function fmt(secs){return ar(String(Math.floor(secs/60)).padStart(2,'0'))+':'+ar(String(secs%60).padStart(2,'0'))}
+function updTimer(){if(!S.won)S.elapsed=Date.now()-t0;$('timer').textContent=fmt(Math.floor(S.elapsed/1000))}
+function getBest(){try{return JSON.parse(localStorage.getItem('familytree-best')||'{}')}catch(e){return{}}}
+function setBest(b){try{localStorage.setItem('familytree-best',JSON.stringify(b))}catch(e){}}
+function showBest(){const b=getBest()[S.mode];$('best').textContent=b?ar(b):'—'}
+function snapshotSave(){}
+if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){window.claude.hot.snapshot(()=>S)}
+function boot(data){
+  if(data&&data.seed&&data.mode){S=data;S.won=!!data.won;start();}
+  else newGame('easy');
+}
+const hotReady=window.claude&&window.claude.hot&&window.claude.hot.ready;
+if(hotReady)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawLines);
+</script>
+</body>
+</html>
