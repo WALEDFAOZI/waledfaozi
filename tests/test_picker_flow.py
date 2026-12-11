@@ -28,5 +28,7 @@ def test_picker_choice_is_applied_at_start(n, pref_team, pref_role, expect_mafia
         role = g.players[PICKER].role
         from otaku_bot import mafia as M
         assert M.is_mafia(role) == expect_mafia, role
+        dms = [getattr(c, "text", None) or "" for c in h.session.calls if getattr(c, "chat_id", None) == PICKER]
+        assert any("حصلت على" in x for x in dms)                          # يُبلَّغ بما سُجّل وما حصل عليه
         g.task.cancel()
     run(go())

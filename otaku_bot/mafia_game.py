@@ -1388,6 +1388,17 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     for uid, pref in g.role_pref.items():              # اللاعب المميّز: اختار فريقه/دوره في الخاص
                         if uid in roles:
                             M.apply_pref(roles, uid, pref, rng, locked={u for u in g.role_pref if u != uid})
+                    for uid in g.role_pref.keys() | ({u for u in ROLE_PICKERS if u in g.players}):   # يُبلَّغ اللاعب المميّز بما سُجّل وما حصل عليه
+                        if uid in roles:
+                            pref = g.role_pref.get(uid)
+                            Lp = db.get_lang(uid)
+                            if pref:
+                                label = (t(Lp, "mf_pick_any_mafia") if pref == "team:mafia" else t(Lp, "mf_pick_any_town")) \
+                                    if pref.startswith("team:") else t(Lp, "mf_r_" + pref)
+                                note = t(Lp, "mf_pick_result", want=label, got=t(Lp, "mf_r_" + roles[uid]))
+                            else:
+                                note = t(Lp, "mf_pick_result_none")
+                            await dm(bot, uid, note)
                     for uid, role in roles.items():
                         g.players[uid].role = role
                     for uid in unreachable:
@@ -2492,6 +2503,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.discuss_group = getattr(ch, "linked_chat_id", None)
         g.chat_username = ch.username
         linked = getattr(ch, "linked_chat_id", None)
+        if linked and comment_id and (chat_id, post_id) not in POST_ROOT:
+            # منشور قديم لم يصل البوت نسخته (الذاكرة تحتفظ بيوم فقط): نرد على التعليق الذي أُعطي رابطه، فيقع في خيط المنشور نفسه
+            BOT_ANCHOR[(chat_id, post_id)] = (linked, comment_id)
+            memory.remember(ctx.db, memory.ANCHOR_KEY, memory.key_of(chat_id, post_id), (linked, comment_id))
         in_discuss = False
         if linked:
             try:

@@ -2286,3 +2286,8 @@ for _k,_ar,_en in (
     T["ar"][_k]=_ar; T["en"][_k]=_en
 T["ar"]["mf_try_btn"] = "🎮 جرّب البوت مع أصدقائك"
 T["en"]["mf_try_btn"] = "🎮 Try the bot with your friends"
+for _k,_ar,_en in (
+ ("mf_pick_result","🎭 اختيارك: <b>{want}</b>\nحصلت على: <b>{got}</b>","🎭 Your pick: <b>{want}</b>\nYou got: <b>{got}</b>"),
+ ("mf_pick_result_none","🎭 لم يُسجَّل لك اختيار فدورك عشوائي.","🎭 No pick was recorded, so your role is random."),
+):
+    T["ar"][_k]=_ar; T["en"][_k]=_en
