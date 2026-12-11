@@ -25,10 +25,12 @@ TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
            "streak": "يوم متتالي", "acc": "دقة الإجابات", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز", "loses": "خسارة", "draws": "تعادل", "record": "سجل الألعاب", "bestg": "أفضل لعبة",
-           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني (10 أسئلة)", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء"},
+           "sec_quiz": "الاختبار", "sec_games": "الألعاب", "sec_profile": "الملف", "sec_here": "هنا", "streak_l": "أيام متتالية",
+           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني · 10 أسئلة", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "acc": "Answer accuracy", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins", "loses": "losses", "draws": "draws", "record": "Game record", "bestg": "Best game",
+           "sec_quiz": "Quiz", "sec_games": "Games", "sec_profile": "Profile", "sec_here": "Here", "streak_l": "Day streak",
            "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)", "channel": "Channel", "group": "Group", "members": "Members"},
 }
 
@@ -88,25 +90,13 @@ def build_myid_router(ctx: Ctx) -> Router:
         rank = f"#{p['rank']}" if p.get("rank") else "—"
         lo, hi = progress.xp_for(lv), progress.xp_for(lv + 1)
         head = f"🪪 <b>{name}</b>{handle}\n🆔 <code>{uid}</code>"
-        rows = [head, f"🏆 <b>{best:.1f}</b> · {esc(title)} · 🥇 {rank}",
-                f"⭐ Lv.{lv} {progress.bar((xp - lo) / max(1, hi - lo))} · 🎯 {T['acc']} {acc}"]
         D = "—"
-        rows.append(f"🔥 {(u['streak'] if u else 0)} {T['streak']}")
-        rows.append(f"📅 {T['week']}: {('#' + str(p['weekly_rank'])) if p.get('weekly_rank') else D}")
         c0 = p["cats"][0] if p.get("cats") else None
-        rows.append(f"📚 {T['best']}: {esc(cat_label(L, c0[0])) + ' ' + format(c0[1] * 100, '.0f') + '%' if c0 else D}")
-        rows.append(f"🎮 {T['game']}: {top_game(uid, T, L) or D}")
-        rows += record_rows(uid, T, L)
         ib = invite_badge(db.invite_count(uid))
-        rows.append(f"💎 {T['inv']}: {badge_label(ib, L) if ib else D}")
         code = saved_type(db, uid)
-        rows.append(f"🧬 {T['type']}: {esc(code) if code else D}")
         tm = db.get_team(u["team_id"]) if u and u["team_id"] else None
-        rows.append(f"👥 {T['team']}: {esc(tm['name']) if tm else D}")
-        rows.append(f"📝 {p.get('tests', 0)} {T['tests']} · 🎖 {len(db.achievements_of(uid))} {T['ach']}")
         in_group = m.chat.type in ("group", "supergroup")
         gr = group_rank(m.chat.id, uid) if in_group else None
-        rows.append(f"🏁 {T['grp']}: {f'#{gr[0]}/{gr[1]}' if gr else D}")
         role = D
         if in_group:
             try:
@@ -120,7 +110,31 @@ def build_myid_router(ctx: Ctx) -> Router:
                     role = T["member"]
             except Exception:  # noqa: BLE001
                 pass
-        rows.append(f"🎖 {T['role']}: {role}")
+        # أقسام بعناوين: الأهم أولًا (يظهر مع الطيّ)، وكل قسم سطور قصيرة بنفس الصيغة «الاسم: القيمة»
+        rows = [head, f"🏆 <b>{best:.1f}</b> · {esc(title)} · 🥇 {rank}",
+                f"⭐ Lv.{lv} {progress.bar((xp - lo) / max(1, hi - lo))}",
+                "",
+                f"<b>📝 {T['sec_quiz']}</b>",
+                f"🎯 {T['acc']}: {acc}",
+                f"📝 {T['tests']}: {p.get('tests', 0)}",
+                f"📚 {T['best']}: {esc(cat_label(L, c0[0])) + ' ' + format(c0[1] * 100, '.0f') + '%' if c0 else D}",
+                f"📅 {T['week']}: {('#' + str(p['weekly_rank'])) if p.get('weekly_rank') else D}",
+                f"🔥 {T['streak_l']}: {(u['streak'] if u else 0)}",
+                f"🎖 {T['ach']}: {len(db.achievements_of(uid))}",
+                "",
+                f"<b>🎮 {T['sec_games']}</b>",
+                f"🕹 {T['game']}: {top_game(uid, T, L) or D}"]
+        rows += record_rows(uid, T, L)
+        rows += ["",
+                 f"<b>👤 {T['sec_profile']}</b>",
+                 f"🧬 {T['type']}: {esc(code) if code else D}",
+                 f"👥 {T['team']}: {esc(tm['name']) if tm else D}",
+                 f"💎 {T['inv']}: {badge_label(ib, L) if ib else D}"]
+        if in_group:
+            rows += ["",
+                     f"<b>🏁 {T['sec_here']}</b>",
+                     f"🏁 {T['grp']}: {f'#{gr[0]}/{gr[1]}' if gr else D}",
+                     f"🎖 {T['role']}: {role}"]
         text = "<blockquote expandable>" + "\n".join(rows) + "</blockquote>"
         return text, best, title
 
@@ -165,7 +179,7 @@ def build_myid_router(ctx: Ctx) -> Router:
                 challenge = btn(T["challenge"], url=f"https://t.me/{me}?start=oc_{code}", style="success")
         except Exception:  # noqa: BLE001
             pass
-        markup = kb([x for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None
+        markup = kb(*[[x] for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None
         sent = None
         try:
             photos = await m.bot.get_user_profile_photos(target.id, limit=1)
