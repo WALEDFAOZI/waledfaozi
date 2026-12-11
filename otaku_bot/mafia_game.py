@@ -1801,7 +1801,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.dirty = True
         await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML")
         if uid in ROLE_PICKERS:                              # لاعب مميّز: رسالة خاصة لاختيار الفريق قبل انتهاء الوقت
-            await m.answer(t(L, "mf_pick_team"), reply_markup=pick_team_kb(g, L))
+            await m.answer(t(L, "mf_pick_team"), parse_mode="HTML", reply_markup=pick_team_kb(g, L))
         if len(g.players) == M.MAX_PLAYERS:                 # اكتمل الحد الأقصى: تبدأ اللعبة مباشرة
             g.start_now = True
         elif len(g.players) == M.MIN_PLAYERS:                 # اكتمل الحد الأدنى: المضيف يُبلَّغ مرة واحدة ويقدر يبدأ
@@ -1894,14 +1894,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if team == "r":
             g.role_pref.pop(c.from_user.id, None)
             await c.answer()
-            await c.message.edit_text(t(L, "mf_pick_done_random"), reply_markup=pick_team_kb(g, L))
+            await c.message.edit_text(t(L, "mf_pick_done_random"), parse_mode="HTML", reply_markup=pick_team_kb(g, L))
             return
         order = M.MAFIA_ORDER if team == "m" else M.TOWN_ORDER
         rows = [[btn(ICON[r] + " " + t(L, "mf_r_" + r), f"mf:pr:{g.gid}:{r}")] for r in order]
         rows.append([btn(t(L, "mf_pick_any"), f"mf:pr:{g.gid}:{'team_m' if team == 'm' else 'team_t'}")])
         rows.append([btn(t(L, "mf_pick_back"), f"mf:pt:{g.gid}:b0")])
         await c.answer()
-        await c.message.edit_text(t(L, "mf_pick_role_mafia" if team == "m" else "mf_pick_role_town"), reply_markup=kb(*rows))
+        await c.message.edit_text(t(L, "mf_pick_role_mafia" if team == "m" else "mf_pick_role_town"), parse_mode="HTML", reply_markup=kb(*rows))
 
     @pm.callback_query(F.data.regexp(r"^mf:pt:\d+:b0$"))
     async def cb_pick_back(c: CallbackQuery):
@@ -1911,7 +1911,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.answer(t(L, "mf_pick_closed"), show_alert=True)
             return
         await c.answer()
-        await c.message.edit_text(t(L, "mf_pick_team"), reply_markup=pick_team_kb(g, L))
+        await c.message.edit_text(t(L, "mf_pick_team"), parse_mode="HTML", reply_markup=pick_team_kb(g, L))
 
     @pm.callback_query(F.data.regexp(r"^mf:pr:\d+:[a-z_]+$"))
     async def cb_pick_role(c: CallbackQuery):
@@ -1931,7 +1931,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.answer()
             return
         await c.answer()
-        await c.message.edit_text(t(L, "mf_pick_done", pick=label), reply_markup=pick_team_kb(g, L))
+        await c.message.edit_text(t(L, "mf_pick_done", pick=label), parse_mode="HTML", reply_markup=pick_team_kb(g, L))
 
     @pm.callback_query(F.data.regexp(r"^mf:hq:\d+$"))
     async def cb_hostquiet_cfg(c: CallbackQuery):

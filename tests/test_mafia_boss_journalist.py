@@ -398,3 +398,17 @@ def test_channel_status_markup_has_permanent_green_try_button():
     import inspect
     src = inspect.getsource(MG)
     assert "mf_try_btn" in src and 'style="success"' in src
+
+
+def test_picker_dm_is_sent_as_html():
+    async def go():
+        h = Harness()
+        u = h.user(6119629231, "Picker")
+        h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, u, "/mafia", 11)
+        g = MG.games[GROUP.id]
+        await h.say(u, f"/start mf_{g.gid}")
+        call = next(c for c in h.session.calls if "اختر فريقك" in (getattr(c, "text", None) or ""))
+        assert getattr(call, "parse_mode", None) == "HTML"
+        g.task.cancel()
+    run(go())
