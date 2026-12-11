@@ -818,13 +818,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.voting = False
         L = g.lang
         alive = alive_players(g)
+        await announce_silence(bot, g)                        # خبر التسكيت قبل رسالة النهار
         # ١) النقاش: بلا أزرار تصويت، والأحياء يُنبَّهون بمكان النقاش
         g.day_text = t(L, "mf_discuss_live", r=g.round, s=g.discuss_secs, names=names(g, True), n=len(alive), k=killers_left(g))
         g.day_markup = None
         g.day_mid = await show(bot, g, g.day_text, g.day_markup, status=True, photo="discuss.jpg")   # النقاش بصورة
         await post_discuss(bot, g, g.day_text, photo="discuss.jpg")                                  # ونفس التحديث في تعليقات المنشور
         await notify_discuss_start(bot, g, alive)
-        await announce_silence(bot, g)
         await notify_mayor(bot, g)                            # العمدة يقدر يكشف نفسه من بداية النقاش
         deadline = time.monotonic() + g.discuss_secs
         while time.monotonic() < deadline and g.state == "day" and not g.gone:

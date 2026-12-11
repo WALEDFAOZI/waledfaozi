@@ -412,3 +412,11 @@ def test_picker_dm_is_sent_as_html():
         assert getattr(call, "parse_mode", None) == "HTML"
         g.task.cancel()
     run(go())
+
+
+def test_silence_news_comes_before_the_day_message():
+    import inspect
+    src = inspect.getsource(MG)
+    i = src.index("async def day_phase")
+    body = src[i:i + 1500]
+    assert body.index("announce_silence") < body.index("mf_discuss_live")
