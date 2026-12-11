@@ -166,3 +166,16 @@ def test_add_bot_buttons_sit_side_by_side_in_the_menu_with_rights():
         assert B.add_bot_row("ar") == []                                    # بلا اسم بوت: لا أزرار
     finally:
         B.set_bot_username("otaku_test_bot")
+
+
+def test_jp_font_subset_still_draws_all_sound_effects():
+    """الخط الياباني مقلَّص لحروف الكانا والرموز: تبقى كل المؤثرات الصوتية قابلة للرسم بلا مربعات فارغة."""
+    from PIL import ImageFont
+    from otaku_bot import card
+    path = ROOT / "assets" / "fonts" / "ipagp.ttf"
+    assert path.stat().st_size < 1_000_000
+    f = ImageFont.truetype(str(path), 48)
+    notdef = f.getmask("￿").getbbox()
+    for s in [*card.SFX.values(), "ゴゴゴ", "しーん…", "オタク"]:
+        for ch in s:
+            assert f.getmask(ch).getbbox() is not None and f.getmask(ch).getbbox() != notdef or ch in "…!"
