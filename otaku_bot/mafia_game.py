@@ -668,8 +668,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             except (TelegramAPIError, ValueError):
                 return
             name = " ".join(x for x in (chat.first_name, chat.last_name) if x).strip()
-            if name and name != p.name:
-                p.name = name
+            if name and name != p.name and not M.name_taken([q.name for q in g.players.values() if q.uid != p.uid], name):
+                p.name = name                                # الاسم المطابق لاسم لاعب آخر يُتجاهل (يبقى القديم): لا انتحال أثناء اللعب
         await asyncio.gather(*(one(p) for p in list(g.players.values())), return_exceptions=True)
 
     async def night_phase(bot: Bot, g: Game) -> None:

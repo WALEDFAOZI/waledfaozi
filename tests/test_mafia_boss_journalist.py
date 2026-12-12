@@ -455,3 +455,12 @@ def test_group_verdict_message_includes_vote_tally():
     assert src.count("show_verdict(") >= 3
     body = src[src.index("async def show_verdict"):src.index("async def post_verdict")]
     assert "tally_text" in body and "text += " in body
+
+
+def test_mid_game_rename_to_another_players_name_is_ignored():
+    import inspect
+    from otaku_bot import mafia_online as MO
+    for mod in (MG, MO):
+        body = inspect.getsource(mod)
+        body = body[body.index("async def refresh_names"):][:1200]
+        assert "name_taken" in body                      # الاسم المطابق لاسم لاعب آخر يُتجاهل أثناء اللعب
