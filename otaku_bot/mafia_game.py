@@ -602,15 +602,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def config_markup(g: Game):
         L = g.lang
         rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
-        rows = [[btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")],
+        head = lambda key: [btn(t(L, key), f"mf:hd:{g.gid}")]        # عنوان قسم: زر بلا فعل
+        rows = [head("mf_cfg_head_general"),
                 [btn("➖", f"mf:rp:{g.gid}:-"), btn(rep, f"mf:rp:{g.gid}:0"), btn("➕", f"mf:rp:{g.gid}:+")],
-                [btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
-                 btn("➕", f"mf:k:{g.gid}:+")]]
-        sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
-        rows += [sp[:3], sp[3:]]
+                [btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")]]
         rows += times_rows(g)
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
+        rows.append(head("mf_cfg_head_roles"))
+        rows.append([btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
+                     btn("➕", f"mf:k:{g.gid}:+")])
+        sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
+        rows += [sp[:3], sp[3:]]
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
             return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
@@ -1943,6 +1946,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         await c.answer()
         await c.message.edit_text(t(L, "mf_pick_done", pick=label), parse_mode="HTML", reply_markup=pick_team_kb(g, L))
+
+    @pm.callback_query(F.data.regexp(r"^mf:hd:\d+$"))
+    async def cb_cfg_header(c: CallbackQuery):
+        await c.answer()                                      # عنوان قسم في الإعدادات: لا يفعل شيئًا
 
     @pm.callback_query(F.data.regexp(r"^mf:hq:\d+$"))
     async def cb_hostquiet_cfg(c: CallbackQuery):

@@ -2291,3 +2291,7 @@ for _k,_ar,_en in (
  ("mf_pick_result_none","🎭 لم يُسجَّل لك اختيار فدورك عشوائي.","🎭 No pick was recorded, so your role is random."),
 ):
     T["ar"][_k]=_ar; T["en"][_k]=_en
+T["ar"]["mf_cfg_head_general"] = "⚙️ إعدادات عامة"
+T["en"]["mf_cfg_head_general"] = "⚙️ General settings"
+T["ar"]["mf_cfg_head_roles"] = "🎭 إعدادات أدوار اللاعبين"
+T["en"]["mf_cfg_head_roles"] = "🎭 Player roles settings"
