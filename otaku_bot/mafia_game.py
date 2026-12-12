@@ -103,6 +103,7 @@ class Game:
     voting: bool = False              # التصويت مفتوح (بعد انتهاء النقاش)
     last_protect: int | None = None   # من حماه الطبيب في الليلة الماضية: لا يُحمى مرتين متتاليتين
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُحقَّق معهم مرة ثانية حتى يخلص الجميع
+    tally_text: str | None = None     # حصيلة الأصوات تُدمج مع رسالة الحكم في تعليقات القناة
     role_pref: dict = field(default_factory=dict)   # لاعب مميّز -> رغبة الدور (فريق أو دور) قبل التوزيع
     host_quiet: bool = False          # المضيف أوقف إشعاراته الخاصة (اكتمال العدد/النتيجة/إعادة اللعبة)
     from_rematch: bool = False
@@ -819,6 +820,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.state = "day"
         g.votes = {}
         g.voting = False
+        g.tally_text = None
         L = g.lang
         alive = alive_players(g)
         await announce_silence(bot, g)                        # خبر التسكيت قبل رسالة النهار
@@ -893,7 +895,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             lines = [(t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}") + who(u) for u, n in results]
             key = "mf_vote_results_named" if g.show_votes else "mf_vote_results"
             await show(bot, g, t(L, key, lines="\n".join(lines)), None)
-            await post_discuss(bot, g, t(L, key, lines="\n".join(lines)))
+            g.tally_text = t(L, key, lines="\n".join(lines))          # تُنشر في التعليقات مع رسالة الحكم في رسالة واحدة
         g.skip_won = bool(skips) and skips > max(tally.values(), default=0)   # التخطّي وحده الأكثر؛ التساوي معه = تعادل
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
         return M.vote({p.uid for p in alive_players(g)}, ballots, weights, skips)
@@ -1358,6 +1360,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await _delete([notice])
             spawn(_later())
 
+    async def post_verdict(bot: Bot, g: Game, text: str, photo=None) -> None:
+        """رسالة الحكم في التعليقات ومعها حصيلة الأصوات في رسالة واحدة (وإن طالت تُرسل الحصيلة منفصلة)."""
+        tally, g.tally_text = g.tally_text, None
+        if tally and len(text) + 2 + len(tally) <= 950:
+            text, tally = text + "\n\n" + tally, None
+        try:
+            await post_discuss(bot, g, text, photo=photo)
+        except TelegramAPIError:
+            await post_discuss(bot, g, text)
+        if tally:
+            await post_discuss(bot, g, tally)
+
     async def run(bot: Bot, g: Game, resume: bool = False) -> None:
         L = g.lang
         kept = False
@@ -1519,19 +1533,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     pic = "exec_killer.jpg" if M.is_mafia(last) else None if last == "joker" else "exec_citizen.jpg"
                     if g.scope == "channel":
                         await show(bot, g, text, None)                          # الخبر للمشاركين خاصةً: بنفس كشف التعليقات (قاتل/مجنون)
-                        try:
-                            await post_discuss(bot, g, text, photo=pic)             # الكشف (للقاتل/المجنون) في التعليقات، مع الصورة
-                        except TelegramAPIError:
-                            await post_discuss(bot, g, text)
+                        await post_verdict(bot, g, text, pic)                    # الكشف (للقاتل/المجنون) في التعليقات مع الحصيلة، بالصورة
                     else:
                         try:
                             await show(bot, g, text, None, photo=pic)
                         except TelegramAPIError:
                             await show(bot, g, text, None)
-                        try:
-                            await post_discuss(bot, g, public, photo=pic)
-                        except TelegramAPIError:
-                            await post_discuss(bot, g, public)
+                        await post_verdict(bot, g, public, pic)
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
                         # بعد المجنون يختار: تحقق من الفائز (قد تموت الضحية وتنهي اللعبة)
@@ -1546,10 +1554,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         await show(bot, g, t(L, key), None, photo=pic)        # بصورة
                     except TelegramAPIError:
                         await show(bot, g, t(L, key), None)
-                    try:
-                        await post_discuss(bot, g, t(L, key), photo=pic)
-                    except TelegramAPIError:
-                        await post_discuss(bot, g, t(L, key))
+                    await post_verdict(bot, g, t(L, key), pic)
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
                     return

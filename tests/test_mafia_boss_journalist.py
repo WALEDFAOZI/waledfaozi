@@ -439,3 +439,11 @@ def test_host_config_layout_has_section_headers_in_order():
         await h.tap(u, f"mf:hd:{g.gid}")                                       # العنوان لا يكسر شيئًا
         g.task.cancel()
     run(go())
+
+
+def test_verdict_and_vote_tally_are_one_comment_message():
+    import inspect
+    src = inspect.getsource(MG)
+    assert src.count("post_verdict(") >= 4 and "g.tally_text = t(L, key" in src
+    i = src.index("results.sort(key=lambda kv")
+    assert "post_discuss" not in src[i:i + 1200].split("g.skip_won")[0]       # الحصيلة لا تُنشر وحدها في التعليقات
