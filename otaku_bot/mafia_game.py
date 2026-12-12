@@ -603,17 +603,17 @@ def build_mafia_router(ctx: Ctx) -> Router:
         L = g.lang
         rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
         head = lambda key: [btn(t(L, key), f"mf:hd:{g.gid}")]        # عنوان قسم: زر بلا فعل
-        rows = [head("mf_cfg_head_general"),
+        sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
+        rows = [head("mf_cfg_head_roles"),                          # قسم الأدوار أولًا
+                [btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")],
+                [btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
+                 btn("➕", f"mf:k:{g.gid}:+")],
+                sp[:3], sp[3:],
+                head("mf_cfg_head_general"),                        # ثم الإعدادات العامة
                 [btn("➖", f"mf:rp:{g.gid}:-"), btn(rep, f"mf:rp:{g.gid}:0"), btn("➕", f"mf:rp:{g.gid}:+")]]
         rows += times_rows(g)
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
-        rows.append(head("mf_cfg_head_roles"))
-        rows.append([btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")])     # «تلقائي حسب العدد» تحت عنوان الأدوار
-        rows.append([btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
-                     btn("➕", f"mf:k:{g.gid}:+")])
-        sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
-        rows += [sp[:3], sp[3:]]
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
             return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])

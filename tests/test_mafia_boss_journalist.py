@@ -431,12 +431,11 @@ def test_host_config_layout_has_section_headers_in_order():
         g = MG.games[GROUP.id]
         msg = next(c for c in h.session.calls if getattr(c, "chat_id", None) == u.id and "mf:hd:" in str(getattr(c, "reply_markup", "")))
         rows = [[b.text for b in r] for r in msg.reply_markup.inline_keyboard]
-        flat = [x for r in rows for x in r]
-        assert rows[0] == ["⚙️ إعدادات عامة"] and "🎭 إعدادات أدوار اللاعبين" in flat
-        i_auto = next(i for i, r in enumerate(rows) if any("تلقائي حسب العدد" in x for x in r))
-        i_head = next(i for i, r in enumerate(rows) if r == ["🎭 إعدادات أدوار اللاعبين"])
-        assert i_head + 1 == i_auto                             # «تلقائي» تحت عنوان الأدوار مباشرة
-        assert flat.index("🎭 إعدادات أدوار اللاعبين") > max(flat.index(x) for x in flat if "إشعارات المضيف" in x)
-        await h.tap(u, f"mf:hd:{g.gid}")                         # العنوان لا يكسر شيئًا
+        assert rows[0] == ["🎭 إعدادات أدوار اللاعبين"]                       # قسم الأدوار أولًا
+        assert any("تلقائي حسب العدد" in x for x in rows[1])                  # «تلقائي» تحت عنوان الأدوار مباشرة
+        i_gen = rows.index(["⚙️ إعدادات عامة"])
+        i_rep = next(i for i, r in enumerate(rows) if any("تكرار" in x for x in r))
+        assert i_gen < i_rep and i_gen > 3                                    # ثم الإعدادات العامة ومنها التكرار
+        await h.tap(u, f"mf:hd:{g.gid}")                                       # العنوان لا يكسر شيئًا
         g.task.cancel()
     run(go())
