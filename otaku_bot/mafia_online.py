@@ -703,7 +703,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         for s in room.seats.values():
             team = M.ROLES[s.role][1]
             db.record_outcome(s.uid, "mafia_online", "draw" if not w else ("win" if team == w else "lose"))
-        reveal = "\n".join(f"• {esc(s.name)}: {ICON[s.role]} {t(L_(s.uid), 'mf_r_' + s.role)}"
+        reveal = "\n".join(f"{ICON[s.role]} {t(L_(s.uid), 'mf_r_' + s.role)} — {esc(s.name)}"
                            for s in room.seats.values())
         room.state = "done"
         card = {M.TOWN: "win_town.jpg", M.MAFIA: "win_mafia.jpg"}.get(w)      # صورة ثابتة (عربي) والنتيجة كاملة في الرسالة
