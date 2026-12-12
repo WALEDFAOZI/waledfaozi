@@ -670,7 +670,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if not room:
             await c.answer(t(L, "mo_late"), show_alert=True)
             return
-        lines = [f"{ICON[s.role]} {esc(s.name)} — {t(L, 'mf_r_' + s.role)}" + ("" if s.alive else " ☠️") for s in room.seats.values()]
+        lines = [f"{ICON[s.role]} {t(L, 'mf_r_' + s.role)} — {esc(s.name)}" + ("" if s.alive else " ☠️") for s in room.seats.values()]
         await c.answer()
         try:
             await c.message.edit_text(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML")

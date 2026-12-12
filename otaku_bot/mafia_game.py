@@ -1337,7 +1337,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             L = g.lang
             try:
                 head = t(L, f"mf_end_{w}") if w else t(L, "mf_end_draw")
-                reveal = "\n".join(f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}" for p in g.players.values())
+                reveal = "\n".join(f"{ICON[p.role]} {t(L, 'mf_r_' + p.role)} — {esc(p.name)}" for p in g.players.values())
                 text = head.split("\n")[0] + "\n\n" + reveal
                 kw = {"message_thread_id": g.thread} if (g.thread and g.scope == "group") else {}
                 await bot.send_message(g.chat_id, text, parse_mode="HTML", **kw)
@@ -1953,7 +1953,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not g:
             await c.answer(t(L, "mf_late"), show_alert=True)
             return
-        lines = [f"{ICON[p.role]} {esc(p.name)} — {t(L, 'mf_r_' + p.role)}" + ("" if p.alive else " ☠️")
+        lines = [f"{ICON[p.role]} {t(L, 'mf_r_' + p.role)} — {esc(p.name)}" + ("" if p.alive else " ☠️")
                  for p in g.players.values() if p.role]
         await c.answer()
         try:                                                # تتحول الرسالة نفسها إلى القائمة (بلا رسائل جديدة)
