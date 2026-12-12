@@ -591,8 +591,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
         # انضم: سطر كامل أخضر. انسحب وشرح اللعبة جنب بعض. الرسالة فيها أصلًا زر يفتح البوت، فلا زر بوت إضافي.
         share_url = f"https://t.me/share/url?url={quote(join_url, safe='')}&text={quote(t(L, 'mf_invite_text'), safe='')}"
-        return with_discuss(g, kb([btn(t(L, "mf_join"), url=join_url, style="success")],
-                                  [btn(t(L, "mf_invite_btn"), url=share_url)]))      # يفتح قائمة المشاركة: رابط الانضمام لهذه اللعبة
+        return with_discuss(g, kb([btn(t(L, "mf_join"), url=join_url, style="success"),
+                                   btn(t(L, "mf_invite_btn"), url=share_url, style="primary")]))      # يفتح قائمة المشاركة: رابط الانضمام لهذه اللعبة
 
     def config_text(g: Game) -> str:
         L = g.lang
