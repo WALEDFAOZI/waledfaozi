@@ -861,18 +861,22 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.voting = False                                    # أُغلق التصويت: لا أصوات بعد الآن
         missed = [p for p in alive_players(g) if p.uid not in g.votes and p.uid != g.silenced]
         parts = []
-        if g.silenced and g.silenced in g.players and g.players[g.silenced].alive:      # المُسكَّت: لم يصوّت وليس صوته على نفسه
-            parts.append(t(L, "mf_silenced_novote", name=esc(g.players[g.silenced].name)))
+        sil_uid = g.silenced
+        if sil_uid and sil_uid in g.players and g.players[sil_uid].alive:      # المُسكَّت: لم يصوّت وليس صوته على نفسه
+            parts.append(t(L, "mf_silenced_novote", name=esc(g.players[sil_uid].name)))
         if missed:                                          # من لم يصوّت: صوته يُحسب على نفسه (لا يطرد أحدًا)
             for p in missed:
                 g.votes[p.uid] = p.uid                      # يُسجَّل فعلًا قبل الحساب، فيظهر له الصوت في النتيجة
             names_missed = "\n" + "\n".join(f"• {esc(p.name)}" for p in missed)   # كل اسم في سطر
             parts.append(t(L, "mf_self_votes", names=names_missed))
+        unsil = await lift_silence(bot, g, notify=True, merge=True)   # انتهى التصويت: يُفكّ التسكيت ويصله إشعار؛ والخبر يُدمج هنا
         if parts:
-            self_text = "\n\n".join(parts)
+            self_text = "\n\n".join(parts + ([unsil] if unsil else []))                 # رسالة واحدة: المُسكَّت + الصامتون + فك التسكيت
             await show(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")          # من بقي صامتًا: بصورة
             await post_discuss(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")
-        await lift_silence(bot, g, notify=True)             # انتهى التصويت: يُفكّ التسكيت ويصله إشعار وخبر
+        elif unsil:
+            await show(bot, g, unsil, None)
+            await post_discuss(bot, g, unsil)
         tally: dict[int, int] = {}
         skips = 0
         weights = vote_weights(g)
@@ -1116,11 +1120,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """المحادثة التي يُمنع فيها من الكتابة: المجموعة نفسها، أو مجموعة تعليقات القناة."""
         return g.chat_id if g.scope == "group" else g.discuss_group
 
-    async def lift_silence(bot: Bot, g: Game, notify: bool = False) -> None:
+    async def lift_silence(bot: Bot, g: Game, notify: bool = False, merge: bool = False) -> str:
         """يفكّ تقييد الكتابة عمّن سُكّت (بصلاحيات المجموعة الأصلية)، ويصفّر التسكيت.
         notify: ينتهي وقت التسكيت فيصله إشعار خاص وخبر «تم فك التسكيت»."""
         uid, cid = g.silenced, silence_chat(g)
         was = g.silence_muted
+        pub = ""
         g.silenced, g.silence_muted = None, False
         if was and uid and cid:
             try:
@@ -1131,9 +1136,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass
         if notify and uid and uid in g.players and g.players[uid].alive:
             text = t(g.lang, "mf_unsilenced_pub", name=esc(g.players[uid].name))
-            await show(bot, g, text, None)                  # في المجموعة رسالة، وفي القناة تدخل أخبار الجولة
-            await post_discuss(bot, g, text)
+            if merge:
+                pub = text                                  # يُدمج الخبر مع رسالة «من بقي صامتًا» بدل رسالة منفصلة
+            else:
+                await show(bot, g, text, None)              # في المجموعة رسالة، وفي القناة تدخل أخبار الجولة
+                await post_discuss(bot, g, text)
             await dm(bot, uid, t(db.get_lang(uid), "mf_unsilenced_dm"))
+        return pub
 
     async def announce_silence(bot: Bot, g: Game) -> None:
         """بداية النهار: يُقيَّد كتابة المسكَّت (إن سمحت الصلاحيات) ويُعلَن، ويصله إشعار خاص."""

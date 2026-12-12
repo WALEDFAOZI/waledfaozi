@@ -472,3 +472,9 @@ def test_silencer_has_no_skip_and_bot_picks_when_idle():
     src = inspect.getsource(mg)
     assert 'silence:0")' not in src
     assert "يختار البوت بالنيابة" in src
+
+
+def test_unsilence_news_is_merged_into_the_silent_voters_message():
+    import inspect
+    src = inspect.getsource(MG)
+    assert "merge=True" in src and "parts + ([unsil] if unsil else [])" in src
