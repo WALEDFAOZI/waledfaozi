@@ -689,7 +689,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         for p in alive:
             if p.role == "silencer":                        # رسالة: من يُسكَّت طوال النهار (يجوز نفسه)
                 srows = [[btn(q.name[:24], f"mf:n:{g.gid}:silence:{q.uid}")] for q in alive if q.uid != g.last_silenced]
-                srows.append([btn(t(L, "mf_jr_skip"), f"mf:n:{g.gid}:silence:0")])
                 await dm(bot, p.uid, t(L, "mf_n_silence"), kb(*srows, *back))
             if can_kill(g, p):
                 opts = [q for q in alive if not M.is_mafia(q.role)]
@@ -804,7 +803,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             res = compute(void)
         gone = set(res.victims) | set(res.sniper_dead if res.sniper and res.sniper[2] in ("mafia", "citizen") else [])
         gone.discard(res.sniper[0] if res.sniper else None)
-        sil = g.night_actions.get("silence")                # المُسكِت (الحيّ وقت الليل) يسكّت من اختاره، ما لم تُسقطه رصاصة أو ضربة
+        sil = g.night_actions.get("silence")
+        if silencer_alive(g) and not (isinstance(sil, int) and sil in alive):   # ما اختار المُسكِت: يختار البوت بالنيابة
+            cands = sorted(u for u in alive if u != g.last_silenced) or sorted(alive)
+            sil = rng.choice(cands)                          # المُسكِت (الحيّ وقت الليل) يسكّت من اختاره، ما لم تُسقطه رصاصة أو ضربة
         sil_uid = next((p.uid for p in alive_players(g) if p.role == "silencer"), None)
         g.silenced = sil if (silencer_alive(g) and sil_uid not in gone and isinstance(sil, int) and sil in alive) else None
         g.last_silenced = g.silenced

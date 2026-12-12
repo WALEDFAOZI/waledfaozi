@@ -464,3 +464,11 @@ def test_mid_game_rename_to_another_players_name_is_ignored():
         body = inspect.getsource(mod)
         body = body[body.index("async def refresh_names"):][:1200]
         assert "name_taken" in body                      # الاسم المطابق لاسم لاعب آخر يُتجاهل أثناء اللعب
+
+
+def test_silencer_has_no_skip_and_bot_picks_when_idle():
+    import inspect
+    from otaku_bot import mafia_game as mg
+    src = inspect.getsource(mg)
+    assert 'silence:0")' not in src
+    assert "يختار البوت بالنيابة" in src
