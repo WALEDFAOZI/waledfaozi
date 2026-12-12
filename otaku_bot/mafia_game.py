@@ -885,8 +885,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         unsil = await lift_silence(bot, g, notify=True, merge=True)   # انتهى التصويت: يُفكّ التسكيت ويصله إشعار؛ والخبر يُدمج هنا
         if parts:
             self_text = "\n\n".join(parts + ([unsil] if unsil else []))                 # رسالة واحدة: المُسكَّت + الصامتون + فك التسكيت
-            await show(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")          # من بقي صامتًا: بصورة
-            await post_discuss(bot, g, self_text, vote_kb(g, L), photo="silent.jpg")
+            await show(bot, g, self_text, None, photo="silent.jpg")          # من بقي صامتًا: بصورة، بلا زر «مكان التصويت»
+            await post_discuss(bot, g, self_text, None, photo="silent.jpg")
         elif unsil:
             await show(bot, g, unsil, None)
             await post_discuss(bot, g, unsil)
