@@ -2000,7 +2000,7 @@ T["ar"]["mf_help_long"] = (
 "• المافيا: يقتلون حتى يتساوى عددهم مع الباقين.\n\n"
 "🎭 <b>الأدوار</b>\n"
 "🔪 <b>القاتل:</b> كل ليلة يختار مع زملائه ضحية، والأكثر أصواتًا يُقتل.\n"
-"🤐 <b>المُسكِت:</b> من المافيا (يظهر عند 3 مافيا). كل ليلة يسكّت لاعبًا (يجوز نفسه): لا كتابة ولا تصويت طوال النهار التالي، ولا نفس اللاعب مرتين متتاليتين. لا يقتل إلا إذا مات كل رفاقه.\n"
+"🤐 <b>المُسكِت:</b> من المافيا (يظهر عند 3 مافيا). كل ليلة يسكّت لاعبًا (يجوز نفسه): لا كتابة ولا تصويت طوال النهار التالي، ولا نفس اللاعب مرتين متتاليتين. إن لم يختر يختار البوت عنه. لا يقتل إلا إذا مات كل رفاقه.\n"
 "👔 <b>زعيم المافيا:</b> يظهر عند 3 مافيا، وهو واحد منهم. لا يقتل ما دام عنده قتلة أحياء، فإن ماتوا جميعًا صار القتل له. يظهر للمحقق والصحفي كمواطن عادي.\n"
 "🩺 <b>الطبيب:</b> يحمي لاعبًا كل ليلة (حتى نفسه).\n"
 "🔍 <b>المحقق:</b> يكشف فريق لاعب كل ليلة: مافيا أو مواطنون.\n"
@@ -2037,7 +2037,7 @@ T["en"]["mf_help_long"] = (
 "• Mafia: kill until they equal everyone else.\n\n"
 "🎭 <b>Roles</b>\n"
 "🔪 <b>Killer:</b> each night picks a victim with teammates; most votes dies.\n"
-"🤐 <b>Silencer:</b> mafia (appears with 3 mafia). Each night silences a player (self allowed): no writing, no voting for the whole next day; not the same player twice in a row. Kills only once all his mafia mates are dead.\n"
+"🤐 <b>Silencer:</b> mafia (appears with 3 mafia). Each night silences a player (self allowed): no writing, no voting for the whole next day; not the same player twice in a row. If he doesn't pick, the bot picks for him. Kills only once all his mafia mates are dead.\n"
 "👔 <b>Mafia Boss:</b> appears with 3 mafia, one of them. Doesn't kill while other killers live; once they're all dead, the kill is theirs. Looks like a plain citizen to the Detective and Journalist.\n"
 "🩺 <b>Doctor:</b> protects a player each night (self allowed).\n"
 "🔍 <b>Detective:</b> checks a player's team each night.\n"
@@ -2087,8 +2087,8 @@ for _k, _ar, _en in (
 
 for _k, _ar, _en in (
     ("mf_r_silencer", "المُسكِت", "Silencer"),
-    ("mf_desc_silencer", "🤐 أنت المُسكِت، من المافيا. كل ليلة تختار لاعبًا (ويجوز نفسك) فيُمنع من الكتابة والتصويت طوال النهار التالي. لا تقتل إلا إذا مات كل رفاقك من المافيا. لا تكشف نفسك.",
-     "🤐 You're the Silencer, on the mafia. Each night you pick a player (yourself allowed) who can neither write nor vote for the whole next day. You only kill once all your mafia mates are dead. Don't reveal yourself."),
+    ("mf_desc_silencer", "🤐 أنت المُسكِت، من المافيا. كل ليلة تختار لاعبًا (ويجوز نفسك) فيُمنع من الكتابة والتصويت طوال النهار التالي، وإن لم تختر يختار البوت عنك. لا تقتل إلا إذا مات كل رفاقك من المافيا. لا تكشف نفسك.",
+     "🤐 You're the Silencer, on the mafia. Each night you pick a player (yourself allowed) who can neither write nor vote for the whole next day (if you don't pick, the bot picks for you). You only kill once all your mafia mates are dead. Don't reveal yourself."),
     ("mf_n_silence", "🤐 اختر لاعبًا ليُسكَّت طوال النهار القادم (لا كتابة ولا تصويت). يجوز نفسك، ولا نفس اللاعب ليلتين متتاليتين. إن لم تختر يختار البوت عنك:",
      "🤐 Pick a player to silence for the whole next day (no writing, no voting). Yourself is allowed, not the same player two nights in a row. If you don't pick, the bot picks for you:"),
     ("mf_silenced_pub", "🤐 <b>「 تم تسكيت {name}! 」</b>\nلا كتابة ولا تصويت له طوال هذا النهار.",
@@ -2213,7 +2213,7 @@ for _k,_ar,_en in (
 ━━━━━━━━━━━━━━━━
 <b>🔪 المافيا</b>
 🔪 <b>القاتل:</b> كل ليلة يختار مع زملائه ضحية.
-🤐 <b>المُسكِت:</b> يسكّت لاعبًا كل ليلة (يجوز نفسه): لا كتابة ولا تصويت في النهار التالي. لا يقتل إلا إذا مات رفاقه.
+🤐 <b>المُسكِت:</b> يسكّت لاعبًا كل ليلة (يجوز نفسه): لا كتابة ولا تصويت في النهار التالي (إن لم يختر يختار البوت عنه). لا يقتل إلا إذا مات رفاقه.
 👔 <b>زعيم المافيا:</b> لا يقتل ما دام عنده قتلة أحياء. يظهر للمحقق والصحفي كمواطن.
 
 <b>👥 المواطنون</b>
@@ -2240,7 +2240,7 @@ for _k,_ar,_en in (
 ━━━━━━━━━━━━━━━━
 <b>🔪 Mafia</b>
 🔪 <b>Killer:</b> each night picks a victim with teammates.
-🤐 <b>Silencer:</b> silences a player each night (self allowed): no chat or vote next day. Kills only once his mates are dead.
+🤐 <b>Silencer:</b> silences a player each night (self allowed): no chat or vote next day (the bot picks if he doesn't). Kills only once his mates are dead.
 👔 <b>Boss:</b> doesn't kill while other killers live. Looks like a citizen to Detective and Journalist.
 
 <b>👥 Citizens</b>
