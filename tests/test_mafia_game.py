@@ -79,13 +79,13 @@ def test_full_game_roles_night_day_and_result():
         lobby = [c for c in h.session.calls if type(c).__name__ in ("SendMessage", "SendPhoto") and c.chat_id == GROUP.id][-1]
         lobby_text = getattr(lobby, "text", None) or getattr(lobby, "caption", None) or ""
         assert lobby.reply_parameters.message_id == 77                       # كل رسالة ترد على صاحب الأمر
-        assert "المافيا" in lobby_text and "شرح اللعبة" in lobby_text         # رسالة البدء مرتبة وتدل على الشرح
+        assert "المافيا" in lobby_text and "كيف ألعب" in lobby_text         # رسالة البدء مرتبة وتدل على الشرح
         assert "كيف تلعب" not in lobby_text                                  # الشرح الكامل في الخاص لا في القروب
         assert "المضيف" not in lobby_text                                    # لا يظهر اسم المضيف في الانتظار
         lobby_buttons = [b for row in lobby.reply_markup.inline_keyboard for b in row]
         assert all(b.callback_data is None or b.callback_data.startswith("mf:l:") for b in lobby_buttons)   # لا أزرار إعداد في القروب
         assert any(b.url and "start=mf_" in b.url for b in lobby_buttons)    # زر انضم يفتح الخاص
-        assert any(b.url and b.url.endswith("start=mfh") for b in lobby_buttons)  # زر شرح اللعبة يفتح الخاص
+        assert not any(b.url and b.url.endswith("start=mfh") for b in lobby_buttons)   # الشرح وانسحب صارا في رسالة الانضمام بالخاص
         invite = [b for b in lobby_buttons if b.url and b.url.startswith("https://t.me/share/url?url=")]
         assert invite and "start%3Dmf_" in invite[0].url                     # «ادعُ صديقًا»: مشاركة رابط الانضمام لهذه اللعبة
         for u in users[1:]:

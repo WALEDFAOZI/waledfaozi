@@ -505,7 +505,7 @@ T["en"].update({
 
 T["ar"].update({
     "btn_channel_game": "📢 تحدٍّ في قناة",
-    "ch_intro": "📢 <b>تحدٍّ في قناة</b>\n1️⃣ اضغط «اختر القناة» وأضف البوت أدمن (نشر + تعديل + حذف رسائل)\n2️⃣ سيصلك هنا اختيار نوع المسابقة\n3️⃣ بعدها تبدأ مشاركة 3 دقائق، ثم أسئلة (30 ثانية لكل سؤال)، وتظهر النتيجة بالأفضل 10.\n\n<i>القناة مضافة سابقًا؟ اكتب /play في القناة (سأحذف منشورك وأرسل لك القائمة هنا)، أو اختر من قنواتك أدناه.</i>",
+    "ch_intro": "📢 <b>تحدٍّ في قناة</b>\n1️⃣ اضغط «اختر القناة» وأضف البوت أدمن (نشر + تعديل + حذف رسائل)\n2️⃣ بعدها يصلك هنا اختيار نوع اللعبة\n\n<i>القناة مضافة سابقًا؟ اكتب /play في القناة (سأحذف منشورك وأرسل لك القائمة هنا)، أو اختر من قنواتك أدناه.</i>",
     "ch_add_btn": "➕ اختر القناة", "ch_linked": "📢 القناة: <b>{title}</b>\nاختر نوع المسابقة:",
     "ch_rights_warn": "⚠️ البوت يحتاج صلاحية <b>نشر الرسائل وتعديلها</b> في القناة حتى تعمل المسابقة.",
     "ch_publish_fail": "ما قدرت أنشر في القناة. تأكد أن البوت أدمن فيها بصلاحية نشر وتعديل الرسائل.",
@@ -515,7 +515,7 @@ T["ar"].update({
 })
 T["en"].update({
     "btn_channel_game": "📢 Channel challenge",
-    "ch_intro": "📢 <b>Challenge in a channel</b>\n1️⃣ Tap “Pick channel” and add the bot as admin (post + edit + delete messages)\n2️⃣ You'll get the contest type menu here\n3️⃣ Then 3 minutes to join, then questions (30s each), and the top 10 are shown at the end.\n\n<i>Bot already in your channel? Type /play there (I'll delete your post and send the menu here), or pick from your channels below.</i>",
+    "ch_intro": "📢 <b>Challenge in a channel</b>\n1️⃣ Tap “Pick channel” and add the bot as admin (post + edit + delete messages)\n2️⃣ Then you'll get the game type menu here\n\n<i>Bot already in your channel? Type /play there (I'll delete your post and send the menu here), or pick from your channels below.</i>",
     "ch_add_btn": "➕ Pick a channel", "ch_linked": "📢 Channel: <b>{title}</b>\nPick the contest type:",
     "ch_rights_warn": "⚠️ The bot needs permission to <b>post and edit messages</b> in the channel.",
     "ch_publish_fail": "I couldn't post in the channel. Make sure the bot is an admin with post & edit rights.",
@@ -1195,8 +1195,8 @@ T["ar"]["mf_roles_label"] = "الأدوار"
 T["en"]["mf_roles_label"] = "Roles"
 T["ar"]["mf_players_label"] = "المنضمون"
 T["en"]["mf_players_label"] = "Players"
-T["ar"]["mf_join_hint"] = "اضغط «شارك» للدخول،\nاضغط «❓ شرح اللعبة» لتعرف كل شيء."
-T["en"]["mf_join_hint"] = "Tap «Join» to enter, and «❓ How to play» to learn everything."
+T["ar"]["mf_join_hint"] = "اضغط «شارك» للدخول،\nوبعدها يصلك في الخاص زر «❓ كيف ألعب؟» لتعرف كل شيء."
+T["en"]["mf_join_hint"] = "Tap «Join» to enter; you'll then get a «❓ How to play» button in private."
 T["ar"]["mf_help_btn"] = "❓ كيف ألعب؟"
 T["en"]["mf_help_btn"] = "❓ How to play"
 T["ar"]["mf_help_long"] = (
@@ -1739,8 +1739,8 @@ T["en"]["wk_crown"] = "👑 Crown of the week: {name}"
 T["ar"]["wk_foot"] = "<i>أسبوع جديد، ترتيب جديد! ابدأوا لعبة: /play</i>"
 T["en"]["wk_foot"] = "<i>New week, fresh ranking! Start a game: /play</i>"
 
-T["ar"]["mf_invite_btn"] = "📨 ادعُ صديقًا"
-T["en"]["mf_invite_btn"] = "📨 Invite a friend"
+T["ar"]["mf_invite_btn"] = "📨 ادعُ أصدقاءك"
+T["en"]["mf_invite_btn"] = "📨 Invite your friends"
 T["ar"]["mf_invite_text"] = "🔪 تعال العب معنا مافيا! اللوبي مفتوح، اضغط الرابط وانضم."
 T["en"]["mf_invite_text"] = "🔪 Come play Mafia with us! The lobby is open, tap the link to join."
 
@@ -2295,7 +2295,7 @@ for _k,_ar,_en in (
  ("mf_pick_result_none","🎭 لم يُسجَّل لك اختيار فدورك عشوائي.","🎭 No pick was recorded, so your role is random."),
 ):
     T["ar"][_k]=_ar; T["en"][_k]=_en
-T["ar"]["mf_cfg_head_general"] = "⚙️ إعدادات عامة"
-T["en"]["mf_cfg_head_general"] = "⚙️ General settings"
-T["ar"]["mf_cfg_head_roles"] = "🎭 إعدادات أدوار اللاعبين"
-T["en"]["mf_cfg_head_roles"] = "🎭 Player roles settings"
+T["ar"]["mf_cfg_head_general"] = "─── ⚙️ إعدادات عامة ───"
+T["en"]["mf_cfg_head_general"] = "─── ⚙️ General settings ───"
+T["ar"]["mf_cfg_head_roles"] = "─── 🎭 إعدادات أدوار اللاعبين ───"
+T["en"]["mf_cfg_head_roles"] = "─── 🎭 Player roles settings ───"

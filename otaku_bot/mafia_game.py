@@ -577,11 +577,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def lobby_markup(g: Game):
         L = g.lang
         join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
-        help_url = f"https://t.me/{g.me}?start=mfh"
         # انضم: سطر كامل أخضر. انسحب وشرح اللعبة جنب بعض. الرسالة فيها أصلًا زر يفتح البوت، فلا زر بوت إضافي.
         share_url = f"https://t.me/share/url?url={quote(join_url, safe='')}&text={quote(t(L, 'mf_invite_text'), safe='')}"
         return with_discuss(g, kb([btn(t(L, "mf_join"), url=join_url, style="success")],
-                                  [btn(t(L, "mf_leave"), f"mf:l:{g.gid}", style="danger"), btn(t(L, "mf_help_btn"), url=help_url)],
                                   [btn(t(L, "mf_invite_btn"), url=share_url)]))      # يفتح قائمة المشاركة: رابط الانضمام لهذه اللعبة
 
     def config_text(g: Game) -> str:
@@ -603,7 +601,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def config_markup(g: Game):
         L = g.lang
         rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
-        head = lambda key: [btn(t(L, key), f"mf:hd:{g.gid}")]        # عنوان قسم: زر بلا فعل
+        head = lambda key: [btn(t(L, key), f"mf:hd:{g.gid}", style="primary")]        # عنوان قسم: زر بلا فعل
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
         rows = [head("mf_cfg_head_roles"),                          # قسم الأدوار أولًا
                 [btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")],
@@ -1807,6 +1805,39 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await m.answer(t(L, "mf_help_long"), parse_mode="HTML",
                        reply_markup=kb([btn(t(L, "mf_help_roles_btn"), "mf:hr")]))
 
+    @pm.callback_query(F.data == "mf:hl")
+    async def cb_help_long(c: CallbackQuery):
+        """«كيف ألعب؟» من رسالة الانضمام في الخاص."""
+        L = db.get_lang(c.from_user.id)
+        await c.answer()
+        await c.message.answer(t(L, "mf_help_long"), parse_mode="HTML",
+                               reply_markup=kb([btn(t(L, "mf_help_roles_btn"), "mf:hr")]))
+
+    @pm.callback_query(F.data.regexp(r"^mf:lp:\d+$"))
+    async def cb_leave_dm(c: CallbackQuery):
+        """الانسحاب من الخاص (زر رسالة الانضمام)."""
+        L = db.get_lang(c.from_user.id)
+        gid, uid = int(c.data.split(":")[2]), c.from_user.id
+        g = next((x for x in games.values() if x.gid == gid and x.state != "done"), None)
+        if not g:
+            await c.answer(t(L, "mf_gone"), show_alert=True)
+            return
+        if uid not in g.players:
+            await c.answer(t(L, "mf_not_in"))
+            return
+        if g.state == "lobby":
+            g.players.pop(uid)
+            g.dirty = True
+            await c.answer(t(L, "mf_left_toast"))
+        else:
+            g.players[uid].alive = False                 # الانسحاب أثناء اللعب يُحسب طردًا
+            await c.answer(t(L, "mf_quit_toast"))
+            await show(c.bot, g, t(g.lang, "mf_quit_live", name=esc(g.players[uid].name)), None)
+        try:
+            await c.message.edit_reply_markup(reply_markup=None)
+        except Exception:  # noqa: BLE001
+            pass
+
     @pm.callback_query(F.data == "mf:hr")
     async def cb_help_roles(c: CallbackQuery):
         await c.answer()
@@ -1837,7 +1868,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.players[uid] = Player(uid, m.from_user.full_name)
         g.dirty = True
-        await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML")
+        await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML",
+                       reply_markup=kb([btn(t(L, "mf_leave"), f"mf:lp:{g.gid}", style="danger"), btn(t(L, "mf_help_btn"), "mf:hl")]))
         if uid in ROLE_PICKERS:                              # لاعب مميّز: رسالة خاصة لاختيار الفريق قبل انتهاء الوقت
             await m.answer(t(L, "mf_pick_team"), parse_mode="HTML", reply_markup=pick_team_kb(g, L))
         if len(g.players) == M.MAX_PLAYERS:                 # اكتمل الحد الأقصى: تبدأ اللعبة مباشرة
