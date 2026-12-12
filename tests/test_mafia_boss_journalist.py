@@ -484,3 +484,10 @@ def test_joker_reveal_carries_the_vote_tally():
     import inspect
     src = inspect.getsource(MG)
     assert 'merged = jtext + "\\n\\n" + tally' in src
+
+
+def test_player_without_role_is_excluded_instead_of_breaking_the_result():
+    p = MG.Player(5, "late")
+    G = type("G", (), {"players": {5: p}})()
+    MG.fix_roles(G)
+    assert p.role == "citizen" and not p.alive and p.absent

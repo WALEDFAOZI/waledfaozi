@@ -197,6 +197,13 @@ def roles_line(g: Game, L: str) -> str:
     return " · ".join(parts)
 
 
+def fix_roles(g: Game) -> None:
+    """أي لاعب بلا دور بعد البدء (انضم متأخرًا) يُستبعد كغائب: لا يكسر النهاية ولا يُحتسب حيًّا."""
+    for q in g.players.values():
+        if q.role is None:
+            q.role, q.alive, q.absent = "citizen", False, True
+
+
 def alive_players(g: Game) -> list[Player]:
     return [p for p in g.players.values() if p.alive]
 
@@ -676,6 +683,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await asyncio.gather(*(one(p) for p in list(g.players.values())), return_exceptions=True)
 
     async def night_phase(bot: Bot, g: Game) -> None:
+        fix_roles(g)
         g.state = "night"
         g.round += 1
         await refresh_names(bot, g)                         # الأسماء المعدّلة تظهر من هذه الليلة
@@ -1238,6 +1246,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     async def finish(bot: Bot, g: Game, w: str | None) -> None:
         L = g.lang
+        fix_roles(g)
         g.state = "done"
         if w == M.TOWN:
             won = {p.uid for p in g.players.values() if not M.is_mafia(p.role)}          # المجنون مع المواطنين إن فازوا
@@ -1335,6 +1344,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await report(bot, ctx, "المافيا", e, f"فشل إعلان النهاية · المحادثة {g.chat_id} · الجولة {g.round}")
             g.state = "done"
             L = g.lang
+            fix_roles(g)
             try:
                 head = t(L, f"mf_end_{w}") if w else t(L, "mf_end_draw")
                 reveal = "\n".join(f"{ICON[p.role]} {t(L, 'mf_r_' + p.role)} — {esc(p.name)}" for p in g.players.values())
