@@ -433,10 +433,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.state, g.joker_pick, g.joker_uid = "joker", None, joker_uid
         rows = [[btn(p.name[:24], f"mf:jk:{g.gid}:{p.uid}")] for p in others]
-        await show(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=JOKER_SECS), kb(*rows), status=True,
+        jtext = t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=JOKER_SECS)
+        tally, g.tally_text = g.tally_text, None                  # الحصيلة تُدمج مع رسالة المجنون بدل رسالة منفصلة
+        merged = jtext + "\n\n" + tally if tally and len(jtext) + 2 + len(tally) <= 950 else jtext
+        await show(bot, g, merged if g.scope != "channel" else jtext, kb(*rows), status=True,
                    photo="joker_out.jpg")
-        await post_discuss(bot, g, t(L, "mf_joker_out", name=esc(g.players[joker_uid].name), s=JOKER_SECS),   # رسالة منفصلة في التعليقات
-                           vote_kb(g, L), photo="joker_out.jpg")                                      # + زر «مكان التصويت»: يودي لرسالة اختيار المجنون
+        await post_discuss(bot, g, merged,                          # رسالة منفصلة في التعليقات
+                           vote_kb(g, L), photo="joker_out.jpg")
+        if tally and merged == jtext:                              # طالت الرسالتان: تُرسل الحصيلة منفصلة
+            await post_discuss(bot, g, tally)                                      # + زر «مكان التصويت»: يودي لرسالة اختيار المجنون
         deadline = time.monotonic() + JOKER_SECS
         while time.monotonic() < deadline and g.joker_pick is None and not g.gone:
             await asyncio.sleep(0.5)
@@ -1557,7 +1562,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     if g.reveal_death and last != "joker":        # المجنون يُكشف دوره أصلًا
                         text += "\n" + role_line(g, out)
                     pic = "exec_killer.jpg" if M.is_mafia(last) else None if last == "joker" else "exec_citizen.jpg"
-                    if g.scope == "channel":
+                    if last == "joker":
+                        pass                                      # رسالة المجنون تحمل الكشف والحصيلة معًا (joker_pick)
+                    elif g.scope == "channel":
                         await show(bot, g, text, None)                          # الخبر للمشاركين خاصةً: بنفس كشف التعليقات (قاتل/مجنون)
                         await post_verdict(bot, g, text, pic)                    # الكشف (للقاتل/المجنون) في التعليقات مع الحصيلة، بالصورة
                     else:

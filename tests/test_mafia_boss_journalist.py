@@ -478,3 +478,9 @@ def test_unsilence_news_is_merged_into_the_silent_voters_message():
     import inspect
     src = inspect.getsource(MG)
     assert "merge=True" in src and "parts + ([unsil] if unsil else [])" in src
+
+
+def test_joker_reveal_carries_the_vote_tally():
+    import inspect
+    src = inspect.getsource(MG)
+    assert 'merged = jtext + "\\n\\n" + tally' in src
