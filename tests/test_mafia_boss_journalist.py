@@ -434,8 +434,8 @@ def test_host_config_layout_has_section_headers_in_order():
         flat = [x for r in rows for x in r]
         assert rows[0] == ["⚙️ إعدادات عامة"] and "🎭 إعدادات أدوار اللاعبين" in flat
         i_auto = next(i for i, r in enumerate(rows) if any("تلقائي حسب العدد" in x for x in r))
-        i_rep = next(i for i, r in enumerate(rows) if any("تكرار" in x for x in r))
-        assert i_rep + 1 == i_auto                              # «تلقائي» تحت التكرار مباشرة
+        i_head = next(i for i, r in enumerate(rows) if r == ["🎭 إعدادات أدوار اللاعبين"])
+        assert i_head + 1 == i_auto                             # «تلقائي» تحت عنوان الأدوار مباشرة
         assert flat.index("🎭 إعدادات أدوار اللاعبين") > max(flat.index(x) for x in flat if "إشعارات المضيف" in x)
         await h.tap(u, f"mf:hd:{g.gid}")                         # العنوان لا يكسر شيئًا
         g.task.cancel()
