@@ -138,7 +138,7 @@ def test_full_game_roles_night_day_and_result():
                    and "🔪" in (c.caption or "") for c in h.session.calls)          # صورة ثابتة والنتيجة كاملة في التعليق
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "انكشف القاتل" in (c.caption or "")
                    for c in h.session.calls)                              # طرد القاتل: الخبر بصورة
-        assert all("\n\n" not in (c.caption or "") for c in h.session.calls if type(c).__name__ == "SendPhoto"
+        assert all("\n\n" not in (c.caption or "").split("📊")[0].strip() for c in h.session.calls if type(c).__name__ == "SendPhoto"
                    and c.chat_id == GROUP.id and "انكشف القاتل" in (c.caption or ""))                 # بلا سطور فارغة
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == killer and "تم إقصاؤك" in (c.caption or "")
                    for c in h.session.calls)                              # رسالة المطرود في الخاص بصورة

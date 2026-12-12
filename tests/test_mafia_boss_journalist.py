@@ -447,3 +447,11 @@ def test_verdict_and_vote_tally_are_one_comment_message():
     assert src.count("post_verdict(") >= 4 and "g.tally_text = t(L, key" in src
     i = src.index("results.sort(key=lambda kv")
     assert "post_discuss" not in src[i:i + 1200].split("g.skip_won")[0]       # الحصيلة لا تُنشر وحدها في التعليقات
+
+
+def test_group_verdict_message_includes_vote_tally():
+    import inspect
+    src = inspect.getsource(MG)
+    assert src.count("show_verdict(") >= 3
+    body = src[src.index("async def show_verdict"):src.index("async def post_verdict")]
+    assert "tally_text" in body and "text += " in body

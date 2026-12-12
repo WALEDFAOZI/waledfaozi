@@ -894,7 +894,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 return "\n   ↳ " + "، ".join(names) if (g.show_votes and names) else ""
             lines = [(t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}") + who(u) for u, n in results]
             key = "mf_vote_results_named" if g.show_votes else "mf_vote_results"
-            await show(bot, g, t(L, key, lines="\n".join(lines)), None)
+            if g.scope == "channel":                              # القناة: خبر خاص للمشاركين؛ المجموعة: تُدمج الحصيلة مع رسالة الحكم
+                await show(bot, g, t(L, key, lines="\n".join(lines)), None)
             g.tally_text = t(L, key, lines="\n".join(lines))          # تُنشر في التعليقات مع رسالة الحكم في رسالة واحدة
         g.skip_won = bool(skips) and skips > max(tally.values(), default=0)   # التخطّي وحده الأكثر؛ التساوي معه = تعادل
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
@@ -1360,6 +1361,22 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await _delete([notice])
             spawn(_later())
 
+    async def show_verdict(bot: Bot, g: Game, text: str, photo=None) -> None:
+        """رسالة الحكم في المجموعة ومعها حصيلة الأصوات في رسالة واحدة (وإن طالت تُرسل الحصيلة منفصلة)."""
+        tally = g.tally_text                                   # تبقى للتعليقات (post_verdict يستهلكها)
+        leftover = None
+        if tally:
+            if len(text) + 2 + len(tally) <= 950:
+                text += "\n\n" + tally
+            else:
+                leftover = tally
+        try:
+            await show(bot, g, text, None, photo=photo)
+        except TelegramAPIError:
+            await show(bot, g, text, None)
+        if leftover:
+            await show(bot, g, leftover, None)
+
     async def post_verdict(bot: Bot, g: Game, text: str, photo=None) -> None:
         """رسالة الحكم في التعليقات ومعها حصيلة الأصوات في رسالة واحدة (وإن طالت تُرسل الحصيلة منفصلة)."""
         tally, g.tally_text = g.tally_text, None
@@ -1535,10 +1552,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         await show(bot, g, text, None)                          # الخبر للمشاركين خاصةً: بنفس كشف التعليقات (قاتل/مجنون)
                         await post_verdict(bot, g, text, pic)                    # الكشف (للقاتل/المجنون) في التعليقات مع الحصيلة، بالصورة
                     else:
-                        try:
-                            await show(bot, g, text, None, photo=pic)
-                        except TelegramAPIError:
-                            await show(bot, g, text, None)
+                        await show_verdict(bot, g, text, pic)
                         await post_verdict(bot, g, public, pic)
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
@@ -1550,10 +1564,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             return
                 else:
                     key, pic = ("mf_skip_win", "skip_vote.jpg") if g.skip_won else ("mf_no_exec", "no_exec.jpg")   # تخطّي الأغلبية صورة خاصة، والتعادل صورته
-                    try:
-                        await show(bot, g, t(L, key), None, photo=pic)        # بصورة
-                    except TelegramAPIError:
-                        await show(bot, g, t(L, key), None)
+                    if g.scope == "channel":
+                        try:
+                            await show(bot, g, t(L, key), None, photo=pic)        # بصورة
+                        except TelegramAPIError:
+                            await show(bot, g, t(L, key), None)
+                    else:
+                        await show_verdict(bot, g, t(L, key), pic)
                     await post_verdict(bot, g, t(L, key), pic)
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
