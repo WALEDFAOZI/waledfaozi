@@ -40,7 +40,7 @@ MSG_GAP = 3.0         # ثوانٍ بين رسالتين من اللاعب نف�
 MSG_MAX = 300         # أقصى طول للرسالة
 MAX_ROUNDS = 15
 QUIET_LIMIT = 3          # جولات متتالية بلا قتل ولا طرد قبل أن يختار القدر لاعبًا يخرج
-ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯"}
+ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯", "boss": "👔", "silencer": "🤐"}
 
 
 @dataclass
@@ -60,6 +60,8 @@ class Room:
     night_picks: dict = field(default_factory=dict)     # قاتل -> هدف
     night_actions: dict = field(default_factory=dict)   # دور -> هدف
     last_protect: int | None = None
+    silenced: int | None = None                        # من سكّته المُسكِت: لا كلام ولا تصويت هذا النهار
+    last_silenced: int | None = None
     quiet: int = 0                                     # جولات متتالية بلا قتل ولا طرد
     ammo: int = M.SNIPER_AMMO                          # رصاصات القناص المتبقية
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُعاد التحقيق معهم حتى يخلص الجميع
@@ -99,11 +101,18 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
 
     async def broadcast(bot: Bot, room: Room, key: str, alive_only: bool = False, photo=None, **kw) -> None:
         kw.setdefault("alive", len(alive(room)))                                  # عدد الأحياء والمافيا المتبقين (تظهر في رسائل المراحل)
-        kw.setdefault("mafia", sum(1 for x in alive(room) if x.role == "killer"))
+        kw.setdefault("mafia", sum(1 for x in alive(room) if M.is_mafia(x.role)))
         for s in list(room.seats.values()):
             if alive_only and not s.alive:
                 continue
             await say(bot, s.uid, t(L_(s.uid), key, **kw), photo=photo)
+
+    def can_kill(room: Room, s: Seat) -> bool:
+        """القاتل دائمًا؛ الزعيم بعد موت القتلة؛ المُسكِت إذا مات كل رفاقه."""
+        if s.role == "killer":
+            return True
+        others = ("killer",) if s.role == "boss" else ("killer", "boss")
+        return s.role in ("boss", "silencer") and not any(q.alive and q.role in others for q in room.seats.values())
 
     def alive(room: Room) -> list[Seat]:
         return [s for s in room.seats.values() if s.alive]
@@ -206,7 +215,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         specials = ["detective"] + (["doctor"] if n >= 6 else []) + (["mayor"] if n >= 8 else []) + (["joker"] if n >= 10 else []) + (["sniper"] if n >= M.SNIPER_MIN else [])
         cfg = M.Config(killers=killers, specials=specials)
         uids = [uid for uid, _ in take]
-        roles = M.assign(uids, cfg, rng)
+        roles = M.assign(uids, cfg, rng, boss=True)
         seats = {uid: Seat(uid, name, roles[uid]) for uid, name in take}
         room = Room(rid=rid, seats=seats)
         rooms[rid] = room
@@ -215,13 +224,15 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         room.task = spawn(run_room(bot, room))
 
     async def send_roles(bot: Bot, room: Room) -> None:
-        mates = [s.name for s in room.seats.values() if s.role == "killer"]
+        mates = [s.name for s in room.seats.values() if M.is_mafia(s.role)]
         for s in room.seats.values():
             L = L_(s.uid)
             text = t(L, "mf_role_dm", icon=ICON[s.role], role=t(L, "mf_r_" + s.role),
                      desc=t(L, "mf_desc_" + s.role), team=t(L, "mf_team_" + M.ROLES[s.role][1]))
-            if s.role == "killer" and len(mates) > 1:
-                text += "\n" + t(L, "mo_killer_mates", names="، ".join(esc(m) for m in mates if m != s.name))
+            if M.is_mafia(s.role) and len(mates) > 1:
+                names = "، ".join(esc(q.name) + (f" ({t(L, 'mf_r_' + q.role)})" if q.role in ("boss", "silencer") else "")
+                                  for q in room.seats.values() if M.is_mafia(q.role) and q.uid != s.uid)
+                text += "\n" + t(L, "mo_killer_mates", names=names)
             await say(bot, s.uid, text, photo=f"roles/{s.role}.jpg")             # بطاقة الدور
         for s in room.seats.values():                                           # مالك البوت: زر يكشف له الأدوار في رسالة واحدة
             if ctx.is_admin(s.uid):
@@ -250,9 +261,17 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         await broadcast(bot, room, "mo_night", alive_only=False, r=room.round, s=NIGHT_SECS, photo="night_start.jpg")
         for s in ids_alive:
             L = L_(s.uid)
-            if s.role == "killer":
-                opts = [x for x in ids_alive if x.role != "killer"]
-            elif s.role == "doctor":
+            if s.role == "silencer":                          # المُسكِت: اختيار التسكيت (وقد يضرب أيضًا إذا مات رفاقه)
+                srows = [[btn(x.name[:24], f"mo:n:{room.rid}:silence:{x.uid}")] for x in ids_alive if x.uid != room.last_silenced]
+                await say(bot, s.uid, t(L, "mf_n_silence"), kb(*srows))
+            if can_kill(room, s):
+                opts = [x for x in ids_alive if not M.is_mafia(x.role)]
+                rows = [[btn(x.name[:24], f"mo:n:{room.rid}:killer:{x.uid}")] for x in opts]
+                await say(bot, s.uid, t(L, "mo_pick_killer"), kb(*rows))
+                continue
+            if s.role == "silencer":
+                continue
+            if s.role == "doctor":
                 opts = [x for x in ids_alive if x.uid != room.last_protect]
             elif s.role == "detective":
                 cands = [x for x in ids_alive if x.uid != s.uid]
@@ -272,11 +291,15 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                 break
             await asyncio.sleep(0.1)
         # إذا انتهت المهلة الزمنية، اختر تلقائياً لمن لم يختر
+        sil_alive = next((x for x in alive(room) if x.role == "silencer"), None)
+        if sil_alive and not (isinstance(room.night_actions.get("silence"), int) and room.night_actions["silence"]):
+            cands = sorted(x.uid for x in alive(room) if x.uid != room.last_silenced) or sorted(x.uid for x in alive(room))
+            room.night_actions["silence"] = rng.choice(cands)        # لم يختر: يختار البوت بالنيابة
         if not room.night_picks:
             # لا قاتل اختار: اختر هدفًا عشوائياً لأول قاتل حي
             for s in alive(room):
-                if s.role == "killer":
-                    pool = [x.uid for x in alive(room) if x.role != "killer"]
+                if can_kill(room, s):
+                    pool = [x.uid for x in alive(room) if not M.is_mafia(x.role)]
                     if pool:
                         room.night_picks[s.uid] = rng.choice(pool)
                     break
@@ -299,8 +322,10 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
 
     def _night_complete(room: Room) -> bool:
         """أول قاتل اختار ضحيته، والطبيب والمحقق (إن كانا أحياء) اختارا."""
-        if any(s.role == "killer" for s in alive(room)) and not room.night_picks:
+        if any(can_kill(room, s) for s in alive(room)) and not room.night_picks:
             return False                                 # لم يختر أي قاتل بعد
+        if any(s.role == "silencer" for s in alive(room)) and "silence" not in room.night_actions:
+            return False
         for s in alive(room):
             if s.role in ("doctor", "detective") and s.role not in room.night_actions:
                 return False
@@ -312,8 +337,8 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         """الأسبقية: رصاصة القناص أولًا؛ من أصابته لا تُنفَّذ فعلته هذه الليلة (ضربة/تحقيق)، والطبيب يسبق القناص فحمايته تسري."""
         alive_ids = {s.uid for s in alive(room)}
         roles = role_of(room)
-        killers_alive = any(s.role == "killer" for s in alive(room))
-        pool = [s.uid for s in alive(room) if s.role != "killer"]
+        killers_alive = any(can_kill(room, s) for s in alive(room))
+        pool = [s.uid for s in alive(room) if not M.is_mafia(s.role)]
         doc = room.night_actions.get("doctor")
         snipe = room.night_actions.get("sniper")
         sniper_uid = next((s.uid for s in alive(room) if s.role == "sniper"), None)
@@ -324,7 +349,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         def compute(void: set):
             picks = {k: tgt for k, tgt in room.night_picks.items() if k in alive_ids and k not in void}
             kills = M.strike_targets(picks, alive_ids, rng, killers_alive and any(
-                s.role == "killer" and s.uid not in void for s in alive(room)), pool)
+                can_kill(room, s) and s.uid not in void for s in alive(room)), pool)
             protect = {}
             if doc in alive_ids and any(s.role == "doctor" and s.alive for s in room.seats.values()):
                 protect["doctor"] = doc
@@ -338,12 +363,18 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if res.sniper and res.sniper[2] in ("mafia", "citizen"):
             rng.setstate(state)
             res = compute({res.sniper[1]})
+        gone = set(res.victims) | set(res.sniper_dead if res.sniper and res.sniper[2] in ("mafia", "citizen") else [])
+        gone.discard(res.sniper[0] if res.sniper else None)
+        sil = room.night_actions.get("silence")
+        sil_uid = next((s.uid for s in alive(room) if s.role == "silencer"), None)
+        room.silenced = sil if (sil_uid and sil_uid not in gone and isinstance(sil, int) and sil in alive_ids) else None
+        room.last_silenced = room.silenced
         if res.sniper and res.sniper[2] != "beaten":
             room.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب
         room.last_protect = doc
         return res, roles
 
-    @r.callback_query(F.data.regexp(r"^mo:n:\d+:(killer|doctor|detective|sniper):\d+$"))
+    @r.callback_query(F.data.regexp(r"^mo:n:\d+:(killer|doctor|detective|sniper|silence):\d+$"))
     async def cb_night(c: CallbackQuery):
         _, _, rid, role, tid = c.data.split(":")
         room = rooms.get(int(rid))
@@ -352,8 +383,16 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             await c.answer(t(L, "mo_late"), show_alert=True)
             return
         me = room.seats.get(uid)
-        if not me or not me.alive or me.role != role:
+        if not me or not me.alive or not (can_kill(room, me) if role == "killer" else me.role == ("silencer" if role == "silence" else role)):
             await c.answer(t(L, "mo_not_yours"), show_alert=True)
+            return
+        if role == "silence":
+            target = room.seats.get(int(tid))
+            if not target or not target.alive or target.uid == room.last_silenced:
+                await c.answer(t(L, "mo_bad_target"), show_alert=True)
+                return
+            room.night_actions["silence"] = target.uid
+            await c.answer(t(L, "mo_picked"))
             return
         if role == "sniper":                                 # 0 = لا أطلق هذه الليلة
             target = room.seats.get(int(tid))
@@ -368,7 +407,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             await c.answer(t(L, "mo_bad_target"), show_alert=True)
             return
         if role == "killer":
-            if target.role == "killer":
+            if M.is_mafia(target.role):
                 await c.answer(t(L, "mo_bad_target"), show_alert=True)
                 return
             if room.night_picks:                        # قاتل سبقه: الأسبقية لأول من اختار
@@ -382,7 +421,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                 return
             room.night_picks[uid] = target.uid
             for s2 in alive(room):                      # الباقون من المافيا يعرفون الضحية
-                if s2.role == "killer" and s2.uid != uid:
+                if M.is_mafia(s2.role) and s2.uid != uid:
                     await say(c.bot, s2.uid, t(L_(s2.uid), "mf_mate_picked", name=esc(me.name),
                                                target=esc(target.name)))
         elif role == "doctor":
@@ -423,6 +462,9 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if not me.alive:
             await m.answer(t(L, "mo_dead_talk"))
             return
+        if room.silenced == uid:
+            await m.answer(t(L, "mf_silenced_dm"), parse_mode="HTML")
+            return
         now = time.monotonic()
         if now - room.last_sent.get(uid, 0) < MSG_GAP:
             await m.answer(t(L, "mo_talk_rate"))
@@ -438,11 +480,11 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
     async def vote(bot: Bot, room: Room) -> int | None:
         room.state = "vote"
         room.votes = {}
-        alive_now = alive(room)
+        alive_now = [x for x in alive(room) if x.uid != room.silenced]       # المُسكَّت لا يصوّت (لكن يُصوَّت عليه)
         await broadcast(bot, room, "mo_vote_start", alive_only=True, s=VOTE_SECS, photo="vote.jpg")
         for s in alive_now:
             L = L_(s.uid)
-            rows = [[btn(x.name[:22], f"mo:v:{room.rid}:{x.uid}")] for x in alive_now if x.uid != s.uid]
+            rows = [[btn(x.name[:22], f"mo:v:{room.rid}:{x.uid}")] for x in alive(room) if x.uid != s.uid]
             rows.append([btn(t(L, "mf_skip"), f"mo:v:{room.rid}:0")])
             if s.role == "mayor" and not room.mayor_revealed:
                 rows.insert(0, [btn(t(L, "mo_reveal_btn"), f"mo:rv:{room.rid}")])
@@ -452,10 +494,10 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             if len(room.votes) >= len(alive_now):
                 break
             await asyncio.sleep(0.1)
-        ids = {s.uid for s in alive_now}
+        ids = {s.uid for s in alive(room)}
         # تأكد من أن الجميع صوّتوا (من لم يصوّت: صوته على نفسه)
         for uid in ids:
-            if uid not in room.votes:
+            if uid not in room.votes and uid != room.silenced:
                 room.votes[uid] = uid
         ballots = {v: tgt for v, tgt in room.votes.items() if tgt}
         out = M.vote(ids, ballots, vote_weights(room))
@@ -496,6 +538,9 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         me = room.seats.get(uid)
         if not me or not me.alive:
             await c.answer(t(L, "mo_not_alive"), show_alert=True)
+            return
+        if room.silenced == uid:
+            await c.answer(t(L, "mf_silenced_vote"), show_alert=True)
             return
         tgt = int(tid)
         if tgt and (tgt not in room.seats or not room.seats[tgt].alive or tgt == uid):
@@ -557,8 +602,14 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                                       photo="detect_town.jpg" if team_key == M.TOWN else "detect_mafia.jpg")
                 if _finished(room):
                     return await finish(bot, room)
+                if room.silenced and room.silenced in room.seats and room.seats[room.silenced].alive:
+                    await broadcast(bot, room, "mf_silenced_pub", name=esc(room.seats[room.silenced].name), photo="silenced.jpg")
+                    await say(bot, room.silenced, t(L_(room.silenced), "mf_silenced_dm"), photo="silenced.jpg")
+                else:
+                    room.silenced = None
                 await talk(bot, room)
                 out = await vote(bot, room)
+                room.silenced = None
                 if out is not None:
                     room.seats[out].alive = False
                     await say(bot, out, t(L_(out), "mf_you_voted"), photo="you_voted.jpg")
@@ -606,7 +657,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         room.seats[victim].alive = False
         room.joker_pick = victim
         await broadcast(bot, room, "mo_joker_took", name=esc(room.seats[victim].name),
-                        photo="joker_took_mafia.jpg" if room.seats[victim].role == "killer" else "joker_took.jpg")
+                        photo="joker_took_mafia.jpg" if M.is_mafia(room.seats[victim].role) else "joker_took.jpg")
 
     @r.callback_query(F.data.regexp(r"^mo:ar:\d+$"))
     async def cb_owner_roles(c: CallbackQuery):

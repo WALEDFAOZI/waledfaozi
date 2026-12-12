@@ -170,3 +170,23 @@ def test_three_quiet_rounds_make_fate_remove_a_player_in_online_mafia(monkeypatc
         for rm in list(MO.rooms.values()):
             rm.state = "done"
     run(go())
+
+
+def test_fourteen_players_get_boss_and_silencer_and_idle_silencer_is_auto_picked():
+    async def go():
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 15)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        for u in users:
+            await h.tap(u, "mo:j")
+        assert await wait_until(lambda: len(MO.rooms) == 1, 15)
+        room = next(iter(MO.rooms.values()))
+        roles = [s.role for s in room.seats.values()]
+        assert roles.count("silencer") == 1 and roles.count("boss") == 1 and roles.count("killer") == 1
+        sil = next(s for s in room.seats.values() if s.role == "silencer")
+        assert any("المُسكِت" in (c.text or "") for c in dms(h, sil.uid))
+        assert await wait_until(lambda: any("تم تسكيت" in (c.text or "") for c in dms(h, users[0].id)), 30)
+        assert await wait_until(lambda: not MO.rooms, 90)
+    run(go())
