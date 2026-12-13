@@ -1,5 +1,5 @@
 import re
-"""الشامان (يعيد قتيلًا ليلًا) والعرّاف (مافيا: يكشف دور مواطن كل ليلة)، ومن 16 لاعبًا حتى 20."""
+"""الشامان (يعيد قتيلًا ليلًا) والعرّاف (مافيا: يكشف دور مواطن كل ليلة)، من 18 لاعبًا حتى 20."""
 import random
 
 import pytest
@@ -12,7 +12,7 @@ from test_roles_flow import GROUP, dms, gcmd, group_texts
 
 
 def test_sixteen_to_twenty_players_get_four_mafia_seer_and_shaman():
-    for n in (16, 18, 20):
+    for n in (18, 19, 20):
         k, sp = M.auto_config(n)
         assert k == 4 and "shaman" in sp
         roles = M.assign(list(range(n)), M.Config(k, sp), random.Random(n), boss=True)
@@ -29,7 +29,7 @@ def test_seer_sees_a_citizen_role_and_shaman_brings_back_the_night_victim():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 17)]
+        users = [h.user(i, f"P{i}") for i in range(1, 19)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)

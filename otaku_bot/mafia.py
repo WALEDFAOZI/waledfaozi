@@ -38,7 +38,7 @@ SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cur
 MAFIA_ROLES = ("killer", "boss", "silencer", "seer")
 SILENCER_KILLERS = 2     # المُسكِت يظهر من مافيا اثنين فأكثر
 SEER_KILLERS = 4         # العرّاف يظهر من 4 مافيا فأكثر
-SHAMAN_MIN = 16          # الشامان يظهر من 16 لاعبًا (مع العرّاف)
+SHAMAN_MIN = 18          # الشامان والعرّاف يظهران من 18 لاعبًا
 SHAMAN_LAST_NIGHT = 4    # آخر ليلة يقدر فيها الشامان الإحياء
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
 
@@ -95,7 +95,7 @@ class Config:
 def auto_config(n_players: int) -> tuple[int, list[str]]:
     """إعداد تلقائي حسب عدد اللاعبين: عدد القتلة والأدوار الخاصة، ويمرّ دائمًا من التحقق."""
     n = max(MIN_PLAYERS, min(MAX_PLAYERS, n_players))
-    killers = min(MAX_KILLERS, 1 if n <= 8 else 2 if n <= 12 else 3 if n <= 15 else 4)   # 5-8: واحد؛ 9-12: اثنان؛ 13-15: ثلاثة؛ 16+: أربعة
+    killers = min(MAX_KILLERS, 1 if n <= 8 else 2 if n <= 12 else 3 if n <= 17 else 4)   # 5-8: واحد؛ 9-12: اثنان؛ 13-17: ثلاثة؛ 18+: أربعة (والعرّاف)
     specials = ["detective"] if n >= 6 else []
     if n >= 7:
         specials.append("doctor")
@@ -108,7 +108,7 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
         specials.append("journalist")
     if n >= 13:                                  # المسحور من 13 (يبقى 3 مواطنين عاديين على الأقل)
         specials.append("cursed")
-    if n >= SHAMAN_MIN:                          # الشامان من 16 (مع العرّاف عند المافيا)
+    if n >= SHAMAN_MIN:                          # الشامان من 18 (مع العرّاف عند المافيا)
         specials.append("shaman")
     Config(killers=killers, specials=specials).validate(n)
     return killers, specials

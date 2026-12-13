@@ -328,7 +328,7 @@ def test_five_to_eight_players_get_one_killer():
 def test_killers_never_exceed_four_and_twenty_players_is_the_cap():
     for n in range(5, 21):
         assert 1 <= M.auto_config(n)[0] <= 4
-    assert M.auto_config(15)[0] == 3 and M.auto_config(16)[0] == 4
+    assert M.auto_config(17)[0] == 3 and M.auto_config(18)[0] == 4
     assert M.MAX_PLAYERS == 20
     try:
         M.Config(killers=5, specials=[]).validate(20)
