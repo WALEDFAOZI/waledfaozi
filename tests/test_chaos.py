@@ -28,6 +28,7 @@ def fast():
     MG.LOBBY_SECS, MG.NIGHT_SECS, MG.DAY_SECS, MG.DISCUSS_SECS, MG.EDIT_GAP, MG.COOLDOWN_SECS = 2, 1.2, 1.2, 0.5, 0.1, 0
     MG.MAX_ROUNDS = 4
     MG.JOKER_SECS = 2
+    MG.JUDGE_SECS = 1
     names = ("NEXT_SECS", "ASK_SECS", "ANSWER_SECS", "VOTE_SECS", "CHOOSE_SECS", "REVOTE_SECS", "GUESS_SECS", "LOBBY_SECS", "EDIT_GAP", "COOLDOWN_SECS", "ROUNDS")
     sold = {n: getattr(SG, n) for n in names}
     SG.NEXT_SECS = SG.ASK_SECS = SG.ANSWER_SECS = SG.VOTE_SECS = SG.CHOOSE_SECS = SG.REVOTE_SECS = SG.GUESS_SECS = 2
@@ -38,6 +39,7 @@ def fast():
     for n, v in sold.items():
         setattr(SG, n, v)
     MG.JOKER_SECS = 60
+    MG.JUDGE_SECS = 30
     MG.games.clear(); SG.games.clear()
 
 
@@ -60,6 +62,33 @@ def test_mafia_survives_random_taps_and_always_ends(seed):
                 await h.say(u, f"/start mf_{g.gid}")
             await ch.tap(GROUP.id, f"mf:s:{g.gid}", users[0])
             deadline = asyncio.get_event_loop().time() + 35
+            while GROUP.id in MG.games and asyncio.get_event_loop().time() < deadline:
+                await ch.step()
+                await asyncio.sleep(0.02)
+            ended = await until(lambda: GROUP.id not in MG.games or MG.games[GROUP.id].state in ("done", "lobby"), 15)
+            for t in [x for x in MG.games.values() if x.task and not x.task.done()]:
+                t.task.cancel()
+            assert not ec.errors, ec.errors[:3]
+            assert ended, "اللعبة علقت ولم تنتهِ"
+    run(go())
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_mafia_19_players_all_new_roles_survives_chaos(seed):
+    async def go():
+        with ErrorCatcher() as ec:
+            h = Harness()
+            users = [h.user(i, f"P{i}") for i in range(1, 20)]
+            for u in users:
+                h.db.upsert_user(u.id, u.first_name)
+            ch = Chaos(h, users, GROUP, seed)
+            await ch.say(users[0], "/mafia")
+            g = MG.games.get(GROUP.id)
+            assert g, "اللعبة لم تبدأ"
+            for u in users:
+                await h.say(u, f"/start mf_{g.gid}")
+            await ch.tap(GROUP.id, f"mf:s:{g.gid}", users[0])
+            deadline = asyncio.get_event_loop().time() + 60
             while GROUP.id in MG.games and asyncio.get_event_loop().time() < deadline:
                 await ch.step()
                 await asyncio.sleep(0.02)
