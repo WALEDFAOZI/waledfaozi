@@ -1987,10 +1987,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             try:
                 await bot.send_message(
                     uid, t(Lu, "mf_sub_new", name=esc(g.host_name)), parse_mode="HTML",
-                    reply_markup=kb([btn(t(Lu, "mf_join"), url=f"https://t.me/{g.me}?start=mf_{g.gid}", style="success")],
-                                    [btn(t(Lu, "mf_sub_off_btn"), f"mfn:off:{g.chat_id}")]))
+                    reply_markup=kb([btn(t(Lu, "mf_join"), url=f"https://t.me/{g.me}?start=mf_{g.gid}", style="success")]))
             except TelegramAPIError:
                 pass
+            db.set_setting(k, "0")                           # تنبيه واحد فقط: ينتهي الاشتراك بعد أول لعبة جديدة
             await asyncio.sleep(0.05)
 
     def busy_or_cool(chat_id: int) -> str | None:
@@ -2118,18 +2118,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except (TypeError, ValueError):
             return
         db.set_setting(SUB_KEY.format(chat=chat, uid=m.from_user.id), "1")
-        await m.answer(t(L, "mf_sub_ok"), parse_mode="HTML",
-                       reply_markup=kb([btn(t(L, "mf_sub_off_btn"), f"mfn:off:{chat}")]))
-
-    @pm.callback_query(F.data.startswith("mfn:off:"))
-    async def cb_sub_off(c: CallbackQuery):
-        L = db.get_lang(c.from_user.id)
-        try:
-            chat = int(c.data.split(":", 2)[2])
-        except ValueError:
-            return await c.answer()
-        db.set_setting(SUB_KEY.format(chat=chat, uid=c.from_user.id), "0")
-        await c.answer(t(L, "mf_sub_off_done"), show_alert=True)
+        await m.answer(t(L, "mf_sub_ok"), parse_mode="HTML")
 
     @pm.message(CommandStart(deep_link=True, magic=F.args.startswith("mf_")))
     async def on_join_start(m: Message):

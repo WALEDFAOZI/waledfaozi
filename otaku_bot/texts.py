@@ -2556,3 +2556,6 @@ for _k, _ar, _en in (
     ("mf_sub_off_done", "🔕 تم إيقاف التنبيه.", "🔕 Alerts stopped."),
 ):
     T["ar"][_k], T["en"][_k] = _ar, _en
+
+T["ar"]["mf_sub_ok"] = "🔔 تمام! بنرسل لك هنا مرة وحدة لما تبدأ لعبة مافيا جديدة في هذا المكان."
+T["en"]["mf_sub_ok"] = "🔔 Done! I'll message you here once when a new mafia game starts in that place."
