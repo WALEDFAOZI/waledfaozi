@@ -108,6 +108,51 @@ def test_idle_shaman_is_auto_picked_on_the_last_allowed_night():
         M.SHAMAN_LAST_NIGHT = old
 
 
+def test_shaman_pending_pick_is_confirmed_for_him_on_the_last_night():
+    async def go():
+        M.SHAMAN_LAST_NIGHT = 2
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 501)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 30)
+        by = {u.id: u for u in users}
+        role = lambda r: next(p for p in g.players.values() if p.role == r)
+        killer, seer, shaman, doctor = role("killer"), role("seer"), role("shaman"), role("doctor")
+        citizens = [p for p in g.players.values() if p.role == "citizen"]
+        victim, seen = citizens[0], citizens[1]
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{victim.uid}")
+        await h.tap(by[seer.uid], f"mf:n:{g.gid}:seer:{seen.uid}")
+        await h.tap(by[doctor.uid], f"mf:n:{g.gid}:doctor:{seer.uid}")
+        await h.tap(by[seer.uid], f"mf:n:{g.gid}:seer:{killer.uid}")       # لا يفحص رفاقه
+        assert g.night_actions["seer"] == seen.uid
+        assert await wait_until(lambda: g.round == 2 and g.state == "night", 40)
+        assert any("الرؤيا" in x and seen.name in x and "مواطن" in x for x in [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls if getattr(c, "chat_id", None) == seer.uid])
+        assert victim.uid in g.night_dead and not victim.alive
+        # الليلة 2: الشامان يعيد القتيل (بتأكيد)، والمافيا تضرب مواطنًا آخر
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{citizens[2].uid}")
+        await h.tap(by[shaman.uid], f"mf:n:{g.gid}:shaman:{victim.uid}")          # ضغط الاسم ولم يؤكد
+        assert "shaman" not in g.night_actions and g.shaman_pending == victim.uid
+        assert await wait_until(lambda: g.shaman_used, 40)
+        assert victim.alive and victim.role == "citizen"
+        news = [x for x in group_texts(h) if "قام" in x and "بإعادة" in x]
+        assert news and victim.name in news[-1] and "الشامان" in news[-1]
+        assert not re.search(re.escape(shaman.name) + r"(?!\d)", news[-1])   # اسم لاعب الشامان لا يظهر في الخبر
+        g.task.cancel()
+    old = M.SHAMAN_LAST_NIGHT
+    try:
+        run(go())
+    finally:
+        M.SHAMAN_LAST_NIGHT = old
+
+
 def test_shaman_cannot_revive_the_cursed():
     import otaku_bot.mafia_game as G
     g = G.Game.__new__(G.Game)
@@ -188,8 +233,9 @@ def test_judge_breaks_a_tie_from_private_chat():
             assert await wait_until(lambda: g.judge_ev is not None, 20)
             await h.tap(by[judge.uid], f"mf:j:{g.gid}:{b.uid}")
             assert await wait_until(lambda: not g.players[b.uid].alive, 20)
-            texts = [x for x in group_texts(h) if "القاضي" in x]
-            assert texts and not any(re.search(re.escape(judge.name) + r"(?!\d)", x) for x in texts)
+            texts = [x for x in group_texts(h) if "رجع الحكم" in x or "حكم القاضي" in x]
+            bad = [x[:200] for x in texts if re.search(re.escape(judge.name) + r"(?!\d)", x)]
+            assert texts and not bad, bad
         finally:
             MG.JUDGE_SECS = old
             g.task.cancel()
@@ -247,3 +293,11 @@ def test_poison_is_announced_without_the_poisoner_and_kills_after_two_nights():
         assert dead and target.name in dead[-1] and "مواطن" in dead[-1]
         g.task.cancel()
     run(go())
+
+
+def test_poisoner_must_choose_at_seven_or_fewer_alive():
+    g = MG.Game.__new__(MG.Game)
+    g.players = {i: MG.Player(i, f"P{i}", role="citizen") for i in range(1, 9)}
+    assert not MG.poison_forced(g)      # 8 أحياء
+    g.players[8].alive = False
+    assert MG.poison_forced(g)          # 7 أحياء

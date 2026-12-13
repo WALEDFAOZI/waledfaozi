@@ -2374,7 +2374,7 @@ T["ar"]["mf_help_roles"] = (
 "🎖 <b>العمدة:</b> يكشف نفسه مرة فيُحسب صوته بصوتين.\n"
 "🎯 <b>القناص:</b> رصاصتان طوال اللعبة، يطلق ليلًا أو يمتنع. إن أصاب مافيا مات المصاب، وإن أصاب مواطنًا مات هو والمصاب. الطبيب يحمي من الرصاصة.\n"
 "🃏 <b>المجنون:</b> من المواطنين. إن طُرد بالتصويت يسحب معه لاعبًا خلال 60 ثانية، وإلا يختار القدر.\n"
-"🧪 <b>المسمّم (من 18 لاعبًا):</b> مرة واحدة يضع سمًّا في طعام لاعب: يُعلن الخبر اسم الضحية دون ذكر المسمّم، وتموت الضحية بعد ليلتين ويُكشف دورها.\n"
+"🧪 <b>المسمّم (من 18 لاعبًا):</b> مرة واحدة يضع سمًّا في طعام لاعب: يُعلن الخبر اسم الضحية دون ذكر المسمّم، وتموت الضحية بعد ليلتين ويُكشف دورها. إذا بقي 7 أحياء أو أقل يلزمه الاختيار، وإن لم يختر يختار البوت عنه.\n"
 "⚖️ <b>القاضي (من 18 لاعبًا):</b> إن تعادل لاعبان أو أكثر على الأعلى أصواتًا، يرجع الحكم إليه: يختار من الخاص من يُطرد بينهم أو يتجاهل. الخبر العلني لا يذكر اسمه. إن مات فلا حكم، ويبقى التعادل بلا طرد.\n"
 "🕯 <b>الشامان (من 18 لاعبًا):</b> مرة واحدة في اللعبة، حتى الليلة الرابعة، يعيد لاعبًا قُتل ليلًا (بالمافيا أو القناص أو اللعنة). لا يعيد من طُرد بالتصويت. يُعلن رجوعه في الصباح ويبقى دوره سرًّا. إن مات قبل الاستخدام تسقط قدرته.\n"
 "🧑 <b>المواطن:</b> بلا قدرة، قوته في النقاش والتصويت.\n\n"
@@ -2405,7 +2405,7 @@ T["en"]["mf_help_roles"] = (
 "🎖 <b>Mayor:</b> reveals once; their vote then counts twice.\n"
 "🎯 <b>Sniper:</b> two bullets for the whole game, shoots at night or holds fire. Mafia hit: the target dies. Citizen hit: both die. The doctor protects from the bullet.\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player along within 60 seconds, otherwise fate picks.\n"
-"🧪 <b>Poisoner (from 18 players):</b> once per game puts poison in a player's food: the news names the victim without naming the poisoner, and the victim dies after two nights with their role revealed.\n"
+"🧪 <b>Poisoner (from 18 players):</b> once per game puts poison in a player's food: the news names the victim without naming the poisoner, and the victim dies after two nights with their role revealed. With 7 or fewer players left they must choose, and the bot picks for them if they don't.\n"
 "⚖️ <b>Judge (from 18 players):</b> if two or more players tie for the most votes, the verdict goes to the Judge, who picks privately who is expelled among them or ignores it. The public news never names them. If they die, there is no ruling and the tie means no expulsion.\n"
 "🕯 <b>Shaman (from 18 players):</b> once per game, up to night 4, brings back a player killed at night (by the mafia, the sniper or the curse), never someone voted out. The return is announced in the morning and the role stays secret. If they die before using it, the power is lost.\n"
 "🧑 <b>Citizen:</b> no power; strength in discussion and voting.\n\n"
@@ -2534,5 +2534,11 @@ for _k, _ar, _en in (
     ("mf_poison_you", "☠️ <b>سُمّ طعامك!</b>\nستموت بعد ليلتين ويُكشف دورك. أمامك يومان لتفعل ما تقدر عليه.", "☠️ <b>Your food was poisoned!</b>\nYou will die in two nights and your role will be revealed. You have two days to do what you can."),
     ("mf_poison_done", "🧪 تم وضع السم في طعام <b>{name}</b>. يموت بعد ليلتين.", "🧪 Poison was put in <b>{name}</b>'s food. They die in two nights."),
     ("mf_poison_death", "☠️ <b>「 مات بالسم! 」</b>\nسقط <b>{name}</b> ميتًا بعد أن سُمّ طعامه… وكان دوره: <b>{role}</b>.", "☠️ <b>「 Died of poison! 」</b>\n<b>{name}</b> collapsed after the poison in their food took effect… their role was <b>{role}</b>."),
+):
+    T["ar"][_k], T["en"][_k] = _ar, _en
+
+for _k, _ar, _en in (
+    ("mf_po_must", "🧪 بقي 7 أحياء أو أقل، لا تخطّي: اختر من تسمّمه.", "🧪 Seven or fewer players are left, no skipping: pick whom to poison."),
+    ("mf_n_poisoner_last", "🧪 بقي 7 أحياء أو أقل، ولا تخطّي: اختر من تضع السم في طعامه. إن لم تختر يختار البوت عنك:", "🧪 Seven or fewer players are left, no skipping: pick whose food to poison. If you don't, the bot picks for you:"),
 ):
     T["ar"][_k], T["en"][_k] = _ar, _en
