@@ -2,7 +2,7 @@
 
 محرّك المجموعة والقناة (mafia_game.py) لا يُمسّ. هنا نفس القواعد الأساسية (من mafia.py) مع
 عرض يناسب الأونلاين: كل لاعب يتلقى الحالة في الخاص، والنقاش نصّ يصل للجميع باسم المرسل.
-الأدوار: قاتل، محقق، طبيب (من 6)، عمدة (من 8)، مجنون (من 12)، ومواطن. نفس شروط المجموعة.
+الأدوار: قاتل، محقق (من 6)، طبيب (من 7)، عمدة (من 8)، مجنون (من 12)، ومواطن. نفس شروط المجموعة.
 """
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ VOTE_SECS = 60
 MSG_GAP = 3.0         # ثوانٍ بين رسالتين من اللاعب نفسه
 MSG_MAX = 300         # أقصى طول للرسالة
 MAX_ROUNDS = 15
+ONLINE_SPECIALS = ("detective", "doctor", "mayor", "joker", "sniper")   # أدوار الأونلاين (الباقي في القروب والقناة فقط)
 QUIET_LIMIT = 3          # جولات متتالية بلا قتل ولا طرد قبل أن يختار القدر لاعبًا يخرج
 ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯", "boss": "👔", "silencer": "🤐"}
 
@@ -211,8 +212,8 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         counter[0] += 1
         rid = counter[0]
         n = len(take)
-        killers = M.auto_config(max(MIN_PLAYERS, n))[0]
-        specials = ["detective"] + (["doctor"] if n >= 6 else []) + (["mayor"] if n >= 8 else []) + (["joker"] if n >= 10 else []) + (["sniper"] if n >= M.SNIPER_MIN else [])
+        killers, auto_specials = M.auto_config(max(MIN_PLAYERS, n))       # نفس أرقام القروب، بدون أدوار الصحفي/المسحور/18+
+        specials = [x for x in auto_specials if x in ONLINE_SPECIALS]
         cfg = M.Config(killers=killers, specials=specials)
         uids = [uid for uid, _ in take]
         roles = M.assign(uids, cfg, rng, boss=True)
