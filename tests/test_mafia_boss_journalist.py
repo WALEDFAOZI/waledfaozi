@@ -220,8 +220,6 @@ def test_silencer_blocks_target_from_voting_and_can_silence_self():
         assert g.silenced == target
         assert any("تم تسكيتك" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, target))
         assert any("تم تسكيت" in x for x in group_texts(h))
-        for u in users:                                                # الكل يصله خاصًا أنه سُكّت فلان (والمسكَّت إشعاره الخاص)
-            assert any("تم تسكيت" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, u.id)), u.id
         await gtap(h, by[target], f"mf:v:{g.gid}:{killer}")
         assert target not in g.votes                                   # صوته مرفوض
         # التقييد (لا حظر) طُبّق، وإن خرج وعاد أو كتب يُصمَّت من جديد

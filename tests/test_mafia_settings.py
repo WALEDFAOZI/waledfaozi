@@ -91,7 +91,8 @@ def test_morning_vote_dms_link_to_the_vote_and_non_voters_are_announced():
         assert await wu(lambda: g.voting, 15)
         assert g.day_mid is not None
         for u in [u for u in users if g.players[u.id].alive]:   # كل حي تلقّى رسالة فيها زر يفتح التصويت
-            dm = [c for c in dms_to(h, u.id) if "التصويت الصباحي" in (c.text or "")]
+            dm = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and c.chat_id == u.id
+                  and "التصويت الصباحي" in (c.text or "")]          # رسالة «بدأ النهار» تتحوّل إلى رسالة التصويت
             assert dm, u.first_name
             urls = [b.url for row in dm[-1].reply_markup.inline_keyboard for b in row if b.url]
             assert urls and f"/{g.day_mid}" in urls[0] and urls[0].startswith("https://t.me/")
