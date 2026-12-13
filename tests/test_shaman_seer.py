@@ -1,0 +1,65 @@
+import re
+"""الشامان (يعيد قتيلًا ليلًا) والعرّاف (مافيا: يكشف دور مواطن كل ليلة)، ومن 16 لاعبًا حتى 20."""
+import random
+
+import pytest
+
+from harness import Harness, run
+from otaku_bot import mafia as M
+from otaku_bot import mafia_game as MG
+from test_mafia_game import fast, wait_until  # noqa: F401  (fixture + helper)
+from test_roles_flow import GROUP, dms, gcmd, group_texts
+
+
+def test_sixteen_to_twenty_players_get_four_mafia_seer_and_shaman():
+    for n in (16, 18, 20):
+        k, sp = M.auto_config(n)
+        assert k == 4 and "shaman" in sp
+        roles = M.assign(list(range(n)), M.Config(k, sp), random.Random(n), boss=True)
+        vals = list(roles.values())
+        assert {"killer", "silencer", "boss", "seer", "shaman"} <= set(vals) and vals.count("citizen") >= 3
+    assert "shaman" not in M.auto_config(15)[1] and M.auto_config(15)[0] == 3
+    with pytest.raises(M.ConfigError):
+        M.Config(4, []).validate(21)
+    assert M.is_mafia("seer") and not M.is_mafia("shaman")
+
+
+def test_seer_sees_a_citizen_role_and_shaman_brings_back_the_night_victim():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 17)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 501)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 30)
+        by = {u.id: u for u in users}
+        role = lambda r: next(p for p in g.players.values() if p.role == r)
+        killer, seer, shaman, doctor = role("killer"), role("seer"), role("shaman"), role("doctor")
+        citizens = [p for p in g.players.values() if p.role == "citizen"]
+        victim, seen = citizens[0], citizens[1]
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{victim.uid}")
+        await h.tap(by[seer.uid], f"mf:n:{g.gid}:seer:{seen.uid}")
+        await h.tap(by[doctor.uid], f"mf:n:{g.gid}:doctor:{seer.uid}")
+        await h.tap(by[seer.uid], f"mf:n:{g.gid}:seer:{killer.uid}")       # لا يفحص رفاقه
+        assert g.night_actions["seer"] == seen.uid
+        assert await wait_until(lambda: g.round == 2 and g.state == "night", 40)
+        assert any("الرؤيا" in x and seen.name in x and "مواطن" in x for x in [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls if getattr(c, "chat_id", None) == seer.uid])
+        assert victim.uid in g.night_dead and not victim.alive
+        # الليلة 2: الشامان يعيد القتيل (بتأكيد)، والمافيا تضرب مواطنًا آخر
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{citizens[2].uid}")
+        await h.tap(by[shaman.uid], f"mf:n:{g.gid}:shaman:{victim.uid}")
+        await h.tap(by[shaman.uid], f"mf:nc:{g.gid}:shaman:{victim.uid}")
+        assert g.night_actions.get("shaman") == victim.uid
+        assert await wait_until(lambda: g.shaman_used, 40)
+        assert victim.alive and victim.role == "citizen"
+        news = [x for x in group_texts(h) if "قام" in x and "بإعادة" in x]
+        assert news and victim.name in news[-1] and "الشامان" in news[-1]
+        assert not re.search(re.escape(shaman.name) + r"(?!\d)", news[-1])   # اسم لاعب الشامان لا يظهر في الخبر
+        g.task.cancel()
+    run(go())

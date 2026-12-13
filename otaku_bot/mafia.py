@@ -30,11 +30,16 @@ ROLES = {
     "journalist": ("الصحفي", TOWN),
     "cursed": ("المسحور", TOWN),                # إن قتلته المافيا ليلًا يسحب القاتل معه
     "silencer": ("المُسكِت", MAFIA),            # من المافيا: يقتل مع القتلة، ويسكّت لاعبًا (يمنعه من الكتابة والتصويت) طوال النهار
+    "shaman": ("الشامان", TOWN),                # مرة واحدة حتى الليلة 4: يعيد لاعبًا قُتل ليلًا إلى الحياة
+    "seer": ("العرّاف", MAFIA),                 # من المافيا: يكشف كل ليلة دور مواطن واحد، ولا يقتل إلا بعد موت بقية المافيا
     "boss": ("زعيم المافيا", MAFIA),            # من المافيا لكن يبدو مواطنًا للمحقق والصحفي، ولا يقتل إلا بعد موت كل القتلة
 }
-SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed")   # فريدة: لا يتكرر أي منها
-MAFIA_ROLES = ("killer", "boss", "silencer")
+SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "shaman")   # فريدة: لا يتكرر أي منها
+MAFIA_ROLES = ("killer", "boss", "silencer", "seer")
 SILENCER_KILLERS = 2     # المُسكِت يظهر من مافيا اثنين فأكثر
+SEER_KILLERS = 4         # العرّاف يظهر من 4 مافيا فأكثر
+SHAMAN_MIN = 16          # الشامان يظهر من 16 لاعبًا (مع العرّاف)
+SHAMAN_LAST_NIGHT = 4    # آخر ليلة يقدر فيها الشامان الإحياء
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
 
 
@@ -53,8 +58,8 @@ SNIPER_MIN = 10          # القناص يظهر من 10 لاعبين
 SNIPER_AMMO = 2          # رصاصتان في اللعبة كلها
 MIN_CITIZENS = 3
 MIN_PLAYERS = 5
-MAX_PLAYERS = 15
-MAX_KILLERS = 3          # أقصى عدد قتلة مهما كان عدد اللاعبين
+MAX_PLAYERS = 20
+MAX_KILLERS = 4          # أقصى عدد قتلة مهما كان عدد اللاعبين
 
 
 class ConfigError(ValueError):
@@ -90,7 +95,7 @@ class Config:
 def auto_config(n_players: int) -> tuple[int, list[str]]:
     """إعداد تلقائي حسب عدد اللاعبين: عدد القتلة والأدوار الخاصة، ويمرّ دائمًا من التحقق."""
     n = max(MIN_PLAYERS, min(MAX_PLAYERS, n_players))
-    killers = min(MAX_KILLERS, 1 if n <= 8 else 2 if n <= 12 else 3)     # 5-8: واحد؛ 9-12: اثنان؛ 13+: ثلاثة (بحد أقصى 3)
+    killers = min(MAX_KILLERS, 1 if n <= 8 else 2 if n <= 12 else 3 if n <= 15 else 4)   # 5-8: واحد؛ 9-12: اثنان؛ 13-15: ثلاثة؛ 16+: أربعة
     specials = ["detective"] if n >= 6 else []
     if n >= 7:
         specials.append("doctor")
@@ -103,6 +108,8 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
         specials.append("journalist")
     if n >= 13:                                  # المسحور من 13 (يبقى 3 مواطنين عاديين على الأقل)
         specials.append("cursed")
+    if n >= SHAMAN_MIN:                          # الشامان من 16 (مع العرّاف عند المافيا)
+        specials.append("shaman")
     Config(killers=killers, specials=specials).validate(n)
     return killers, specials
 
@@ -115,9 +122,11 @@ def assign(player_ids: list[int], cfg: Config, rng: random.Random, boss: bool = 
     roles: dict[int, str] = {}
     for uid in ids[: cfg.killers]:
         roles[uid] = "killer"
-    if boss and cfg.killers >= SILENCER_KILLERS:  # مافيا اثنان: قاتل + مُسكِت؛ ثلاثة: قاتل + مُسكِت + زعيم
+    if boss and cfg.killers >= SILENCER_KILLERS:  # مافيا اثنان: قاتل + مُسكِت؛ ثلاثة: + زعيم؛ أربعة: + عرّاف
         if cfg.killers >= BOSS_KILLERS:
             roles[ids[cfg.killers - 1]] = "boss"
+        if cfg.killers >= SEER_KILLERS:
+            roles[ids[2]] = "seer"
         roles[ids[1]] = "silencer"
     rest = ids[cfg.killers:]
     for uid, role in zip(rest, cfg.specials):
@@ -259,8 +268,8 @@ def name_taken(names, name: str) -> bool:
     return any(" ".join((n or "").split()).casefold() == key for n in names)
 
 
-TOWN_ORDER = ("citizen", "detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed")   # ترتيب ظهورها حسب عدد اللاعبين
-MAFIA_ORDER = ("killer", "silencer", "boss")
+TOWN_ORDER = ("citizen", "detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "shaman")   # ترتيب ظهورها حسب عدد اللاعبين
+MAFIA_ORDER = ("killer", "silencer", "boss", "seer")
 
 
 def apply_pref(roles: dict[int, str], uid: int, pref: str, rng: random.Random, locked=()) -> None:
