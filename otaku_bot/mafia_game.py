@@ -1254,7 +1254,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await post_discuss(bot, g, text, photo="shaman_revive.jpg")
         if g.scope != "channel":
             for u in list(g.players):
-                if (g.gid, u) not in MUTED:
+                if (g.gid, u) not in MUTED and u != back.uid:     # العائد له رسالته الخاصة تصله حتى لو أغلق إشعارات اللعبة
                     await dm(bot, u, text, None, photo="shaman_revive.jpg")
         await dm(bot, back.uid, t(db.get_lang(back.uid), "mf_revived_dm"), None, photo="shaman_revive.jpg")
         await dm(bot, shaman.uid, t(db.get_lang(shaman.uid), "mf_shaman_done", name=esc(back.name)), None, photo="shaman_used.jpg")
