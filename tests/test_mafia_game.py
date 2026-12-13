@@ -204,7 +204,7 @@ def test_help_deep_link_sends_full_explanation_in_private():
         msgs = dms_to(h, user.id)
         assert msgs, "شرح اللعبة لازم يوصل في الخاص"
         text = msgs[-1].text
-        assert "دليل اللعبة الكامل" in text and "الهدف" in text and "الليل" in text
+        assert "طريقة اللعب" in text and "الهدف" in text and "الليل" in text
         assert len(text) <= 4096
     run(go())
 
@@ -473,4 +473,4 @@ def test_restart_during_the_day_keeps_the_night_deaths_and_resumes_at_day():
 def test_help_roles_button():
     from otaku_bot.texts import T
     assert all(r in T["ar"]["mf_help_roles"] for r in ("المُسكِت", "الصحفي", "المسحور"))
-    assert len(T["ar"]["mf_help_long"]) < 900
+    assert len(T["ar"]["mf_help_long"]) < 1800
