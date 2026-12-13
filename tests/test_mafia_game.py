@@ -14,10 +14,12 @@ GROUP = Chat(id=-2001, type="supergroup", title="شلة المافيا")
 @pytest.fixture(autouse=True)
 def fast():
     old = (MG.LOBBY_SECS, MG.NIGHT_SECS, MG.DAY_SECS, MG.DISCUSS_SECS, MG.EDIT_GAP, MG.COOLDOWN_SECS)
+    old_judge, MG.JUDGE_SECS = MG.JUDGE_SECS, 1
     MG.LOBBY_SECS, MG.NIGHT_SECS, MG.DAY_SECS, MG.DISCUSS_SECS, MG.EDIT_GAP, MG.COOLDOWN_SECS = 4, 3, 3, 1, 0.2, 0
     MG.games.clear()
     yield
     MG.LOBBY_SECS, MG.NIGHT_SECS, MG.DAY_SECS, MG.DISCUSS_SECS, MG.EDIT_GAP, MG.COOLDOWN_SECS = old
+    MG.JUDGE_SECS = old_judge
     MG.games.clear()
 
 

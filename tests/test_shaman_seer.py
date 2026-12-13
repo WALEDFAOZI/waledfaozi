@@ -149,7 +149,7 @@ def _tie_game(kill_judge: bool):
         MG.JUDGE_SECS = 6
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 15)]
+        users = [h.user(i, f"P{i}") for i in range(1, 19)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -206,4 +206,44 @@ def test_dead_judge_means_no_final_verdict_on_a_tie():
         finally:
             MG.JUDGE_SECS = old
             g.task.cancel()
+    run(go())
+
+
+def test_poison_is_announced_without_the_poisoner_and_kills_after_two_nights():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 501)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 30)
+        by = {u.id: u for u in users}
+        role = lambda r: next(p for p in g.players.values() if p.role == r)
+        killer, poisoner = role("killer"), role("poisoner")
+        citizens = [p for p in g.players.values() if p.role == "citizen"]
+        target, k1, k2 = citizens[0], citizens[1], citizens[2]
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{k1.uid}")
+        await h.tap(by[poisoner.uid], f"mf:n:{g.gid}:poisoner:{target.uid}")
+        await h.tap(by[poisoner.uid], f"mf:nc:{g.gid}:poisoner:{target.uid}")
+        assert g.night_actions.get("poisoner") == target.uid
+        assert await wait_until(lambda: g.poison is not None, 40)
+        assert target.alive and g.poison == (target.uid, 3) and g.poison_used
+        news = [x for x in group_texts(h) if "تم وضع سم" in x]
+        assert news and target.name in news[-1]
+        assert not re.search(re.escape(poisoner.name) + r"(?!\d)", news[-1])
+        assert await wait_until(lambda: g.round == 2 and g.state == "night", 40)
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{k2.uid}")
+        doctor = role("doctor")
+        await h.tap(by[doctor.uid], f"mf:n:{g.gid}:doctor:{target.uid}")         # الطبيب يحاول حماية المسمَّم: لا ينفع
+        assert await wait_until(lambda: g.round == 3 and g.state == "night", 60)
+        assert await wait_until(lambda: not target.alive, 40)
+        dead = [x for x in group_texts(h) if "مات بالسم" in x]
+        assert dead and target.name in dead[-1] and "مواطن" in dead[-1]
+        g.task.cancel()
     run(go())
