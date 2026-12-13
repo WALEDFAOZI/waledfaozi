@@ -239,7 +239,7 @@ def shaman_options(g: Game) -> list[Player]:
     """الأموات الذين يقدر الشامان إحياءهم: قُتلوا ليلًا فقط، وهو حيّ، ولم يستخدم قدرته، وحتى الليلة 4."""
     if g.shaman_used or g.round > M.SHAMAN_LAST_NIGHT or not any(p.role == "shaman" and p.alive for p in g.players.values()):
         return []
-    return [q for u in g.night_dead if (q := g.players.get(u)) and not q.alive]
+    return [q for u in g.night_dead if (q := g.players.get(u)) and not q.alive and q.role != "cursed"]    # المسحور لا يُعاد
 
 
 def silencer_alive(g: Game) -> bool:
@@ -1243,7 +1243,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not shaman or g.shaman_used or not isinstance(sh, int) or not sh or sh not in g.night_dead:
             return
         back = g.players.get(sh)
-        if not back or back.alive:
+        if not back or back.alive or back.role == "cursed":
             return
         back.alive = True
         g.shaman_used = True

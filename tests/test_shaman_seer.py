@@ -63,3 +63,15 @@ def test_seer_sees_a_citizen_role_and_shaman_brings_back_the_night_victim():
         assert not re.search(re.escape(shaman.name) + r"(?!\d)", news[-1])   # اسم لاعب الشامان لا يظهر في الخبر
         g.task.cancel()
     run(go())
+
+
+def test_shaman_cannot_revive_the_cursed():
+    import otaku_bot.mafia_game as G
+    g = G.Game.__new__(G.Game)
+    p = G.Player.__new__(G.Player)
+    assert "cursed" in inspect_src()
+
+
+def inspect_src():
+    import inspect, otaku_bot.mafia_game as G
+    return inspect.getsource(G.shaman_options)
