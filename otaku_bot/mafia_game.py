@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramAPIError
-from aiogram.filters import Command, CommandStart
-from aiogram.types import BufferedInputFile, CallbackQuery, ChatPermissions, Message, ReplyParameters
+from aiogram.filters import Command, CommandStart, StateFilter
+from aiogram.types import ReactionTypeEmoji, BufferedInputFile, CallbackQuery, ChatPermissions, Message, ReplyParameters
 
 from . import mafia as M
 from . import progress
@@ -1473,7 +1473,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         if M.is_mafia(p.role) and killer_count > 1:            # المافيا (القتلة والزعيم) يعرفون بعض
                             mates = [esc(q.name) + (f" ({t(L, 'mf_r_' + q.role)})" if q.role in ("boss", "silencer") else "")
                                      for q in g.players.values() if M.is_mafia(q.role) and q.uid != p.uid]
-                            text += "\n" + t(L, "mo_killer_mates", names="، ".join(mates))
+                            text += "\n" + t(L, "mo_killer_mates", names="، ".join(mates)) + "\n" + t(L, "mf_mafia_chat_hint")
                         ok = await dm(bot, p.uid, text, photo=f"roles/{p.role}.jpg" if L == "ar" else None)   # بطاقة الدور (عربي)
                         if not ok:
                             failed.append(p.uid)
@@ -2632,6 +2632,43 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g = new_game(chat_id, "channel", c.from_user.id, title or "القناة", None, None, db.group_lang(chat_id))
         if await open_lobby(c.bot, g):
             await c.message.answer(t(L, "mf_channel_started"))
+
+    MAFIA_LAST: dict[int, float] = {}                      # آخر رسالة من كل لاعب مافيا (حد السرعة)
+
+    @pm.message(F.chat.type == "private", F.text, StateFilter(None))
+    async def on_mafia_chat(m: Message):
+        """لاعب المافيا يكتب في خاص البوت أثناء اللعبة فتصل رسالته لبقية المافيا الأحياء باسمه."""
+        text = (m.text or "").strip()
+        uid = m.from_user.id if m.from_user else 0
+        if not text or text.startswith("/"):
+            raise SkipHandler()
+        g = next((x for x in games.values() if x.state in ("night", "day", "joker") and not x.gone
+                  and uid in x.players and x.players[uid].alive and M.is_mafia(x.players[uid].role)), None)
+        if not g:
+            raise SkipHandler()
+        mates = [q for q in g.players.values() if q.alive and q.uid != uid and M.is_mafia(q.role)]
+        if not mates:
+            raise SkipHandler()
+        L = db.get_lang(uid)
+        now = time.monotonic()
+        if now - MAFIA_LAST.get(uid, 0) < 2:
+            await m.answer(t(L, "mo_talk_rate"))
+            return
+        if len(text) > 300:
+            await m.answer(t(L, "mo_talk_long", n=300))
+            return
+        MAFIA_LAST[uid] = now
+        me = g.players[uid]
+        for q in mates:
+            try:
+                await m.bot.send_message(q.uid, t(db.get_lang(q.uid), "mf_mafia_say", name=esc(me.name), text=esc(text)),
+                                         parse_mode="HTML", protect_content=True)
+            except TelegramAPIError:
+                pass
+        try:
+            await m.react([ReactionTypeEmoji(emoji="👍")])
+        except Exception:  # noqa: BLE001
+            pass
 
     root.include_router(msgs)
     root.include_router(cbs)
