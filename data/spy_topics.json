@@ -1,0 +1,416 @@
+{
+ "animals": [
+  [
+   "أسد",
+   "Lion",
+   "Lion"
+  ],
+  [
+   "نمر",
+   "Tiger",
+   "Tiger"
+  ],
+  [
+   "فيل",
+   "Elephant",
+   "African elephant"
+  ],
+  [
+   "زرافة",
+   "Giraffe",
+   "Giraffe"
+  ],
+  [
+   "قرد",
+   "Monkey",
+   "Monkey"
+  ],
+  [
+   "دب",
+   "Bear",
+   "Brown bear"
+  ],
+  [
+   "ذئب",
+   "Wolf",
+   "Gray wolf"
+  ],
+  [
+   "ثعلب",
+   "Fox",
+   "Red fox"
+  ],
+  [
+   "حصان",
+   "Horse",
+   "Horse"
+  ],
+  [
+   "جمل",
+   "Camel",
+   "Dromedary"
+  ],
+  [
+   "كلب",
+   "Dog",
+   "Dog"
+  ],
+  [
+   "قطة",
+   "Cat",
+   "Cat"
+  ],
+  [
+   "أرنب",
+   "Rabbit",
+   "European rabbit"
+  ],
+  [
+   "بطريق",
+   "Penguin",
+   "Emperor penguin"
+  ],
+  [
+   "دلفين",
+   "Dolphin",
+   "Bottlenose dolphin"
+  ],
+  [
+   "حوت",
+   "Whale",
+   "Blue whale"
+  ],
+  [
+   "قرش",
+   "Shark",
+   "Great white shark"
+  ],
+  [
+   "تمساح",
+   "Crocodile",
+   "Nile crocodile"
+  ],
+  [
+   "ثعبان",
+   "Snake",
+   "Snake"
+  ],
+  [
+   "نسر",
+   "Eagle",
+   "Bald eagle"
+  ],
+  [
+   "ببغاء",
+   "Parrot",
+   "Parrot"
+  ],
+  [
+   "باندا",
+   "Panda",
+   "Giant panda"
+  ],
+  [
+   "كنغر",
+   "Kangaroo",
+   "Red kangaroo"
+  ],
+  [
+   "حمار وحشي",
+   "Zebra",
+   "Plains zebra"
+  ],
+  [
+   "فهد",
+   "Cheetah",
+   "Cheetah"
+  ],
+  [
+   "غوريلا",
+   "Gorilla",
+   "Gorilla"
+  ],
+  [
+   "فرس النهر",
+   "Hippo",
+   "Hippopotamus"
+  ],
+  [
+   "وحيد القرن",
+   "Rhino",
+   "Rhinoceros"
+  ],
+  [
+   "بقرة",
+   "Cow",
+   "Cattle"
+  ],
+  [
+   "خروف",
+   "Sheep",
+   "Sheep"
+  ]
+ ],
+ "countries": [
+  [
+   "السعودية",
+   "Saudi Arabia",
+   "sa"
+  ],
+  [
+   "مصر",
+   "Egypt",
+   "eg"
+  ],
+  [
+   "الإمارات",
+   "UAE",
+   "ae"
+  ],
+  [
+   "المغرب",
+   "Morocco",
+   "ma"
+  ],
+  [
+   "العراق",
+   "Iraq",
+   "iq"
+  ],
+  [
+   "الأردن",
+   "Jordan",
+   "jo"
+  ],
+  [
+   "تركيا",
+   "Turkey",
+   "tr"
+  ],
+  [
+   "اليابان",
+   "Japan",
+   "jp"
+  ],
+  [
+   "الصين",
+   "China",
+   "cn"
+  ],
+  [
+   "الهند",
+   "India",
+   "in"
+  ],
+  [
+   "أمريكا",
+   "USA",
+   "us"
+  ],
+  [
+   "بريطانيا",
+   "United Kingdom",
+   "gb"
+  ],
+  [
+   "فرنسا",
+   "France",
+   "fr"
+  ],
+  [
+   "ألمانيا",
+   "Germany",
+   "de"
+  ],
+  [
+   "إيطاليا",
+   "Italy",
+   "it"
+  ],
+  [
+   "إسبانيا",
+   "Spain",
+   "es"
+  ],
+  [
+   "البرازيل",
+   "Brazil",
+   "br"
+  ],
+  [
+   "الأرجنتين",
+   "Argentina",
+   "ar"
+  ],
+  [
+   "روسيا",
+   "Russia",
+   "ru"
+  ],
+  [
+   "كوريا الجنوبية",
+   "South Korea",
+   "kr"
+  ],
+  [
+   "كندا",
+   "Canada",
+   "ca"
+  ],
+  [
+   "أستراليا",
+   "Australia",
+   "au"
+  ],
+  [
+   "المكسيك",
+   "Mexico",
+   "mx"
+  ],
+  [
+   "البرتغال",
+   "Portugal",
+   "pt"
+  ],
+  [
+   "هولندا",
+   "Netherlands",
+   "nl"
+  ],
+  [
+   "سويسرا",
+   "Switzerland",
+   "ch"
+  ],
+  [
+   "اليونان",
+   "Greece",
+   "gr"
+  ],
+  [
+   "قطر",
+   "Qatar",
+   "qa"
+  ],
+  [
+   "الكويت",
+   "Kuwait",
+   "kw"
+  ],
+  [
+   "لبنان",
+   "Lebanon",
+   "lb"
+  ]
+ ],
+ "players": [
+  [
+   "ميسي",
+   "Lionel Messi"
+  ],
+  [
+   "رونالدو",
+   "Cristiano Ronaldo"
+  ],
+  [
+   "نيمار",
+   "Neymar"
+  ],
+  [
+   "مبابي",
+   "Kylian Mbappé"
+  ],
+  [
+   "هالاند",
+   "Erling Haaland"
+  ],
+  [
+   "محمد صلاح",
+   "Mohamed Salah"
+  ],
+  [
+   "بنزيما",
+   "Karim Benzema"
+  ],
+  [
+   "زيدان",
+   "Zinedine Zidane"
+  ],
+  [
+   "مارادونا",
+   "Diego Maradona"
+  ],
+  [
+   "بيليه",
+   "Pelé"
+  ],
+  [
+   "رونالدينيو",
+   "Ronaldinho"
+  ],
+  [
+   "إنييستا",
+   "Andrés Iniesta"
+  ],
+  [
+   "بيكهام",
+   "David Beckham"
+  ],
+  [
+   "مودريتش",
+   "Luka Modrić"
+  ],
+  [
+   "ليفاندوفسكي",
+   "Robert Lewandowski"
+  ],
+  [
+   "دي بروين",
+   "Kevin De Bruyne"
+  ],
+  [
+   "فينيسيوس",
+   "Vinícius Júnior"
+  ],
+  [
+   "بيلينغهام",
+   "Jude Bellingham"
+  ],
+  [
+   "سواريز",
+   "Luis Suárez"
+  ],
+  [
+   "إبراهيموفيتش",
+   "Zlatan Ibrahimović"
+  ],
+  [
+   "تيري هنري",
+   "Thierry Henry"
+  ],
+  [
+   "كاكا",
+   "Kaká"
+  ],
+  [
+   "بوفون",
+   "Gianluigi Buffon"
+  ],
+  [
+   "سيرجيو راموس",
+   "Sergio Ramos"
+  ],
+  [
+   "سون هيونغ مين",
+   "Son Heung-min"
+  ],
+  [
+   "لامين يامال",
+   "Lamine Yamal"
+  ],
+  [
+   "تشافي",
+   "Xavi"
+  ]
+ ]
+}
