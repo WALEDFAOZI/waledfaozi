@@ -345,3 +345,30 @@ def test_player_name_changes_are_picked_up_at_the_start_of_each_night():
         assert g.players[3].name == "Moayad Ali" and g.players[2].name == "P2"   # المعدَّل يتحدث، وغيره كما هو
         g.task.cancel()
     run(go())
+
+
+def test_mafia_member_message_in_private_reaches_only_mafia_mates():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 95)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
+        by = {u.id: u for u in users}
+        k = next(p for p in g.players.values() if p.role == "killer")
+        s_ = next(p for p in g.players.values() if p.role == "silencer")
+        cit = next(p for p in g.players.values() if p.role == "citizen")
+        await h.say(by[k.uid], "نصوت على سارة")
+        assert any("يقول" in (c.text or "") and "نصوت على سارة" in (c.text or "") and k.name in (c.text or "")
+                   for c in dms(h, s_.uid))
+        assert not any("نصوت على سارة" in (c.text or "") for c in dms(h, cit.uid))
+        await h.say(by[cit.uid], "مرحبا")
+        assert not any("مرحبا" in (c.text or "") for c in dms(h, s_.uid))
+    run(go())

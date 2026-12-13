@@ -455,10 +455,17 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         text = m.text or ""
         uid = m.from_user.id
         room = rooms.get(user_room.get(uid, -1))
-        if text.startswith("/") or not room or room.state != "talk":
+        if text.startswith("/") or not room or room.state not in ("talk", "night", "vote"):
             raise SkipHandler()
         L = L_(uid)
         me = room.seats[uid]
+        if room.state != "talk":                          # الليل والتصويت: رسالة المافيا تصل لزملائها فقط
+            mates = [x for x in alive(room) if x.uid != uid and M.is_mafia(x.role)]
+            if not me.alive or not M.is_mafia(me.role) or not mates or len(text) > MSG_MAX:
+                raise SkipHandler()
+            for x in mates:
+                await say(m.bot, x.uid, t(L_(x.uid), "mf_mafia_say", name=esc(me.name), text=esc(text)))
+            return
         if not me.alive:
             await m.answer(t(L, "mo_dead_talk"))
             return

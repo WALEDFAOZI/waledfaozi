@@ -2299,3 +2299,9 @@ T["ar"]["mf_cfg_head_general"] = "─── ⚙️ إعدادات عامة ─�
 T["en"]["mf_cfg_head_general"] = "─── ⚙️ General settings ───"
 T["ar"]["mf_cfg_head_roles"] = "─── 🎭 إعدادات أدوار اللاعبين ───"
 T["en"]["mf_cfg_head_roles"] = "─── 🎭 Player roles settings ───"
+
+for _k,_ar,_en in (
+ ("mf_mafia_say","🔪 <b>{name}</b> يقول: {text}","🔪 <b>{name}</b> says: {text}"),
+ ("mf_mafia_chat_hint","💬 اكتب هنا في الخاص أي رسالة وتصل لزملائك المافيا فقط.","💬 Type any message here and only your mafia mates get it."),
+):
+    T["ar"][_k]=_ar; T["en"][_k]=_en
