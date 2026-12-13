@@ -47,6 +47,7 @@ LOBBY_SECS = 300
 NIGHT_SECS = 60        # قتل المافيا
 DISCUSS_SECS = 120    # نقاش الصباح قبل فتح التصويت
 DAY_SECS = 60         # التصويت
+POISON_FORCE_AT = 7   # المسمّم يلزمه الاختيار حين يبلغ عدد الأحياء 7 أو أقل
 JUDGE_SECS = 30       # مهلة القاضي لحسم التعادل
 MAX_ROUNDS = 15
 JOKER_SECS = 60          # مهلة اختيار المجنون لمن يسحبه معه
@@ -149,6 +150,8 @@ class Game:
     seer_checked: list = field(default_factory=list)  # من كشفهم العرّاف في هذه الدورة
     judge_ev: object = None           # حدث انتظار حكم القاضي (غير محفوظ)
     judge_pick: int | None = None     # من اختاره القاضي (0 = تجاهل)
+    poison_pending: int | None = None  # اسم ضغطه المسمّم ولم يؤكده بعد
+    shaman_pending: int | None = None  # اسم ضغطه الشامان ولم يؤكده بعد (يُؤكَّد عنه في آخر ليلة)
     judge_note: str = ""              # نص خاص لنتيجة اليوم حين تدخّل القاضي أو غاب
     poison_used: bool = False         # المسمّم وضع سمّه (مرة واحدة)
     poison: tuple | None = None       # (الضحية، رقم الليلة التي يموت صباحها)
@@ -246,6 +249,11 @@ def shaman_options(g: Game) -> list[Player]:
     if g.shaman_used or g.round > M.SHAMAN_LAST_NIGHT or not any(p.role == "shaman" and p.alive for p in g.players.values()):
         return []
     return [q for u in g.night_dead if (q := g.players.get(u)) and not q.alive and q.role != "cursed"]    # المسحور لا يُعاد
+
+
+def poison_forced(g: Game) -> bool:
+    """بلغ عدد الأحياء 7 أو أقل: لا تخطّي للمسمّم، ويختار البوت عنه إن لم يفعل."""
+    return len(alive_players(g)) <= POISON_FORCE_AT
 
 
 def poison_options(g: Game) -> list[Player]:
@@ -760,7 +768,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     rows.append([btn(t(L, "mf_jr_skip"), f"mf:n:{g.gid}:shaman:0")])
             elif p.role == "poisoner" and poison_options(g):
                 rows = [[btn(q.name[:24], f"mf:n:{g.gid}:poisoner:{q.uid}")] for q in poison_options(g)]
-                rows.append([btn(t(L, "mf_jr_skip"), f"mf:n:{g.gid}:poisoner:0")])
+                if not poison_forced(g):                              # من 7 أحياء فأقل: لازم يختار
+                    rows.append([btn(t(L, "mf_jr_skip"), f"mf:n:{g.gid}:poisoner:0")])
             elif p.role == "doctor":
                 rows = [[btn(q.name[:24], f"mf:n:{g.gid}:doctor:{q.uid}")] for q in alive if q.uid != g.last_protect]
             elif p.role == "detective":
@@ -775,7 +784,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 rows.append([btn(t(L, "mf_sn_skip"), f"mf:n:{g.gid}:sniper:0")])
             else:
                 continue
-            text = t(L, "mf_n_killer" if can_kill(g, p) else "mf_n_shaman_last" if p.role == "shaman" and g.round >= M.SHAMAN_LAST_NIGHT else f"mf_n_{p.role}")
+            text = t(L, "mf_n_killer" if can_kill(g, p) else "mf_n_poisoner_last" if p.role == "poisoner" and poison_forced(g) else "mf_n_shaman_last" if p.role == "shaman" and g.round >= M.SHAMAN_LAST_NIGHT else f"mf_n_{p.role}")
             if p.role == "sniper":
                 text += "\n" + t(L, "mf_n_sniper_ammo", n=g.ammo)
             if can_kill(g, p) and mayor_warn:
@@ -812,10 +821,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
             opts = [q.uid for q in seer_options(g)]
             if opts:
                 g.night_actions["seer"] = rng.choice(sorted(opts))
-        if g.round >= M.SHAMAN_LAST_NIGHT and "shaman" not in g.night_actions:       # آخر ليلة مسموحة ولم يقرر الشامان: يختار البوت عنه
+        if poison_forced(g) and "poisoner" not in g.night_actions:                  # 7 أحياء فأقل: يؤكد البوت ما ضغطه المسمّم، وإلا يختار عنه
+            opts = [q.uid for q in poison_options(g)]
+            if opts:
+                g.night_actions["poisoner"] = g.poison_pending if g.poison_pending in opts else rng.choice(sorted(opts))
+        if g.round >= M.SHAMAN_LAST_NIGHT and "shaman" not in g.night_actions:       # آخر ليلة مسموحة ولم يؤكد الشامان: نؤكد ما ضغطه، وإلا يختار البوت عنه
             opts = [q.uid for q in shaman_options(g)]
             if opts:
-                g.night_actions["shaman"] = rng.choice(sorted(opts))
+                g.night_actions["shaman"] = g.shaman_pending if g.shaman_pending in opts else rng.choice(sorted(opts))
         if "doctor" not in g.night_actions:
             opts = [q.uid for q in alive_players(g) if q.uid != g.last_protect]
             if opts:
@@ -927,8 +940,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         pick, g.judge_ev = g.judge_pick, None
         if pick and pick in tied and g.players[pick].alive:
             ruled = t(L, "mf_judge_ruled")
-            await show(bot, g, ruled, None)
-            await post_discuss(bot, g, ruled)
+            await show(bot, g, ruled, None, photo="judge_ruled.jpg")
+            await post_discuss(bot, g, ruled, photo="judge_ruled.jpg")
             return pick
         g.judge_note = "mf_judge_ignored"
         return None
@@ -1777,7 +1790,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             await finish_safe(bot, g, w)
                             return
                 else:
-                    key, pic = ("mf_skip_win", "skip_vote.jpg") if g.skip_won else (g.judge_note or "mf_no_exec", "no_exec.jpg")   # تخطّي الأغلبية صورة خاصة، والتعادل صورته
+                    key, pic = ("mf_skip_win", "skip_vote.jpg") if g.skip_won else (g.judge_note or "mf_no_exec", "judge_ignored.jpg" if g.judge_note == "mf_judge_ignored" else "no_exec.jpg")   # تخطّي الأغلبية صورة خاصة، والتعادل صورته
                     if g.scope == "channel":
                         try:
                             await show(bot, g, t(L, key), None, photo=pic)        # بصورة
@@ -2578,6 +2591,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """أول ضغطة: تتحول الرسالة إلى سؤال تأكيد (نعم / رجوع)، ونحفظ الأصل لنرجعه."""
         L = db.get_lang(c.from_user.id)
         CONFIRM_BACK[(g.gid, c.from_user.id, role)] = (c.message.html_text or c.message.text or ".", c.message.reply_markup)
+        if role == "shaman":
+            g.shaman_pending = tp.uid
+        elif role == "poisoner":
+            g.poison_pending = tp.uid
         try:
             await c.message.edit_text(t(L, "mf_confirm_" + role, name=esc(tp.name)), parse_mode="HTML", reply_markup=kb(
                 [btn(t(L, "mf_confirm_yes"), f"mf:nc:{g.gid}:{role}:{tp.uid}"), btn(t(L, "mf_confirm_no"), f"mf:nb:{g.gid}:{role}:0")]))
@@ -2614,6 +2631,11 @@ def build_mafia_router(ctx: Ctx) -> Router:
     @pm.callback_query(F.data.regexp(r"^mf:nb:\d+:(sniper|journalist|shaman|poisoner):0$"))
     async def cb_night_back(c: CallbackQuery):
         _, _, gid, role, _ = c.data.split(":")
+        if role in ("shaman", "poisoner"):
+            gg = next((x for x in games.values() if x.gid == int(gid)), None)
+            if gg:
+                gg.shaman_pending = None                      # تراجع: لا نؤكد عنه
+                gg.poison_pending = None
         await restore_night_message(c, int(gid), role)
         await c.answer()
 
@@ -2696,6 +2718,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if role == "poisoner":                                # 0 = تخطّي؛ سمّ واحد في اللعبة
             if g.poison_used:
                 await c.answer(t(L, "mf_po_used"), show_alert=True)
+                return
+            if not target and poison_forced(g):
+                await c.answer(t(L, "mf_po_must"), show_alert=True)
                 return
             if target and (not tp or not tp.alive or tp not in poison_options(g)):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
