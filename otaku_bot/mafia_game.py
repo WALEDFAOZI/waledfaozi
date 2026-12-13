@@ -1048,7 +1048,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if out is None and tally:
             top = max(tally.values())
             tied = [u for u, n in tally.items() if n == top and u in alive_ids]
-            if len(tied) >= 2 and skips < top:                  # تعادل بين لاعبين أو أكثر: يرجع الحكم للقاضي
+            if (len(tied) >= 2 and skips <= top) or (tied and skips == top):   # تعادل بين لاعبين أو أكثر، أو بين لاعب والتخطّي: يرجع الحكم للقاضي
                 out = await judge_decides(bot, g, tied)
         return out
 

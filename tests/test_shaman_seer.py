@@ -242,6 +242,46 @@ def test_judge_breaks_a_tie_from_private_chat():
     run(go())
 
 
+def test_judge_rules_even_when_the_tie_is_between_a_player_and_skip():
+    from test_mafia_boss_journalist import gtap
+
+    async def go():
+        MG.games.clear()
+        old = MG.JUDGE_SECS
+        MG.JUDGE_SECS = 6
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 501)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        try:
+            assert await wait_until(lambda: g.state == "night" and g.round == 1, 30)
+            judge = next(p for p in g.players.values() if p.role == "judge")
+            by = {u.id: u for u in users}
+            killer = next(p for p in g.players.values() if p.role == "killer")
+            victim = next(p for p in g.players.values() if p.role == "citizen")
+            await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{victim.uid}")
+            assert await wait_until(lambda: g.voting, 40), g.state
+            alive = [p for p in g.players.values() if p.alive and p.uid != judge.uid]
+            a, v1, v2, s1, s2 = alive[:5]
+            await gtap(h, by[v1.uid], f"mf:v:{g.gid}:{a.uid}")
+            await gtap(h, by[v2.uid], f"mf:v:{g.gid}:{a.uid}")
+            await gtap(h, by[s1.uid], f"mf:v:{g.gid}:0")
+            await gtap(h, by[s2.uid], f"mf:v:{g.gid}:0")
+            assert await wait_until(lambda: g.judge_ev is not None, 30)      # لاعب = تخطّي: يرجع الحكم للقاضي
+            await h.tap(by[judge.uid], f"mf:j:{g.gid}:{a.uid}")
+            assert await wait_until(lambda: not g.players[a.uid].alive, 20)
+        finally:
+            MG.JUDGE_SECS = old
+            g.task.cancel()
+    run(go())
+
+
 def test_dead_judge_means_no_final_verdict_on_a_tie():
     async def go():
         h, g, judge, by, a, b, old = await _tie_game(True)()

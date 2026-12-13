@@ -2323,7 +2323,7 @@ T["ar"]["mf_help_long"] = (
 "🗳 <b>4) التصويت (دقيقة):</b> كل حي يصوّت على من يشك فيه أو «تخطّي».\n\n"
 "⚖️ <b>نتيجة التصويت</b>\n"
 "• يُطرد صاحب الأصوات الأكثر.\n"
-"• التعادل على الأعلى، أو غلبة «تخطّي» = لا أحد يُطرد، إلا إذا كان في اللعبة <b>قاضٍ</b> حيّ: يرجع إليه الحكم فيختار من الخاص من يُطرد من المتعادلين أو يتجاهل. إن مات القاضي فلا حكم.\n"
+"• التعادل على الأعلى، أو غلبة «تخطّي» = لا أحد يُطرد. لكن إن كان في اللعبة <b>قاضٍ</b> حيّ وحصل تعادل (بين لاعبين، أو بين لاعب و«تخطّي») يرجع إليه الحكم فيختار من الخاص من يُطرد أو يتجاهل. إن مات القاضي فلا حكم.\n"
 "• من لا يصوّت يُحسب صوته على نفسه. ومن سُكِّت لا يصوّت.\n\n"
 "🌙 <b>أولوية الليل</b>\n"
 "1️⃣ حماية الطبيب  2️⃣ رصاصة القناص  3️⃣ ضربة المافيا.\n"
@@ -2350,7 +2350,7 @@ T["en"]["mf_help_long"] = (
 "🗳 <b>4) Voting (1 min):</b> every living player votes for a suspect or «Skip».\n\n"
 "⚖️ <b>Vote result</b>\n"
 "• Most votes is out.\n"
-"• A tie for first, or «Skip» winning = nobody is out, unless a living <b>Judge</b> is in the game: the verdict goes back to them, and they privately pick who among the tied is out, or ignore it. If the Judge is dead, there is no ruling.\n"
+"• A tie for first, or «Skip» winning = nobody is out. But if a living <b>Judge</b> is in the game and there is a tie (between players, or between a player and «Skip»), the verdict goes back to them: they privately pick who is out, or skip. If the Judge is dead, there is no ruling.\n"
 "• Not voting counts as a vote for yourself. A silenced player can't vote.\n\n"
 "🌙 <b>Night priority</b>\n"
 "1️⃣ Doctor's protection  2️⃣ Sniper's bullet  3️⃣ Mafia strike.\n"
@@ -2378,7 +2378,7 @@ T["ar"]["mf_help_roles"] = (
 "🎯 <b>القناص:</b> رصاصتان طوال اللعبة، يطلق ليلًا أو يمتنع. إن أصاب مافيا مات المصاب، وإن أصاب مواطنًا مات هو والمصاب. الطبيب يحمي من الرصاصة.\n"
 "🃏 <b>المجنون:</b> من المواطنين. إن طُرد بالتصويت يسحب معه لاعبًا خلال 60 ثانية، وإلا يختار القدر.\n"
 "🧪 <b>المسمّم (من 18 لاعبًا):</b> مرة واحدة يضع سمًّا في طعام لاعب: يُعلن الخبر اسم الضحية دون ذكر المسمّم، وتموت الضحية بعد ليلتين ويُكشف دورها، ولا يعالجها الطبيب ولا الشامان، ولو مات قبل الموعد فلا يُعلن موته مرة ثانية. إذا بقي 7 أحياء أو أقل يلزمه الاختيار، وإن لم يختر يختار البوت عنه.\n"
-"⚖️ <b>القاضي (من 18 لاعبًا):</b> إن تعادل لاعبان أو أكثر على الأعلى أصواتًا، يرجع الحكم إليه: يختار من الخاص من يُطرد بينهم أو يتجاهل. الخبر العلني لا يذكر اسمه. إن مات فلا حكم، ويبقى التعادل بلا طرد.\n"
+"⚖️ <b>القاضي (من 18 لاعبًا):</b> إن تعادل لاعبان أو أكثر على الأعلى أصواتًا، أو تعادل لاعب مع «تخطّي»، يرجع الحكم إليه: يختار من الخاص من يُطرد أو يتخطّى. الخبر العلني لا يذكر اسمه. إن مات فلا حكم، ويبقى التعادل بلا طرد.\n"
 "🕯 <b>الشامان (من 18 لاعبًا):</b> مرة واحدة في اللعبة، حتى الليلة الرابعة، يعيد لاعبًا قُتل ليلًا (بالمافيا أو القناص أو اللعنة). لا يعيد من طُرد بالتصويت ولا المسحور ولا من مات بالسم. يُعلن رجوعه في الصباح ويبقى دوره سرًّا. له تخطٍّ في الليالي الأولى، لكن في الليلة الرابعة لا تخطّي: إن لم يؤكد اختياره يؤكده البوت عنه أو يختار عنه. إن مات قبل الاستخدام تسقط قدرته.\n"
 "🧑 <b>المواطن:</b> بلا قدرة، قوته في النقاش والتصويت.\n\n"
 "📊 <b>الأدوار حسب عدد اللاعبين</b>\n"
@@ -2410,7 +2410,7 @@ T["en"]["mf_help_roles"] = (
 "🎯 <b>Sniper:</b> two bullets for the whole game, shoots at night or holds fire. Mafia hit: the target dies. Citizen hit: both die. The doctor protects from the bullet.\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player along within 60 seconds, otherwise fate picks.\n"
 "🧪 <b>Poisoner (from 18 players):</b> once per game puts poison in a player's food: the news names the victim without naming the poisoner, and the victim dies after two nights with their role revealed; neither the Doctor nor the Shaman can cure it, and if the victim dies earlier it isn't announced again. With 7 or fewer players left they must choose, and the bot picks for them if they don't.\n"
-"⚖️ <b>Judge (from 18 players):</b> if two or more players tie for the most votes, the verdict goes to the Judge, who picks privately who is expelled among them or ignores it. The public news never names them. If they die, there is no ruling and the tie means no expulsion.\n"
+"⚖️ <b>Judge (from 18 players):</b> if two or more players tie for the most votes, or a player ties with «Skip», the verdict goes to the Judge, who picks privately who is expelled or skips. The public news never names them. If they die, there is no ruling and the tie means no expulsion.\n"
 "🕯 <b>Shaman (from 18 players):</b> once per game, up to night 4, brings back a player killed at night (by the mafia, the sniper or the curse), never someone voted out, nor the Cursed, nor anyone who died of poison. The return is announced in the morning and the role stays secret. Skipping is allowed in the early nights, but not on night 4: if they haven't confirmed, the bot confirms their pick or chooses for them. If they die before using it, the power is lost.\n"
 "🧑 <b>Citizen:</b> no power; strength in discussion and voting.\n\n"
 "📊 <b>Roles by player count</b>\n"
@@ -2516,8 +2516,8 @@ for _k, _ar, _en in (
 
 for _k, _ar, _en in (
     ("mf_r_judge", "القاضي", "Judge"),
-    ("mf_desc_judge", "⚖️ أنت القاضي، من المواطنين. لا قدرة لك ليلًا. إذا تعادل لاعبان أو أكثر على الأعلى أصواتًا، يرجع الحكم إليك: تصلك رسالة خاصة تختار فيها من يُطرد منهم، أو تتجاهل فلا يُطرد أحد. إن مت قبل التعادل فلا حكم بعدك.", "⚖️ You're the Judge, on the citizens' side. No night power. If two or more players tie for the most votes, the verdict comes back to you: you get a private message to choose who is expelled among them, or ignore it and nobody is expelled. If you die first, nobody breaks ties."),
-    ("mf_judge_back", "⚖️ <b>「 تعادل الأصوات! 」</b>\nتعادل المتهمون على الأعلى أصواتًا، فرجع الحكم إلى <b>القاضي</b>… يقدر أن يحكم بين المتعادلين أو يتجاهل.", "⚖️ <b>「 Tied vote! 」</b>\nThe accused tied for the most votes, so the verdict goes back to the <b>Judge</b>… who may rule between them or ignore it."),
+    ("mf_desc_judge", "⚖️ أنت القاضي، من المواطنين. لا قدرة لك ليلًا. إذا تعادل لاعبان أو أكثر على الأعلى أصواتًا (أو لاعب مع «تخطّي»)، يرجع الحكم إليك: تصلك رسالة خاصة تختار فيها من يُطرد، أو تتجاهل فلا يُطرد أحد. إن مت قبل التعادل فلا حكم بعدك.", "⚖️ You're the Judge, on the citizens' side. No night power. If two or more players tie for the most votes (or a player ties with «Skip»), the verdict comes back to you: you get a private message to choose who is expelled, or ignore it and nobody is expelled. If you die first, nobody breaks ties."),
+    ("mf_judge_back", "⚖️ <b>「 تعادل الأصوات! 」</b>\nتعادلت الأصوات على الأعلى، فرجع الحكم إلى <b>القاضي</b>… يقدر أن يحكم أو يتجاهل.", "⚖️ <b>「 Tied vote! 」</b>\nThe votes tied at the top, so the verdict goes back to the <b>Judge</b>… who may rule or ignore it."),
     ("mf_judge_dm", "⚖️ <b>「 رجع الحكم إليك 」</b>\nتعادل هؤلاء على الأعلى أصواتًا. اختر من يُطرد، أو تجاهل فلا يُطرد أحد. إن لم تختر يُعتبر تجاهلًا:", "⚖️ <b>「 The verdict is yours 」</b>\nThese players tied for the most votes. Choose who is expelled, or ignore and nobody is. No choice counts as ignoring:"),
     ("mf_judge_skip", "تجاهل الحكم", "Ignore"),
     ("mf_judge_saved", "تم تسجيل حكمك", "Your verdict is recorded"),
