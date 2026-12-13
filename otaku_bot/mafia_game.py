@@ -111,6 +111,7 @@ class Game:
     from_rematch: bool = False
     show_votes: bool = False          # يُظهر في حصيلة التصويت من صوّت على من (يضبطه المضيف)
     reveal_death: bool = False        # إظهار دور القتيل/المطرود في الإعلان (افتراضيًا مخفي)
+    day_dms: dict = field(default_factory=dict)   # رسائل «بدأ النهار» الخاصة (تتحوّل لرسالة التصويت)
     day_mid: int | None = None        # رسالة التصويت الحالية (تُحدَّث مع كل صوت)
     day_text: str = ""
     news: list = field(default_factory=list)  # القناة: أخبار الجولة (رقم الجولة، النص) تُرسل خاصًّا للمشاركين
@@ -1161,8 +1162,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if not rows:
                 return
             try:
-                await bot.send_message(p.uid, t(Lp, "mf_discuss_dm", s=g.discuss_secs), parse_mode="HTML", protect_content=True,
-                                       reply_markup=kb(*rows))
+                sent = await bot.send_message(p.uid, t(Lp, "mf_discuss_dm", s=g.discuss_secs), parse_mode="HTML", protect_content=True,
+                                              reply_markup=kb(*rows))
+                g.day_dms[p.uid] = sent.message_id
             except TelegramAPIError:
                 pass
 
@@ -1174,6 +1176,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if not rows:
                 return
             try:
+                old_mid = g.day_dms.pop(p.uid, None)          # نحدّث رسالة بداية النهار نفسها بدل رسالة جديدة
+                if old_mid:
+                    try:
+                        await bot.edit_message_text(t(Lp, "mf_vote_dm"), chat_id=p.uid, message_id=old_mid, parse_mode="HTML",
+                                                    reply_markup=kb(*rows))
+                        continue
+                    except TelegramAPIError:
+                        pass
                 await bot.send_message(p.uid, t(Lp, "mf_vote_dm"), parse_mode="HTML", protect_content=True, reply_markup=kb(*rows))
             except TelegramAPIError:
                 pass                                        # لم يبدأ البوت بالخاص
@@ -1305,10 +1315,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await show(bot, g, text, None, photo="silenced.jpg")
         await post_discuss(bot, g, text, photo="silenced.jpg")
         await dm(bot, uid, t(db.get_lang(uid), "mf_silenced_dm"), None, photo="silenced.jpg")
-        if g.scope != "channel":                            # في القناة تصل الأخبار خاصةً أصلًا؛ في المجموعة نرسله خاصًا لبقية اللاعبين
-            for u in list(g.players):
-                if u != uid and (g.gid, u) not in MUTED:
-                    await dm(bot, u, text, None, photo="silenced.jpg")
         save_state(g)
 
     async def poison_phase(bot: Bot, g: Game, gone: set) -> bool:
