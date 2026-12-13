@@ -422,7 +422,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 pass
         return await bot.send_message(chat_id, text, parse_mode="HTML", reply_markup=markup, **kw)
 
-    CHANNEL_CAP = 1000
 
     def channel_body(g: Game) -> str:
         """رسالة القناة: الحالة الحالية فقط (وسطر النقاش)، بلا سجل قديم. أثناء اللعب: عدد المافيا المتبقين."""
@@ -2101,8 +2100,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.players[uid] = Player(uid, m.from_user.full_name)
         g.dirty = True
-        await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML",
-                       reply_markup=kb([btn(t(L, "mf_leave"), f"mf:lp:{g.gid}", style="danger"), btn(t(L, "mf_help_btn"), "mf:hl")]))
+        rows = [[btn(t(L, "mf_leave"), f"mf:lp:{g.gid}", style="danger"), btn(t(L, "mf_help_btn"), "mf:hl")]]
+        if g.discuss_url:                                    # القناة: سطر كامل أخير يودي لتعليقات المنشور
+            rows.append([btn(t(L, "btn_go_discuss"), url=g.discuss_url)])
+        else:                                                # المجموعة: يودي لرسالة اللعبة في المجموعة
+            rows += await msg_rows(m.bot, g.chat_id, g.live, "btn_go_discuss", L)
+        await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML", reply_markup=kb(*rows))
         if uid in ROLE_PICKERS:                              # لاعب مميّز: رسالة خاصة لاختيار الفريق قبل انتهاء الوقت
             await m.answer(t(L, "mf_pick_team"), parse_mode="HTML", reply_markup=pick_team_kb(g, L))
         if len(g.players) == M.MAX_PLAYERS:                 # اكتمل الحد الأقصى: تبدأ اللعبة مباشرة
