@@ -138,3 +138,72 @@ def test_seer_buttons_exclude_dead_mates_and_already_checked():
 def test_last_night_shaman_has_no_skip_button():
     src = __import__("inspect").getsource(MG)
     assert "g.round < M.SHAMAN_LAST_NIGHT" in src and "mf_sh_must" in src
+
+
+def _tie_game(kill_judge: bool):
+    from test_mafia_boss_journalist import gtap
+
+    async def go():
+        MG.games.clear()
+        old = MG.JUDGE_SECS
+        MG.JUDGE_SECS = 6
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 15)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 501)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 30)
+        judge = next(p for p in g.players.values() if p.role == "judge")
+        by = {u.id: u for u in users}
+        killer = next(p for p in g.players.values() if p.role == "killer")
+        victim = judge if kill_judge else next(p for p in g.players.values() if p.role == "citizen")
+        await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{victim.uid}")
+        assert await wait_until(lambda: g.voting, 40), g.state
+        alive = [p for p in g.players.values() if p.alive]
+        a, b = [p for p in alive if p.role == "citizen"][:2]
+        others = [p for p in alive if p.uid not in (a.uid, b.uid)]
+        for i, p in enumerate(others):
+            tgt = a.uid if i % 2 == 0 else b.uid
+            if i == len(others) - 1 and len(others) % 2:
+                tgt = 0
+            await gtap(h, by[p.uid], f"mf:v:{g.gid}:{tgt}")
+        await gtap(h, by[a.uid], f"mf:v:{g.gid}:{b.uid}")
+        await gtap(h, by[b.uid], f"mf:v:{g.gid}:{a.uid}")
+        return h, g, judge, by, a, b, old
+
+    return go
+
+
+def test_judge_breaks_a_tie_from_private_chat():
+    from test_mafia_boss_journalist import gtap  # noqa: F401
+
+    async def go():
+        h, g, judge, by, a, b, old = await _tie_game(False)()
+        try:
+            assert await wait_until(lambda: g.judge_ev is not None, 20)
+            await h.tap(by[judge.uid], f"mf:j:{g.gid}:{b.uid}")
+            assert await wait_until(lambda: not g.players[b.uid].alive, 20)
+            texts = [x for x in group_texts(h) if "القاضي" in x]
+            assert texts and not any(re.search(re.escape(judge.name) + r"(?!\d)", x) for x in texts)
+        finally:
+            MG.JUDGE_SECS = old
+            g.task.cancel()
+    run(go())
+
+
+def test_dead_judge_means_no_final_verdict_on_a_tie():
+    async def go():
+        h, g, judge, by, a, b, old = await _tie_game(True)()
+        try:
+            assert not judge.alive
+            assert await wait_until(lambda: any("لا يوجد قاضٍ ليحكم" in x for x in group_texts(h)), 20)
+            assert g.players[a.uid].alive and g.players[b.uid].alive
+        finally:
+            MG.JUDGE_SECS = old
+            g.task.cancel()
+    run(go())

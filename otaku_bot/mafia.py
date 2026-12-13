@@ -28,16 +28,18 @@ ROLES = {
     "mayor": ("العمدة", TOWN),
     "sniper": ("القناص", TOWN),
     "journalist": ("الصحفي", TOWN),
+    "judge": ("القاضي", TOWN),                 # يحسم تعادل التصويت
     "cursed": ("المسحور", TOWN),                # إن قتلته المافيا ليلًا يسحب القاتل معه
     "silencer": ("المُسكِت", MAFIA),            # من المافيا: يقتل مع القتلة، ويسكّت لاعبًا (يمنعه من الكتابة والتصويت) طوال النهار
     "shaman": ("الشامان", TOWN),                # مرة واحدة حتى الليلة 4: يعيد لاعبًا قُتل ليلًا إلى الحياة
     "seer": ("العرّاف", MAFIA),                 # من المافيا: يكشف كل ليلة دور مواطن واحد، ولا يقتل إلا بعد موت بقية المافيا
     "boss": ("زعيم المافيا", MAFIA),            # من المافيا لكن يبدو مواطنًا للمحقق والصحفي، ولا يقتل إلا بعد موت كل القتلة
 }
-SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "shaman")   # فريدة: لا يتكرر أي منها
+SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "judge", "shaman")   # فريدة: لا يتكرر أي منها
 MAFIA_ROLES = ("killer", "boss", "silencer", "seer")
 SILENCER_KILLERS = 2     # المُسكِت يظهر من مافيا اثنين فأكثر
 SEER_KILLERS = 4         # العرّاف يظهر من 4 مافيا فأكثر
+JUDGE_MIN = 14          # القاضي يحسم تعادل التصويت: من 14 لاعبًا
 SHAMAN_MIN = 18          # الشامان والعرّاف يظهران من 18 لاعبًا
 SHAMAN_LAST_NIGHT = 4    # آخر ليلة يقدر فيها الشامان الإحياء
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
@@ -108,6 +110,8 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
         specials.append("journalist")
     if n >= 13:                                  # المسحور من 13 (يبقى 3 مواطنين عاديين على الأقل)
         specials.append("cursed")
+    if n >= JUDGE_MIN:                           # القاضي من 14 (يبقى 3 مواطنين عاديين على الأقل)
+        specials.append("judge")
     if n >= SHAMAN_MIN:                          # الشامان من 18 (مع العرّاف عند المافيا)
         specials.append("shaman")
     Config(killers=killers, specials=specials).validate(n)
@@ -268,7 +272,7 @@ def name_taken(names, name: str) -> bool:
     return any(" ".join((n or "").split()).casefold() == key for n in names)
 
 
-TOWN_ORDER = ("citizen", "detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "shaman")   # ترتيب ظهورها حسب عدد اللاعبين
+TOWN_ORDER = ("citizen", "detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "judge", "shaman")   # ترتيب ظهورها حسب عدد اللاعبين
 MAFIA_ORDER = ("killer", "silencer", "boss", "seer")
 
 

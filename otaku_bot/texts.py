@@ -2374,6 +2374,7 @@ T["ar"]["mf_help_roles"] = (
 "🎖 <b>العمدة:</b> يكشف نفسه مرة فيُحسب صوته بصوتين.\n"
 "🎯 <b>القناص:</b> رصاصتان طوال اللعبة، يطلق ليلًا أو يمتنع. إن أصاب مافيا مات المصاب، وإن أصاب مواطنًا مات هو والمصاب. الطبيب يحمي من الرصاصة.\n"
 "🃏 <b>المجنون:</b> من المواطنين. إن طُرد بالتصويت يسحب معه لاعبًا خلال 60 ثانية، وإلا يختار القدر.\n"
+"⚖️ <b>القاضي (من 14 لاعبًا):</b> إن تعادل لاعبان أو أكثر على الأعلى أصواتًا، يرجع الحكم إليه: يختار من الخاص من يُطرد بينهم أو يتجاهل. الخبر العلني لا يذكر اسمه. إن مات فلا حكم، ويبقى التعادل بلا طرد.\n"
 "🕯 <b>الشامان (من 18 لاعبًا):</b> مرة واحدة في اللعبة، حتى الليلة الرابعة، يعيد لاعبًا قُتل ليلًا (بالمافيا أو القناص أو اللعنة). لا يعيد من طُرد بالتصويت. يُعلن رجوعه في الصباح ويبقى دوره سرًّا. إن مات قبل الاستخدام تسقط قدرته.\n"
 "🧑 <b>المواطن:</b> بلا قدرة، قوته في النقاش والتصويت.\n\n"
 "📊 <b>الأدوار حسب عدد اللاعبين</b>\n"
@@ -2384,7 +2385,8 @@ T["ar"]["mf_help_roles"] = (
 "• <b>9:</b> مافيا اثنان (قاتل + مُسكِت)\n"
 "• <b>10:</b> + مجنون + قناص\n"
 "• <b>11-12:</b> + صحفي\n"
-"• <b>13-17:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
+"• <b>13:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
+"• <b>14-17:</b> + قاضي (يحسم تعادل التصويت)\n"
 "• <b>18-20:</b> 4 مافيا (+ عرّاف) + شامان\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>الأدوار سرّية، وتظهر كلها في نهاية اللعبة.</i>")
@@ -2403,6 +2405,7 @@ T["en"]["mf_help_roles"] = (
 "🎖 <b>Mayor:</b> reveals once; their vote then counts twice.\n"
 "🎯 <b>Sniper:</b> two bullets for the whole game, shoots at night or holds fire. Mafia hit: the target dies. Citizen hit: both die. The doctor protects from the bullet.\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player along within 60 seconds, otherwise fate picks.\n"
+"⚖️ <b>Judge (from 14 players):</b> if two or more players tie for the most votes, the verdict goes to the Judge, who picks privately who is expelled among them or ignores it. The public news never names them. If they die, there is no ruling and the tie means no expulsion.\n"
 "🕯 <b>Shaman (from 18 players):</b> once per game, up to night 4, brings back a player killed at night (by the mafia, the sniper or the curse), never someone voted out. The return is announced in the morning and the role stays secret. If they die before using it, the power is lost.\n"
 "🧑 <b>Citizen:</b> no power; strength in discussion and voting.\n\n"
 "📊 <b>Roles by player count</b>\n"
@@ -2413,7 +2416,8 @@ T["en"]["mf_help_roles"] = (
 "• <b>9:</b> two mafia (killer + silencer)\n"
 "• <b>10:</b> + joker + sniper\n"
 "• <b>11-12:</b> + journalist\n"
-"• <b>13-17:</b> 3 mafia (killer + silencer + boss) + cursed\n"
+"• <b>13:</b> 3 mafia (killer + silencer + boss) + cursed\n"
+"• <b>14-17:</b> + judge (breaks vote ties)\n"
 "• <b>18-20:</b> 4 mafia (+ seer) + shaman\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles are secret, all revealed at the end of the game.</i>")
@@ -2503,5 +2507,19 @@ for _k,_ar,_en in (
 for _k, _ar, _en in (
     ("mf_sh_must", "🕯 هذه آخر ليلة لك، لا تخطّي: اختر من تعيده.", "🕯 This is your last night, no skipping: pick who to bring back."),
     ("mf_n_shaman_last", "🕯 آخر ليلة لقدرتك، ولا تخطّي: اختر من تعيده إلى الحياة. إن لم تختر يختار البوت عنك:", "🕯 Your last night to use the power, no skipping: pick who to bring back. If you don't, the bot picks for you:"),
+):
+    T["ar"][_k], T["en"][_k] = _ar, _en
+
+for _k, _ar, _en in (
+    ("mf_r_judge", "القاضي", "Judge"),
+    ("mf_desc_judge", "⚖️ أنت القاضي، من المواطنين. لا قدرة لك ليلًا. إذا تعادل لاعبان أو أكثر على الأعلى أصواتًا، يرجع الحكم إليك: تصلك رسالة خاصة تختار فيها من يُطرد منهم، أو تتجاهل فلا يُطرد أحد. إن مت قبل التعادل فلا حكم بعدك.", "⚖️ You're the Judge, on the citizens' side. No night power. If two or more players tie for the most votes, the verdict comes back to you: you get a private message to choose who is expelled among them, or ignore it and nobody is expelled. If you die first, nobody breaks ties."),
+    ("mf_judge_back", "⚖️ <b>「 تعادل الأصوات! 」</b>\nتعادل المتهمون على الأعلى أصواتًا، فرجع الحكم إلى <b>القاضي</b>… يقدر أن يحكم بين المتعادلين أو يتجاهل.", "⚖️ <b>「 Tied vote! 」</b>\nThe accused tied for the most votes, so the verdict goes back to the <b>Judge</b>… who may rule between them or ignore it."),
+    ("mf_judge_dm", "⚖️ <b>「 رجع الحكم إليك 」</b>\nتعادل هؤلاء على الأعلى أصواتًا. اختر من يُطرد، أو تجاهل فلا يُطرد أحد. إن لم تختر يُعتبر تجاهلًا:", "⚖️ <b>「 The verdict is yours 」</b>\nThese players tied for the most votes. Choose who is expelled, or ignore and nobody is. No choice counts as ignoring:"),
+    ("mf_judge_skip", "تجاهل الحكم", "Ignore"),
+    ("mf_judge_saved", "تم تسجيل حكمك", "Your verdict is recorded"),
+    ("mf_judge_late", "انتهى وقت الحكم", "Verdict time is over"),
+    ("mf_judge_ruled", "🔨 <b>「 حكم القاضي 」</b>\nقال القاضي كلمته، ونُفِّذ الحكم.", "🔨 <b>「 The Judge has ruled 」</b>\nThe Judge has spoken, and the verdict is carried out."),
+    ("mf_judge_ignored", "⚖️ <b>「 تجاهل القاضي الحكم 」</b>\nلم يُطرد أحد اليوم.", "⚖️ <b>「 The Judge ignored the verdict 」</b>\nNobody was expelled today."),
+    ("mf_no_judge", "⚖️ <b>「 لا يوجد قاضٍ ليحكم 」</b>\nتعادل المتهمون ولا قاضي حيّ ليفصل بينهم، فلا حكم نهائي ولم يُطرد أحد اليوم.", "⚖️ <b>「 No Judge to rule 」</b>\nThe accused tied and there is no living Judge to decide between them, so there is no final verdict and nobody was expelled today."),
 ):
     T["ar"][_k], T["en"][_k] = _ar, _en
