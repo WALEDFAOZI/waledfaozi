@@ -179,3 +179,10 @@ def test_jp_font_subset_still_draws_all_sound_effects():
     for s in [*card.SFX.values(), "ゴゴゴ", "しーん…", "オタク"]:
         for ch in s:
             assert f.getmask(ch).getbbox() is not None and f.getmask(ch).getbbox() != notdef or ch in "…!"
+
+
+def test_player_names_never_become_links():
+    from otaku_bot.html_util import esc_name
+    out = esc_name("@bob t.me/x 966501234567 #tag /start")
+    import re
+    assert not re.search(r"@\w|#\w|/\w|\w\.\w|\d{4}", out.replace("⁨", "").replace("⁩", ""))
