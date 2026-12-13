@@ -121,7 +121,7 @@ def test_online_mafia_guide_button_sends_the_explanation():
         h.db.upsert_user(u.id, u.first_name)
         await h.tap(u, "mo:h")
         texts = [getattr(c, "text", "") or "" for c in dms(h, u.id)]
-        assert any("مافيا أونلاين" in x and "الشرح" in x for x in texts)
+        assert any("مافيا أونلاين" in x and "طريقة اللعب" in x for x in texts)
     run(go())
 
 
