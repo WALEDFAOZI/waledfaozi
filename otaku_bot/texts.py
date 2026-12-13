@@ -2499,3 +2499,9 @@ for _k,_ar,_en in (
  ("mf_executed_seer","🧿 <b>「 انكشف العرّاف! 」</b>\n<b>{name}</b>\nسقط بالتصويت… وكان من المافيا وكان العرّاف!\n<i>المافيا المتبقون: {left}</i>","🧿 <b>The Seer is exposed!</b>\n<b>{name}</b>\nVoted out… they were Mafia, and the Seer!\n<i>Mafia left: {left}</i>"),
 ):
     T["ar"][_k]=_ar; T["en"][_k]=_en
+
+for _k, _ar, _en in (
+    ("mf_sh_must", "🕯 هذه آخر ليلة لك، لا تخطّي: اختر من تعيده.", "🕯 This is your last night, no skipping: pick who to bring back."),
+    ("mf_n_shaman_last", "🕯 آخر ليلة لقدرتك، ولا تخطّي: اختر من تعيده إلى الحياة. إن لم تختر يختار البوت عنك:", "🕯 Your last night to use the power, no skipping: pick who to bring back. If you don't, the bot picks for you:"),
+):
+    T["ar"][_k], T["en"][_k] = _ar, _en

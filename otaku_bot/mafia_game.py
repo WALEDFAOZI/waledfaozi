@@ -740,7 +740,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 rows = [[btn(q.name[:24], f"mf:n:{g.gid}:killer:{q.uid}")] for q in opts]
             elif p.role == "shaman" and shaman_options(g):
                 rows = [[btn(q.name[:24], f"mf:n:{g.gid}:shaman:{q.uid}")] for q in shaman_options(g)]
-                rows.append([btn(t(L, "mf_jr_skip"), f"mf:n:{g.gid}:shaman:0")])
+                if g.round < M.SHAMAN_LAST_NIGHT:                       # الليلة الأخيرة بلا تخطٍّ: لازم يختار
+                    rows.append([btn(t(L, "mf_jr_skip"), f"mf:n:{g.gid}:shaman:0")])
             elif p.role == "doctor":
                 rows = [[btn(q.name[:24], f"mf:n:{g.gid}:doctor:{q.uid}")] for q in alive if q.uid != g.last_protect]
             elif p.role == "detective":
@@ -755,7 +756,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 rows.append([btn(t(L, "mf_sn_skip"), f"mf:n:{g.gid}:sniper:0")])
             else:
                 continue
-            text = t(L, "mf_n_killer" if can_kill(g, p) else f"mf_n_{p.role}")
+            text = t(L, "mf_n_killer" if can_kill(g, p) else "mf_n_shaman_last" if p.role == "shaman" and g.round >= M.SHAMAN_LAST_NIGHT else f"mf_n_{p.role}")
             if p.role == "sniper":
                 text += "\n" + t(L, "mf_n_sniper_ammo", n=g.ammo)
             if can_kill(g, p) and mayor_warn:
@@ -2583,6 +2584,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if role == "shaman":                                  # 0 = تخطّي؛ والإحياء مرة واحدة فقط وحتى الليلة 4
             if g.shaman_used:
                 await c.answer(t(L, "mf_sh_used"), show_alert=True)
+                return
+            if not target and g.round >= M.SHAMAN_LAST_NIGHT:    # آخر ليلة: لا تخطّي
+                await c.answer(t(L, "mf_sh_must"), show_alert=True)
                 return
             if target and (not tp or tp.alive or tp not in shaman_options(g)):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)

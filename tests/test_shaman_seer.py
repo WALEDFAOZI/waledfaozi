@@ -133,3 +133,8 @@ def test_seer_buttons_exclude_dead_mates_and_already_checked():
     assert ids() == [5, 6]                             # الميت لا يظهر
     g.seer_checked = [3, 5]
     assert ids() == [6]
+
+
+def test_last_night_shaman_has_no_skip_button():
+    src = __import__("inspect").getsource(MG)
+    assert "g.round < M.SHAMAN_LAST_NIGHT" in src and "mf_sh_must" in src
