@@ -1995,6 +1995,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     def busy_or_cool(chat_id: int) -> str | None:
         cur = games.get(chat_id)
+        if cur and cur.task is not None and cur.task.done() and cur.state != "done":
+            cur.state = "done"                              # مهمة اللعبة انتهت بلا تنظيف (عطل نادر): لا نترك المكان «مشغولًا» للأبد
+            games.pop(chat_id, None)
+            cur = None
         if cur and cur.state != "done":
             return "busy"
         if time.monotonic() - cooldown.get(chat_id, -1e9) < COOLDOWN_SECS:
