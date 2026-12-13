@@ -1,0 +1,36 @@
+"""تنبيه «بدأت لعبة جديدة»: زر بعد بدء اللعبة فقط، والاشتراك بالرابط."""
+from harness import Harness, run
+from otaku_bot import mafia_game as MG
+
+from test_mafia_game import GROUP, fast, gcmd, wait_until  # noqa: F401
+
+
+def _sub_urls(h):
+    out = []
+    for c in h.session.calls:
+        rm = getattr(c, "reply_markup", None)
+        for row in getattr(rm, "inline_keyboard", []) or []:
+            out += [b.url for b in row if b.url and "mfn_" in b.url]
+    return out
+
+
+def test_subscribe_button_only_after_start_and_link_subscribes(fast):
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        out = h.user(50, "Out")
+        for u in users + [out]:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        assert not _sub_urls(h)                                  # في اللوبي: لا زر
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        assert await wait_until(lambda: bool(_sub_urls(h)), 10)  # بعد البدء: يظهر
+        await h.say(out, f"/start mfn_{GROUP.id}")
+        assert h.db.get_setting(f"mfsub:{GROUP.id}:{out.id}") == "1"
+        await h.tap(out, f"mfn:off:{GROUP.id}")
+        assert h.db.get_setting(f"mfsub:{GROUP.id}:{out.id}") == "0"
+    run(go())

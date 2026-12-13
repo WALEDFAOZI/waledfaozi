@@ -2546,3 +2546,13 @@ for _k, _ar, _en in (
     ("mf_n_poisoner_last", "🧪 بقي 7 أحياء أو أقل، ولا تخطّي: اختر من تضع السم في طعامه. إن لم تختر يختار البوت عنك:", "🧪 Seven or fewer players are left, no skipping: pick whose food to poison. If you don't, the bot picks for you:"),
 ):
     T["ar"][_k], T["en"][_k] = _ar, _en
+
+for _k, _ar, _en in (
+    ("mf_try_btn", "🎮 جرّب البوت", "🎮 Try the bot"),
+    ("mf_sub_btn", "🔔 نبّهني اذا انتهت", "🔔 Notify me when it ends"),
+    ("mf_sub_ok", "🔔 تمام! بنرسل لك هنا لما تبدأ لعبة مافيا جديدة في هذا المكان.", "🔔 Done! I'll message you here when a new mafia game starts in that place."),
+    ("mf_sub_new", "🎭 بدأت لعبة مافيا جديدة ({name})!\nتبي تنضم؟", "🎭 A new mafia game just started ({name})!\nWant to join?"),
+    ("mf_sub_off_btn", "🔕 إيقاف التنبيه", "🔕 Stop alerts"),
+    ("mf_sub_off_done", "🔕 تم إيقاف التنبيه.", "🔕 Alerts stopped."),
+):
+    T["ar"][_k], T["en"][_k] = _ar, _en
