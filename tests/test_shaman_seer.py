@@ -75,3 +75,18 @@ def test_shaman_cannot_revive_the_cursed():
 def inspect_src():
     import inspect, otaku_bot.mafia_game as G
     return inspect.getsource(G.shaman_options)
+
+
+def test_seer_buttons_exclude_dead_mates_and_already_checked():
+    g = MG.Game.__new__(MG.Game)
+    g.players = {i: MG.Player(i, f"P{i}", role=r) for i, r in enumerate(
+        ["killer", "seer", "citizen", "citizen", "doctor", "sniper"], 1)}
+    g.seer_checked = []
+    ids = lambda: [p.uid for p in MG.seer_options(g)]
+    assert ids() == [3, 4, 5, 6]                       # لا رفاق ولا العرّاف نفسه
+    g.seer_checked = [3]
+    assert ids() == [4, 5, 6]                          # من فُحص لا يظهر
+    g.players[4].alive = False
+    assert ids() == [5, 6]                             # الميت لا يظهر
+    g.seer_checked = [3, 5]
+    assert ids() == [6]
