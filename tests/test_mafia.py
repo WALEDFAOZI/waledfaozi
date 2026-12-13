@@ -19,7 +19,7 @@ def test_config_rules():
     with pytest.raises(M.ConfigError):
         M.Config(killers=1).validate(4)                                         # أقل من الحد الأدنى للاعبين
     with pytest.raises(M.ConfigError):
-        M.Config(killers=1).validate(16)                                        # أكثر من الحد الأقصى
+        M.Config(killers=1).validate(21)                                        # أكثر من الحد الأقصى
     with pytest.raises(M.ConfigError):
         M.Config(killers=1, specials=["witch"]).validate(6)                     # دور غير معروف
 

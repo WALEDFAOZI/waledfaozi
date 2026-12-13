@@ -2314,7 +2314,7 @@ T["ar"]["mf_help_long"] = (
 "• <b>المافيا:</b> يقتلون حتى يتساوى عددهم مع الباقين.\n\n"
 "🚪 <b>قبل البداية</b>\n"
 "• اضغط «شارك» وافتح البوت في الخاص، وتصلك رسالة تأكيد فيها «انسحب» و«كيف ألعب؟».\n"
-"• من 5 إلى 15 لاعبًا. تبدأ اللعبة عند انتهاء الانتظار أو لما يبدأها المضيف.\n"
+"• من 5 إلى 20 لاعبًا. تبدأ اللعبة عند انتهاء الانتظار أو لما يبدأها المضيف.\n"
 "• عند البداية يصلك دورك سرًّا في الخاص.\n\n"
 "🔁 <b>كل جولة</b>\n"
 "🌙 <b>1) الليل (60 ثانية):</b> أصحاب الأدوار يتصرفون من الخاص بالأزرار. القتلة يختارون ضحية، والأول يختار تُنفَّذ ضربته.\n"
@@ -2340,7 +2340,7 @@ T["en"]["mf_help_long"] = (
 "• <b>Mafia:</b> kill until they equal everyone else.\n\n"
 "🚪 <b>Before the start</b>\n"
 "• Tap «Join» and open the bot in private; you get a confirmation with «Leave» and «How to play».\n"
-"• 5 to 15 players. The game starts when the wait ends or the host starts it.\n"
+"• 5 to 20 players. The game starts when the wait ends or the host starts it.\n"
 "• At the start you get your role secretly in private.\n\n"
 "🔁 <b>Each round</b>\n"
 "🌙 <b>1) Night (60s):</b> role holders act privately with buttons. Killers pick a victim; the first pick counts.\n"
@@ -2364,7 +2364,8 @@ T["ar"]["mf_help_roles"] = (
 "🔪 <b>فريق المافيا</b>\n"
 "🔪 <b>القاتل:</b> كل ليلة يختار ضحية.\n"
 "🤐 <b>المُسكِت:</b> كل ليلة يسكّت لاعبًا (يجوز نفسه، ولا نفس اللاعب ليلتين متتاليتين): لا كتابة ولا تصويت طوال النهار التالي. إن لم يختر يختار البوت عنه. لا يقتل إلا إذا مات القاتل والزعيم.\n"
-"👔 <b>زعيم المافيا:</b> يبدو مواطنًا للمحقق والصحفي. لا يقتل إلا بعد موت كل القتلة.\n\n"
+"👔 <b>زعيم المافيا:</b> يبدو مواطنًا للمحقق والصحفي. لا يقتل إلا بعد موت كل القتلة.\n"
+"🧿 <b>العرّاف:</b> كل ليلة يختار مواطنًا فيصله دوره بالضبط صباحًا (لا يفحص رفاقه، ولا يكرر حتى ينتهي الجميع). إن لم يختر يختار البوت. لا يقتل إلا بعد موت القاتل والمُسكِت والزعيم.\n\n"
 "👥 <b>فريق المواطنين</b>\n"
 "🩺 <b>الطبيب:</b> كل ليلة يحمي لاعبًا (يجوز نفسه، ولا نفس اللاعب ليلتين متتاليتين).\n"
 "🔍 <b>المحقق:</b> كل ليلة يفحص فريق لاعب، والنتيجة تصله صباحًا في الخاص.\n"
@@ -2373,6 +2374,7 @@ T["ar"]["mf_help_roles"] = (
 "🎖 <b>العمدة:</b> يكشف نفسه مرة فيُحسب صوته بصوتين.\n"
 "🎯 <b>القناص:</b> رصاصتان طوال اللعبة، يطلق ليلًا أو يمتنع. إن أصاب مافيا مات المصاب، وإن أصاب مواطنًا مات هو والمصاب. الطبيب يحمي من الرصاصة.\n"
 "🃏 <b>المجنون:</b> من المواطنين. إن طُرد بالتصويت يسحب معه لاعبًا خلال 60 ثانية، وإلا يختار القدر.\n"
+"🕯 <b>الشامان:</b> مرة واحدة في اللعبة، حتى الليلة الرابعة، يعيد لاعبًا قُتل ليلًا (بالمافيا أو القناص أو اللعنة). لا يعيد من طُرد بالتصويت. يُعلن رجوعه في الصباح ويبقى دوره سرًّا. إن مات قبل الاستخدام تسقط قدرته.\n"
 "🧑 <b>المواطن:</b> بلا قدرة، قوته في النقاش والتصويت.\n\n"
 "📊 <b>الأدوار حسب عدد اللاعبين</b>\n"
 "• <b>5:</b> قاتل + مواطنون\n"
@@ -2382,7 +2384,8 @@ T["ar"]["mf_help_roles"] = (
 "• <b>9:</b> مافيا اثنان (قاتل + مُسكِت)\n"
 "• <b>10:</b> + مجنون + قناص\n"
 "• <b>11-12:</b> + صحفي\n"
-"• <b>13+:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
+"• <b>13-15:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
+"• <b>16-20:</b> 4 مافيا (+ عرّاف) + شامان\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>الأدوار سرّية، وتظهر كلها في نهاية اللعبة.</i>")
 T["en"]["mf_help_roles"] = (
@@ -2390,7 +2393,8 @@ T["en"]["mf_help_roles"] = (
 "🔪 <b>Mafia team</b>\n"
 "🔪 <b>Killer:</b> picks a victim each night.\n"
 "🤐 <b>Silencer:</b> silences a player each night (self allowed, never the same player two nights in a row): no writing, no voting all next day. If they don't pick, the bot does. Kills only once the killer and the boss are dead.\n"
-"👔 <b>Mafia boss:</b> looks like a citizen to the detective and journalist. Kills only after all killers are dead.\n\n"
+"👔 <b>Mafia boss:</b> looks like a citizen to the detective and journalist. Kills only after all killers are dead.\n"
+"🧿 <b>Seer:</b> each night picks a citizen and learns their exact role in the morning (never checks mates, no repeats until everyone is done). If they don't pick, the bot does. Kills only after the killer, silencer and boss are dead.\n\n"
 "👥 <b>Citizens team</b>\n"
 "🩺 <b>Doctor:</b> protects a player each night (self allowed, never the same player two nights in a row).\n"
 "🔍 <b>Detective:</b> checks a player's team each night; the result arrives in private in the morning.\n"
@@ -2399,6 +2403,7 @@ T["en"]["mf_help_roles"] = (
 "🎖 <b>Mayor:</b> reveals once; their vote then counts twice.\n"
 "🎯 <b>Sniper:</b> two bullets for the whole game, shoots at night or holds fire. Mafia hit: the target dies. Citizen hit: both die. The doctor protects from the bullet.\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player along within 60 seconds, otherwise fate picks.\n"
+"🕯 <b>Shaman:</b> once per game, up to night 4, brings back a player killed at night (by the mafia, the sniper or the curse), never someone voted out. The return is announced in the morning and the role stays secret. If they die before using it, the power is lost.\n"
 "🧑 <b>Citizen:</b> no power; strength in discussion and voting.\n\n"
 "📊 <b>Roles by player count</b>\n"
 "• <b>5:</b> killer + citizens\n"
@@ -2408,7 +2413,8 @@ T["en"]["mf_help_roles"] = (
 "• <b>9:</b> two mafia (killer + silencer)\n"
 "• <b>10:</b> + joker + sniper\n"
 "• <b>11-12:</b> + journalist\n"
-"• <b>13+:</b> 3 mafia (killer + silencer + boss) + cursed\n"
+"• <b>13-15:</b> 3 mafia (killer + silencer + boss) + cursed\n"
+"• <b>16-20:</b> 4 mafia (+ seer) + shaman\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles are secret, all revealed at the end of the game.</i>")
 T["ar"]["mo_help_long"] = (
@@ -2473,3 +2479,23 @@ T["en"]["mo_help_long"] = (
 "⚠️ After 3 rounds with no death or vote, a random player leaves.\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles stay secret to the end. Don't reveal yours!</i>")
+
+for _k,_ar,_en in (
+ ("mf_r_shaman","الشامان","Shaman"),
+ ("mf_r_seer","العرّاف","Seer"),
+ ("mf_desc_shaman","🕯 أنت الشامان، من المواطنين. مرة واحدة في اللعبة، حتى الليلة الرابعة، تقدر تعيد إلى الحياة لاعبًا قُتل ليلًا (بالمافيا أو القناص أو اللعنة). لا تعيد من طُرد بالتصويت. العائد يرجع بدوره سرًّا، ويُعلن عودته في الصباح. لو متّ قبل الاستخدام تسقط قدرتك.","🕯 You're the Shaman, on the citizens' side. Once per game, up to night 4, you can bring back a player who was killed at night (by the mafia, the sniper or the curse). You can't bring back someone voted out. They return with their role still secret, and the return is announced in the morning. If you die before using it, the power is lost."),
+ ("mf_desc_seer","🧿 أنت العرّاف، من المافيا. كل ليلة تختار مواطنًا واحدًا فيصلك دوره بالضبط صباحًا (ولا تفحص رفاقك). شاركه مع المافيا بالدردشة السرّية. لا تقتل إلا إذا مات القاتل والمُسكِت والزعيم. لا تكشف نفسك.","🧿 You're the Seer, on the mafia. Each night you pick one citizen and learn their exact role in the morning (you can't check your mates). Share it with the mafia in the secret chat. You only kill once the killer, silencer and boss are dead. Don't reveal yourself."),
+ ("mf_n_shaman","🕯 اختر من تعيده إلى الحياة (مرة واحدة، حتى الليلة 4)، أو تخطَّ واحتفظ بقدرتك لليلة قادمة:","🕯 Pick who to bring back (once, up to night 4), or skip and keep your power for a later night:"),
+ ("mf_n_seer","🧿 اختر مواطنًا لتعرف دوره بالضبط (لا تفحص من كشفته حتى تنتهي الدورة). إن لم تختر يختار البوت عنك:","🧿 Pick a citizen to learn their exact role (no repeats until the cycle ends). If you don't pick, the bot picks for you:"),
+ ("mf_confirm_shaman","🕯 <b>متأكد أنك تبي تعيد {name} إلى الحياة؟</b>\nقدرتك مرة واحدة في اللعبة.","🕯 <b>Are you sure you want to bring {name} back?</b>\nYou only have one use per game."),
+ ("mf_sh_used","🕯 استخدمت قدرتك من قبل.","🕯 You've already used your power."),
+ ("mf_revived_pub","🕯 <b>「 الشامان يستدعي الأرواح… 」</b>\nتهتزّ القرية، وتضيء النار الزرقاء في الظلام…\nقام <b>الشامان</b> بإعادة <b>{name}</b> إلى الحياة!\n👻 عاد من بين الأموات، ودوره يبقى سرًّا.","🕯 <b>「 The Shaman calls the spirits… 」</b>\nThe village trembles as a blue flame lights the dark…\nThe <b>Shaman</b> has brought <b>{name}</b> back to life!\n👻 Returned from the dead, their role stays secret."),
+ ("mf_revived_dm","🕯 <b>عدت إلى الحياة!</b>\nأعادك الشامان. دورك كما هو، والجميع يعرف الآن أنك رجعت.","🕯 <b>You're back from the dead!</b>\nThe Shaman revived you. Your role is unchanged, and everyone now knows you returned."),
+ ("mf_shaman_done","🕯 <b>تم استدعاء الروح!</b>\nأعدت <b>{name}</b> إلى الحياة. قدرتك انتهت.","🕯 <b>Spirit summoned!</b>\nYou brought <b>{name}</b> back. Your power is now used up."),
+ ("mf_seer_res","🧿 <b>「 الرؤيا 」</b>\nدور <b>{name}</b> هو: <b>{role}</b>.","🧿 <b>「 The Vision 」</b>\n<b>{name}</b> is: <b>{role}</b>."),
+ ("mf_sniper_seer","🧿 <b>وكان العرّاف!</b>","🧿 <b>And they were the Seer!</b>"),
+ ("mf_joker_victim_seer","🧿 <b>وكان من المافيا وكان العرّاف!</b>","🧿 <b>They were Mafia, and the Seer!</b>"),
+ ("mf_cursed_seer","🔮 <b>「 لعنة المسحور! 」</b>\n<b>{name}</b> كان المسحور… وسحب معه <b>{killer}</b> إلى القبر! وكان من المافيا وكان العرّاف!","🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia, and the Seer!"),
+ ("mf_executed_seer","🧿 <b>「 انكشف العرّاف! 」</b>\n<b>{name}</b>\nسقط بالتصويت… وكان من المافيا وكان العرّاف!\n<i>المافيا المتبقون: {left}</i>","🧿 <b>The Seer is exposed!</b>\n<b>{name}</b>\nVoted out… they were Mafia, and the Seer!\n<i>Mafia left: {left}</i>"),
+):
+    T["ar"][_k]=_ar; T["en"][_k]=_en
