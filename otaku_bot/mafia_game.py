@@ -792,6 +792,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             opts = [q.uid for q in seer_options(g)]
             if opts:
                 g.night_actions["seer"] = rng.choice(sorted(opts))
+        if g.round >= M.SHAMAN_LAST_NIGHT and "shaman" not in g.night_actions:       # آخر ليلة مسموحة ولم يقرر الشامان: يختار البوت عنه
+            opts = [q.uid for q in shaman_options(g)]
+            if opts:
+                g.night_actions["shaman"] = rng.choice(sorted(opts))
         if "doctor" not in g.night_actions:
             opts = [q.uid for q in alive_players(g) if q.uid != g.last_protect]
             if opts:
