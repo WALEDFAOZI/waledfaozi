@@ -47,6 +47,7 @@ LOBBY_SECS = 300
 NIGHT_SECS = 60        # قتل المافيا
 DISCUSS_SECS = 120    # نقاش الصباح قبل فتح التصويت
 DAY_SECS = 60         # التصويت
+JUDGE_SECS = 30       # مهلة القاضي لحسم التعادل
 MAX_ROUNDS = 15
 JOKER_SECS = 60          # مهلة اختيار المجنون لمن يسحبه معه
 QUIET_LIMIT = 3          # جولات متتالية بلا قتل ولا طرد قبل أن يختار القدر لاعبًا يخرج
@@ -55,10 +56,10 @@ EDIT_GAP = 3.0
 DM_RETRY_SECS = 90      # إن تعذّر إرسال الدور لبعض اللاعبين: يُفتح اللوبي من جديد لهذه المدة
 LOBBY_TICK = 10.0          # كم ثانية بين تحديثات عدّاد اللوبي
 GROUP_TYPES = {"group", "supergroup"}
-SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "shaman"]
+SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "judge", "shaman"]
 # لاعبون مميّزون يختارون فريقهم/دورهم في الخاص عند الانضمام (غير ذلك عشوائي)
 ROLE_PICKERS = {6119629231}
-ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "cursed": "🔮", "boss": "👔", "silencer": "🤐", "seer": "🧿", "shaman": "🕯"}
+ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "judge": "⚖️", "cursed": "🔮", "boss": "👔", "silencer": "🤐", "seer": "🧿", "shaman": "🕯"}
 
 
 @dataclass
@@ -146,6 +147,9 @@ class Game:
     night_dead: list = field(default_factory=list)    # من قُتل ليلًا (مافيا/قناص/لعنة) ولم يرجع: قائمة الشامان
     shaman_used: bool = False         # الشامان أحيا لاعبًا (مرة واحدة)
     seer_checked: list = field(default_factory=list)  # من كشفهم العرّاف في هذه الدورة
+    judge_ev: object = None           # حدث انتظار حكم القاضي (غير محفوظ)
+    judge_pick: int | None = None     # من اختاره القاضي (0 = تجاهل)
+    judge_note: str = ""              # نص خاص لنتيجة اليوم حين تدخّل القاضي أو غاب
     seer_res: tuple | None = None     # (الهدف، دوره) نتيجة العرّاف لهذه الليلة
     revived: int | None = None        # من أحياه الشامان هذه الليلة
 
@@ -885,6 +889,35 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def killers_left(g: Game) -> int:
         return mafia_count(g)
 
+    async def judge_decides(bot: Bot, g: Game, tied: list[int]) -> int | None:
+        """تعادل على الأعلى: القاضي (إن كان حيًّا) يحكم من الخاص بين المتعادلين أو يتجاهل. بلا قاضٍ: لا طرد."""
+        L = g.lang
+        g.judge_note = ""
+        judge = next((p for p in alive_players(g) if p.role == "judge"), None)
+        if not judge:
+            if any(p.role == "judge" for p in g.players.values()):       # كان في اللعبة قاضٍ وقد مات
+                g.judge_note = "mf_no_judge"
+            return None
+        text = t(L, "mf_judge_back")                                      # الخبر لا يذكر اسم القاضي
+        await show(bot, g, text, None, photo="judge.jpg")
+        await post_discuss(bot, g, text, photo="judge.jpg")
+        rows = [[btn(g.players[u].name[:24], f"mf:j:{g.gid}:{u}")] for u in tied]
+        rows.append([btn(t(db.get_lang(judge.uid), "mf_judge_skip"), f"mf:j:{g.gid}:0")])
+        g.judge_ev, g.judge_pick = asyncio.Event(), None
+        await dm(bot, judge.uid, t(db.get_lang(judge.uid), "mf_judge_dm"), kb(*rows), photo="judge.jpg")
+        try:
+            await asyncio.wait_for(g.judge_ev.wait(), JUDGE_SECS)
+        except asyncio.TimeoutError:
+            pass
+        pick, g.judge_ev = g.judge_pick, None
+        if pick and pick in tied and g.players[pick].alive:
+            ruled = t(L, "mf_judge_ruled")
+            await show(bot, g, ruled, None)
+            await post_discuss(bot, g, ruled)
+            return pick
+        g.judge_note = "mf_judge_ignored"
+        return None
+
     async def day_phase(bot: Bot, g: Game) -> int | None:
         g.state = "day"
         g.votes = {}
@@ -972,7 +1005,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
             g.tally_text = t(L, key, lines="\n".join(lines))          # تُنشر في التعليقات مع رسالة الحكم في رسالة واحدة
         g.skip_won = bool(skips) and skips > max(tally.values(), default=0)   # التخطّي وحده الأكثر؛ التساوي معه = تعادل
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
-        return M.vote({p.uid for p in alive_players(g)}, ballots, weights, skips)
+        alive_ids = {p.uid for p in alive_players(g)}
+        out = M.vote(alive_ids, ballots, weights, skips)
+        g.judge_note = ""
+        if out is None and tally:
+            top = max(tally.values())
+            tied = [u for u, n in tally.items() if n == top and u in alive_ids]
+            if len(tied) >= 2 and skips < top:                  # تعادل بين لاعبين أو أكثر: يرجع الحكم للقاضي
+                out = await judge_decides(bot, g, tied)
+        return out
 
     async def remind_night(bot: Bot, g: Game) -> None:
         """تذكير خاص لمن لم يتصرف بعد في الليل (القاتل والطبيب والمحقق)."""
@@ -1683,7 +1724,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             await finish_safe(bot, g, w)
                             return
                 else:
-                    key, pic = ("mf_skip_win", "skip_vote.jpg") if g.skip_won else ("mf_no_exec", "no_exec.jpg")   # تخطّي الأغلبية صورة خاصة، والتعادل صورته
+                    key, pic = ("mf_skip_win", "skip_vote.jpg") if g.skip_won else (g.judge_note or "mf_no_exec", "no_exec.jpg")   # تخطّي الأغلبية صورة خاصة، والتعادل صورته
                     if g.scope == "channel":
                         try:
                             await show(bot, g, t(L, key), None, photo=pic)        # بصورة
@@ -2025,7 +2066,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer()
         await push_config(c.bot, g)
 
-    @pm.callback_query(F.data.regexp(r"^mf:r:\d+:(detective|doctor|mayor|joker|sniper|journalist|cursed|shaman)$"))
+    @pm.callback_query(F.data.regexp(r"^mf:r:\d+:(detective|doctor|mayor|joker|sniper|journalist|cursed|judge|shaman)$"))
     async def cb_roles(c: CallbackQuery):
         L = db.get_lang(c.from_user.id)
         _, _, gid, role = c.data.split(":")
@@ -2498,6 +2539,24 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await c.message.edit_text(orig[0], parse_mode="HTML", reply_markup=orig[1])
             except TelegramAPIError:
                 pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:j:\d+:\d+$"))
+    async def cb_judge(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        _, _, gid, target = c.data.split(":")
+        g = next((x for x in games.values() if x.gid == int(gid)), None)
+        ev = g.judge_ev if g else None
+        p = g.players.get(c.from_user.id) if g else None
+        if not g or ev is None or not p or p.role != "judge" or not p.alive:
+            await c.answer(t(L, "mf_judge_late"), show_alert=True)
+            return
+        g.judge_pick = int(target)
+        ev.set()
+        try:
+            await c.message.edit_reply_markup(reply_markup=None)
+        except TelegramAPIError:
+            pass
+        await c.answer(t(L, "mf_judge_saved"), show_alert=True)
 
     @pm.callback_query(F.data.regexp(r"^mf:nb:\d+:(sniper|journalist|shaman):0$"))
     async def cb_night_back(c: CallbackQuery):
