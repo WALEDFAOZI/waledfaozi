@@ -150,6 +150,7 @@ class Game:
     seer_checked: list = field(default_factory=list)  # من كشفهم العرّاف في هذه الدورة
     judge_ev: object = None           # حدث انتظار حكم القاضي (غير محفوظ)
     judge_pick: int | None = None     # من اختاره القاضي (0 = تجاهل)
+    void_uids: set = field(default_factory=set)   # من أُلغي فعله هذه الليلة (أصابته رصاصة) — غير محفوظ
     poison_pending: int | None = None  # اسم ضغطه المسمّم ولم يؤكده بعد
     shaman_pending: int | None = None  # اسم ضغطه الشامان ولم يؤكده بعد (يُؤكَّد عنه في آخر ليلة)
     judge_note: str = ""              # نص خاص لنتيجة اليوم حين تدخّل القاضي أو غاب
@@ -909,6 +910,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             g.seer_checked = [u for u in g.seer_checked if u in alive and u != st] + [st]
             if not [q for q in alive_players(g) if not M.is_mafia(q.role) and q.uid not in g.seer_checked]:
                 g.seer_checked = []                          # خلص كل المواطنين: تبدأ الدورة من جديد
+        g.void_uids = set(void)
         if res.sniper and res.sniper[2] != "beaten":
             g.ammo -= 1                                  # الرصاصة تُستهلك حتى لو حماها الطبيب (لا إن سبقته المافيا)
         return res
@@ -1310,14 +1312,16 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     await dm(bot, u, text, None, photo="silenced.jpg")
         save_state(g)
 
-    async def poison_phase(bot: Bot, g: Game, gone: set) -> None:
+    async def poison_phase(bot: Bot, g: Game, gone: set) -> bool:
         """صباحًا: (1) من مضى على سمّه ليلتان يموت ويُكشف دوره، (2) المسمّم الحيّ يضع سمّه الجديد (الخبر لا يذكر المسمّم)."""
         L = g.lang
+        died = False
         if g.poison and g.round >= g.poison[1]:
             vid = g.poison[0]
             g.poison = None
             v = g.players.get(vid)
             if v and v.alive:
+                died = True
                 v.alive = False
                 text = t(L, "mf_poison_death", name=esc(v.name), role=t(L, "mf_r_" + v.role))
                 await show(bot, g, text, None, photo="poison_death.jpg")
@@ -1330,10 +1334,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         tgt = g.night_actions.get("poisoner")
         poisoner = next((p for p in alive_players(g) if p.role == "poisoner"), None)
         if g.poison_used or not poisoner or poisoner.uid in gone or not isinstance(tgt, int) or not tgt:
-            return
+            return died
         v = g.players.get(tgt)
         if not v or not v.alive:
-            return
+            return died
         g.poison_used = True
         g.poison = (tgt, g.round + 2)
         text = t(L, "mf_poison_put", name=esc(v.name))
@@ -1345,6 +1349,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     await dm(bot, u, text, None, photo="poison.jpg")
         await dm(bot, tgt, t(db.get_lang(tgt), "mf_poison_you"), None, photo="poison.jpg")
         await dm(bot, poisoner.uid, t(db.get_lang(poisoner.uid), "mf_poison_done", name=esc(v.name)))
+        return died
 
     async def shaman_revive(bot: Bot, g: Game) -> None:
         """الشامان الحيّ بعد الليل يُحيي من اختاره من القتلى ليلًا: العائد يرجع حيًّا ودوره سرّ، ويُعلن عودته."""
@@ -1700,8 +1705,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     night_deaths = bool(res.victims or res.sniper_dead or res.curse)
                     new_dead = [*res.victims, *res.sniper_dead, *([res.curse[1]] if res.curse else [])]
                     await announce_morning(bot, g, res)
-                    await poison_phase(bot, g, set(new_dead))           # السمّ: موت من مضى على سمّه ليلتان، ووضع سمّ جديد
                     await shaman_revive(bot, g)                    # آخر الليل: الشامان (إن بقي حيًّا) يعيد من اخترته
+                    if await poison_phase(bot, g, set(new_dead) | g.void_uids):     # السمّ بعد الإحياء: لا يتعالج بإحياء ولا بطبيب
+                        night_deaths = True
                     g.night_dead = [u for u in g.night_dead if u in g.players and not g.players[u].alive] + \
                         [u for u in new_dead if u not in g.night_dead]
                     if res.saved or (res.sniper and res.sniper[2] == "saved"):      # نجحت الحماية: رسالة خاصة للطبيب الحيّ
