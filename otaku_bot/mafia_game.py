@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramAPIError
-from aiogram.filters import Command, CommandStart, StateFilter
+from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import ReactionTypeEmoji, BufferedInputFile, CallbackQuery, ChatPermissions, Message, ReplyParameters
 
 from . import mafia as M
@@ -468,6 +468,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if not ok and media is not None and not g.gone:                  # رُفضت الصورة: النتيجة تصل نصًا ولا تضيع
                 await ledit(bot, g, g.live, channel_body(g), g.status_markup)
             return g.live
+        if g.scope == "group" and status and markup is None and g.state != "lobby":
+            markup = with_discuss(g, None)                     # المجموعة: زر «نبّهني» تحت رسائل الحالة (بعد بدء اللعبة)
         if photo and event_photo(photo) is not None:           # حدث بصورة (طرد): رسالة جديدة بالصورة في المجموعة
             kw = {}
             if g.reply_to and g.scope == "group":
@@ -636,8 +638,13 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rows = []
         if g.discuss_url:
             rows.append([btn(t(g.lang, "mf_discuss_btn"), url=g.discuss_url)])
+        last = []
         if g.scope == "channel" and g.me:
-            rows.append([btn(t(g.lang, "mf_try_btn"), url=f"https://t.me/{g.me}", style="success")])
+            last.append(btn(t(g.lang, "mf_try_btn"), url=f"https://t.me/{g.me}", style="success"))
+        if g.me and g.state != "lobby":                      # التنبيه بعد بدء اللعبة فقط (لمن لم يشارك): يفتح البوت ويشترك
+            last.append(btn(t(g.lang, "mf_sub_btn"), url=f"https://t.me/{g.me}?start=mfn_{g.chat_id}"))
+        if last:
+            rows.append(last)
         if not rows:
             return markup
         return with_rows(markup, rows) if markup is not None else kb(*rows)
@@ -1959,10 +1966,32 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.live is None:
             games.pop(g.chat_id, None)
             return False
+        spawn(notify_subscribers(bot, g))                    # من اشتركوا بتنبيه هذا القروب/القناة
         activegames.mark(db, "mafia", g.chat_id, g.gid, g.live, g.host_id, g.lang)     # تُغلق بإعلان لو أُعيد تشغيل البوت
         await push_config(bot, g)
         g.task = asyncio.create_task(run(bot, g))
         return True
+
+    SUB_KEY = "mfsub:{chat}:{uid}"
+
+    async def notify_subscribers(bot: Bot, g: Game) -> None:
+        """يرسل خاصًا لمن اشترك بتنبيه هذا المكان: «بدأت لعبة جديدة» مع زر انضمام وزر إيقاف."""
+        prefix = f"mfsub:{g.chat_id}:"
+        for k, v in list(db._settings.items()):
+            if not (k.startswith(prefix) and v == "1"):
+                continue
+            uid = int(k[len(prefix):])
+            if uid == g.host_id:
+                continue
+            Lu = db.get_lang(uid)
+            try:
+                await bot.send_message(
+                    uid, t(Lu, "mf_sub_new", name=esc(g.host_name)), parse_mode="HTML",
+                    reply_markup=kb([btn(t(Lu, "mf_join"), url=f"https://t.me/{g.me}?start=mf_{g.gid}", style="success")],
+                                    [btn(t(Lu, "mf_sub_off_btn"), f"mfn:off:{g.chat_id}")]))
+            except TelegramAPIError:
+                pass
+            await asyncio.sleep(0.05)
 
     def busy_or_cool(chat_id: int) -> str | None:
         cur = games.get(chat_id)
@@ -2080,6 +2109,27 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def cb_help_roles(c: CallbackQuery):
         await c.answer()
         await c.message.answer(t(db.get_lang(c.from_user.id), "mf_help_roles"), parse_mode="HTML")
+
+    @pm.message(CommandStart(deep_link=True, magic=F.args.startswith("mfn_")))
+    async def on_sub_start(m: Message, command: CommandObject):
+        L = db.get_lang(m.from_user.id)
+        try:
+            chat = int(command.args[4:])
+        except (TypeError, ValueError):
+            return
+        db.set_setting(SUB_KEY.format(chat=chat, uid=m.from_user.id), "1")
+        await m.answer(t(L, "mf_sub_ok"), parse_mode="HTML",
+                       reply_markup=kb([btn(t(L, "mf_sub_off_btn"), f"mfn:off:{chat}")]))
+
+    @pm.callback_query(F.data.startswith("mfn:off:"))
+    async def cb_sub_off(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        try:
+            chat = int(c.data.split(":", 2)[2])
+        except ValueError:
+            return await c.answer()
+        db.set_setting(SUB_KEY.format(chat=chat, uid=c.from_user.id), "0")
+        await c.answer(t(L, "mf_sub_off_done"), show_alert=True)
 
     @pm.message(CommandStart(deep_link=True, magic=F.args.startswith("mf_")))
     async def on_join_start(m: Message):
