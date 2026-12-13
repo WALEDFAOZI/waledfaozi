@@ -1414,7 +1414,7 @@ T["ar"]["mo_help_long"] = (
 "🎖 <b>العمدة:</b> يكشف نفسه مرة واحدة في النهار، فيُحسب صوته مرتين. (من 8 لاعبين)\n"
 "🃏 <b>المجنون:</b> من المواطنين. إذا طُرد يسحب معه لاعبًا خلال 60 ثانية. (من 10 لاعبين)\n"
 "🎯 <b>القناص:</b> رصاصتان في اللعبة، يطلق ليلًا أو يمتنع. مافيا: يموت المافيا ويكمل. مواطن: يموت الاثنان. الطبيب يحمي من الرصاصة. (من 10 لاعبين)\n"
-"🤐 <b>المُسكِت:</b> من المافيا. كل ليلة يسكّت لاعبًا (يجوز نفسه): لا كتابة ولا تصويت طوال النهار، ولا نفس اللاعب مرتين متتاليتين. إن لم يختر يختار البوت عنه. (من 13 لاعبًا)\n"
+"🤐 <b>المُسكِت:</b> من المافيا. كل ليلة يسكّت لاعبًا (يجوز نفسه): لا كتابة ولا تصويت طوال النهار، ولا نفس اللاعب مرتين متتاليتين. إن لم يختر يختار البوت عنه. (من 9 لاعبين)\n"
 "👔 <b>زعيم المافيا:</b> يبدو مواطنًا للمحقق، ولا يقتل إلا بعد موت القتلة. (من 13 لاعبًا)\n"
 "👥 <b>المواطن:</b> قوته في النقاش والتصويت.\n\n"
 "🌙 <b>الليل</b>\n"
@@ -1439,7 +1439,7 @@ T["en"]["mo_help_long"] = (
 "🎖 <b>Mayor:</b> reveals once during the day; their vote then counts twice. (from 8 players)\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player with them within 60 seconds. (from 10 players)\n"
 "🎯 <b>Sniper:</b> two bullets for the whole game, shoots at night or holds fire. Mafia: it dies and the sniper carries on. Citizen: both die. The doctor can protect from the shot. (from 10 players)\n"
-"🤐 <b>Silencer:</b> mafia. Each night silences a player (self allowed): no writing, no voting all day; not the same player twice in a row. If he doesn't pick, the bot picks. (from 13 players)\n"
+"🤐 <b>Silencer:</b> mafia. Each night silences a player (self allowed): no writing, no voting all day; not the same player twice in a row. If he doesn't pick, the bot picks. (from 9 players)\n"
 "👔 <b>Mafia boss:</b> looks like a citizen to the detective, and kills only once the killers are dead. (from 13 players)\n"
 "👥 <b>Citizen:</b> strength in discussion and voting.\n\n"
 "🌙 <b>Night</b>: buttons arrive in private. If no killer picks, the bot picks.\n\n"
@@ -2004,7 +2004,7 @@ T["ar"]["mf_help_long"] = (
 "• المافيا: يقتلون حتى يتساوى عددهم مع الباقين.\n\n"
 "🎭 <b>الأدوار</b>\n"
 "🔪 <b>القاتل:</b> كل ليلة يختار مع زملائه ضحية، والأكثر أصواتًا يُقتل.\n"
-"🤐 <b>المُسكِت:</b> من المافيا (يظهر عند 3 مافيا). كل ليلة يسكّت لاعبًا (يجوز نفسه): لا كتابة ولا تصويت طوال النهار التالي، ولا نفس اللاعب مرتين متتاليتين. إن لم يختر يختار البوت عنه. لا يقتل إلا إذا مات كل رفاقه.\n"
+"🤐 <b>المُسكِت:</b> من المافيا (يظهر عند مافيا اثنين فأكثر). كل ليلة يسكّت لاعبًا (يجوز نفسه): لا كتابة ولا تصويت طوال النهار التالي، ولا نفس اللاعب مرتين متتاليتين. إن لم يختر يختار البوت عنه. لا يقتل إلا إذا مات كل رفاقه.\n"
 "👔 <b>زعيم المافيا:</b> يظهر عند 3 مافيا، وهو واحد منهم. لا يقتل ما دام عنده قتلة أحياء، فإن ماتوا جميعًا صار القتل له. يظهر للمحقق والصحفي كمواطن عادي.\n"
 "🩺 <b>الطبيب:</b> يحمي لاعبًا كل ليلة (حتى نفسه).\n"
 "🔍 <b>المحقق:</b> يكشف فريق لاعب كل ليلة: مافيا أو مواطنون.\n"
@@ -2019,7 +2019,7 @@ T["ar"]["mf_help_long"] = (
 "• <b>6:</b> + محقق\n"
 "• <b>7:</b> + طبيب\n"
 "• <b>8:</b> + عمدة\n"
-"• <b>9:</b> قاتلان\n"
+"• <b>9:</b> قاتل + مُسكِت\n"
 "• <b>10:</b> + مجنون + قناص\n"
 "• <b>11-12:</b> + صحفي\n"
 "• <b>13 فأكثر:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
@@ -2041,7 +2041,7 @@ T["en"]["mf_help_long"] = (
 "• Mafia: kill until they equal everyone else.\n\n"
 "🎭 <b>Roles</b>\n"
 "🔪 <b>Killer:</b> each night picks a victim with teammates; most votes dies.\n"
-"🤐 <b>Silencer:</b> mafia (appears with 3 mafia). Each night silences a player (self allowed): no writing, no voting for the whole next day; not the same player twice in a row. If he doesn't pick, the bot picks for him. Kills only once all his mafia mates are dead.\n"
+"🤐 <b>Silencer:</b> mafia (appears with 2 or more mafia). Each night silences a player (self allowed): no writing, no voting for the whole next day; not the same player twice in a row. If he doesn't pick, the bot picks for him. Kills only once all his mafia mates are dead.\n"
 "👔 <b>Mafia Boss:</b> appears with 3 mafia, one of them. Doesn't kill while other killers live; once they're all dead, the kill is theirs. Looks like a plain citizen to the Detective and Journalist.\n"
 "🩺 <b>Doctor:</b> protects a player each night (self allowed).\n"
 "🔍 <b>Detective:</b> checks a player's team each night.\n"
@@ -2056,7 +2056,7 @@ T["en"]["mf_help_long"] = (
 "• <b>6:</b> + detective\n"
 "• <b>7:</b> + doctor\n"
 "• <b>8:</b> + mayor\n"
-"• <b>9:</b> 2 killers\n"
+"• <b>9:</b> killer + silencer\n"
 "• <b>10:</b> + joker + sniper\n"
 "• <b>11-12:</b> + journalist\n"
 "• <b>13+:</b> 3 mafia (killer + silencer + boss) + cursed\n"
@@ -2235,7 +2235,7 @@ for _k,_ar,_en in (
 • <b>6:</b> + محقق
 • <b>7:</b> + طبيب
 • <b>8:</b> + عمدة
-• <b>9:</b> قاتلان
+• <b>9:</b> قاتل + مُسكِت
 • <b>10:</b> + مجنون + قناص
 • <b>11-12:</b> + صحفي
 • <b>13+:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور
@@ -2262,7 +2262,7 @@ for _k,_ar,_en in (
 • <b>6:</b> + detective
 • <b>7:</b> + doctor
 • <b>8:</b> + mayor
-• <b>9:</b> 2 killers
+• <b>9:</b> killer + silencer
 • <b>10:</b> + joker + sniper
 • <b>11-12:</b> + journalist
 • <b>13+:</b> 3 mafia (killer + silencer + boss) + cursed

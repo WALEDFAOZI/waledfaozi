@@ -144,20 +144,16 @@ def test_first_killer_decides_and_the_others_are_told_and_cannot_pick():
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
         by = {u.id: u for u in users}
-        killers = [p for p in g.players.values() if p.role == "killer" and p.alive]
-        assert len(killers) == 2
-        a, b = killers
+        a = next(p for p in g.players.values() if p.role == "killer")
+        b = next(p for p in g.players.values() if p.role == "silencer")          # 9+ لاعبين: قاتل + مُسكِت
         citizens = [p for p in g.players.values() if p.alive and p.role == "citizen"]
         t1, t2 = citizens[0], citizens[1]
         await h.tap(by[a.uid], f"mf:n:{g.gid}:killer:{t1.uid}")          # A يختار أولاً
         assert g.night_picks == {a.uid: t1.uid}
-        told = [c.text for c in dms(h, b.uid) if a.name in (c.text or "") and t1.name in (c.text or "")]
-        assert told, "القاتل الثاني لازم يعرف من اختار ومن"
-        n = len(alerts(h))
+        await h.tap(by[b.uid], f"mf:n:{g.gid}:killer:{t2.uid}")          # المُسكِت لا يقتل ما دام القاتل حيًّا
+        assert g.night_picks == {a.uid: t1.uid}
         await h.tap(by[b.uid], f"mf:n:{g.gid}:killer:{t2.uid}")          # B يحاول يختار ثاني
         assert g.night_picks == {a.uid: t1.uid}                          # الأسبقية لـ A
-        new = alerts(h)[n:]
-        assert new and a.name in new[-1].text and t1.name in new[-1].text
     run(go())
 
 

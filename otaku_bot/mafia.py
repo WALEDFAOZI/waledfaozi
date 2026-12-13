@@ -34,6 +34,7 @@ ROLES = {
 }
 SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed")   # فريدة: لا يتكرر أي منها
 MAFIA_ROLES = ("killer", "boss", "silencer")
+SILENCER_KILLERS = 2     # المُسكِت يظهر من مافيا اثنين فأكثر
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
 
 
@@ -114,9 +115,10 @@ def assign(player_ids: list[int], cfg: Config, rng: random.Random, boss: bool = 
     roles: dict[int, str] = {}
     for uid in ids[: cfg.killers]:
         roles[uid] = "killer"
-    if boss and cfg.killers >= BOSS_KILLERS:      # 3 مافيا: قاتل + مُسكِت + زعيم
-        roles[ids[cfg.killers - 1]] = "boss"
-        roles[ids[cfg.killers - 2]] = "silencer"
+    if boss and cfg.killers >= SILENCER_KILLERS:  # مافيا اثنان: قاتل + مُسكِت؛ ثلاثة: قاتل + مُسكِت + زعيم
+        if cfg.killers >= BOSS_KILLERS:
+            roles[ids[cfg.killers - 1]] = "boss"
+        roles[ids[1]] = "silencer"
     rest = ids[cfg.killers:]
     for uid, role in zip(rest, cfg.specials):
         roles[uid] = role

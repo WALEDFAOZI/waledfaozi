@@ -192,7 +192,7 @@ def news_section(g: Game, key: tuple, items: list) -> str:
 
 
 def roles_line(g: Game, L: str) -> str:
-    parts = [f"🔪 {t(L, 'mf_killers')}: {g.killers}"] + ([f"{ICON['silencer']} {t(L, 'mf_r_silencer')}", f"{ICON['boss']} {t(L, 'mf_r_boss')}"] if g.killers >= M.BOSS_KILLERS else []) \
+    parts = [f"🔪 {t(L, 'mf_killers')}: {g.killers}"] + ([f"{ICON['silencer']} {t(L, 'mf_r_silencer')}"] if g.killers >= M.SILENCER_KILLERS else []) + ([f"{ICON['boss']} {t(L, 'mf_r_boss')}"] if g.killers >= M.BOSS_KILLERS else []) \
         + [f"{ICON[r]} {t(L, 'mf_r_' + r)}" for r in g.specials]
     return " · ".join(parts)
 

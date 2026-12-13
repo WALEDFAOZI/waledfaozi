@@ -77,9 +77,8 @@ def test_first_killer_decides_online_and_second_is_refused():
         room = next(iter(MO.rooms.values()))
         assert await wait_until(lambda: room.state == "night", 10)
         by = {u.id: u for u in users}
-        killers = [s for s in room.seats.values() if s.role == "killer" and s.alive]
-        assert len(killers) == 2
-        a, b = killers
+        a = next(s for s in room.seats.values() if s.role == "killer")
+        b = next(s for s in room.seats.values() if s.role == "silencer")      # 9+ لاعبين: قاتل + مُسكِت
         cits = [s for s in room.seats.values() if s.alive and s.role == "citizen"]
         await h.tap(by[a.uid], f"mo:n:{room.rid}:killer:{cits[0].uid}")
         await h.tap(by[b.uid], f"mo:n:{room.rid}:killer:{cits[1].uid}")
