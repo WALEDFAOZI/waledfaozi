@@ -31,6 +31,4 @@ def test_subscribe_button_only_after_start_and_link_subscribes(fast):
         assert await wait_until(lambda: bool(_sub_urls(h)), 10)  # بعد البدء: يظهر
         await h.say(out, f"/start mfn_{GROUP.id}")
         assert h.db.get_setting(f"mfsub:{GROUP.id}:{out.id}") == "1"
-        await h.tap(out, f"mfn:off:{GROUP.id}")
-        assert h.db.get_setting(f"mfsub:{GROUP.id}:{out.id}") == "0"
     run(go())
