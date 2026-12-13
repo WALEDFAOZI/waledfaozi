@@ -683,7 +683,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
             return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
-        rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
+        rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}", style="success"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         return kb(*rows)
 
     async def push_config(bot: Bot, g: Game) -> None:
@@ -2121,7 +2121,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             try:
                 if not g.host_quiet:
                     await m.bot.send_message(g.host_id, t(Lh, "mf_ready_host", n=len(g.players)), parse_mode="HTML",
-                                             reply_markup=kb([btn(t(Lh, "mf_start"), f"mf:s:{g.gid}")]))
+                                             reply_markup=kb([btn(t(Lh, "mf_start"), f"mf:s:{g.gid}", style="success")]))
             except TelegramAPIError:
                 pass
 

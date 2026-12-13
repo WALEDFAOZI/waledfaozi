@@ -733,7 +733,7 @@ T["ar"]['mf_left'] = '⏳ تبدأ بعد {s} ثانية، ويلزم {min} لا
 T["ar"]["mf_howto"] = '📖 <b>كيف تلعب المافيا؟</b>\n🎯 <b>الهدف:</b> المواطنون يكشفون القتلة ويطردونهم، والقتلة يقتلون حتى يتساووا مع الباقين.\n1️⃣ انضم بزر «انضم». عند البدء تصلك رسالة خاصة فيها دورك (سرّي).\n2️⃣ <b>الليل:</b> القتلة يختارون ضحية، والطبيب يحمي، والمحقق يكشف فريقًا. كل ذلك من الخاص بالأزرار.\n3️⃣ <b>الصباح:</b> يُعلن من قُتل، أو أن الضحية كانت محمية.\n4️⃣ <b>النهار:</b> ناقشوا في المجموعة، ثم كل حي يصوّت لطرد من يشتبه به، أو يضغط «تخطّي».\n⚖️ يُطرد صاحب <b>الأصوات الأكثر</b>، وإن تعادل الأعلى لا يُطرد أحد.\n⏳ إذا مرت 3 جولات بدون قتل ولا طرد، يختار النظام لاعبًا عشوائيًا يخرج.\n🏆 المواطنون يفوزون بطرد كل القتلة، والقتلة يفوزون إذا تساووا مع الباقين.'
 T["ar"]['mf_join'] = '✋ شارك'
 T["ar"]['mf_leave'] = '🚪 انسحب'
-T["ar"]['mf_start'] = '▶️ ابدأ'
+T["ar"]['mf_start'] = '▶️ ابدأ دون انتظار الوقت'
 T["ar"]['mf_cancel'] = '⛔ إلغاء'
 T["ar"]["mf_skip"] = '⏭ تخطّي (ما عندي شك)'
 T["ar"]['mf_r_citizen'] = 'مواطن'
@@ -800,7 +800,7 @@ T["en"]['mf_left'] = '⏳ Starts in {s}s, at least {min} players needed'
 T["en"]["mf_howto"] = '📖 <b>How to play Mafia</b>\n🎯 <b>Goal:</b> Citizens find and eliminate the killers; killers win when they equal the rest.\n1️⃣ Join with «Join». At the start you get a private message with your secret role.\n2️⃣ <b>Night:</b> killers pick a victim; the doctor and guard protect; the detective checks a team. All privately, with buttons.\n3️⃣ <b>Morning:</b> the result is announced: who was killed, or that the target was protected.\n4️⃣ <b>Day:</b> discuss in the group, then every living player votes to eliminate a suspect, or taps «Skip».\n⚖️ The player with the <b>most votes</b> is eliminated; a tie for first means nobody is.\n⏳ If 3 rounds pass with no death or vote, the game picks a random player to leave.\n🏆 Citizens win by eliminating all killers; killers win when they equal the rest.'
 T["en"]['mf_join'] = '✋ Join'
 T["en"]['mf_leave'] = '🚪 Leave'
-T["en"]['mf_start'] = '▶️ Start'
+T["en"]['mf_start'] = '▶️ Start now, no waiting'
 T["en"]['mf_cancel'] = '⛔ Cancel'
 T["en"]["mf_skip"] = '⏭ Skip (no suspect)'
 T["en"]['mf_r_citizen'] = 'Citizen'
@@ -1410,7 +1410,7 @@ T["ar"]["mo_help_long"] = (
 "🎭 <b>الأدوار</b>\n"
 "🔪 <b>القاتل:</b> كل ليلة يختار ضحية مع زملائه.\n"
 "🔍 <b>المحقق:</b> كل ليلة يكشف فريق لاعب.\n"
-"🩺 <b>الطبيب:</b> كل ليلة يحمي لاعبًا، لكن لا يحمي نفس الشخص ليلتين متتاليتين. (من 6 لاعبين)\n"
+"🩺 <b>الطبيب:</b> كل ليلة يحمي لاعبًا، لكن لا يحمي نفس الشخص ليلتين متتاليتين. (من 7 لاعبين)\n"
 "🎖 <b>العمدة:</b> يكشف نفسه مرة واحدة في النهار، فيُحسب صوته مرتين. (من 8 لاعبين)\n"
 "🃏 <b>المجنون:</b> من المواطنين. إذا طُرد يسحب معه لاعبًا خلال 60 ثانية. (من 10 لاعبين)\n"
 "🎯 <b>القناص:</b> رصاصتان في اللعبة، يطلق ليلًا أو يمتنع. مافيا: يموت المافيا ويكمل. مواطن: يموت الاثنان. الطبيب يحمي من الرصاصة. (من 10 لاعبين)\n"
@@ -1435,7 +1435,7 @@ T["en"]["mo_help_long"] = (
 "🎭 <b>Roles</b>\n"
 "🔪 <b>Killer:</b> each night picks a victim with the other killers.\n"
 "🔍 <b>Detective:</b> each night checks a player's team.\n"
-"🩺 <b>Doctor:</b> each night protects a player, but never the same person two nights in a row. (from 6 players)\n"
+"🩺 <b>Doctor:</b> each night protects a player, but never the same person two nights in a row. (from 7 players)\n"
 "🎖 <b>Mayor:</b> reveals once during the day; their vote then counts twice. (from 8 players)\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player with them within 60 seconds. (from 10 players)\n"
 "🎯 <b>Sniper:</b> two bullets for the whole game, shoots at night or holds fire. Mafia: it dies and the sniper carries on. Citizen: both die. The doctor can protect from the shot. (from 10 players)\n"
@@ -2446,8 +2446,8 @@ T["ar"]["mo_help_long"] = (
 "🔪 <b>القاتل:</b> كل ليلة يختار ضحية.\n"
 "🤐 <b>المُسكِت:</b> كل ليلة يسكّت لاعبًا (يجوز نفسه، ولا نفس اللاعب مرتين): لا كتابة ولا تصويت طوال النهار. إن لم يختر يختار البوت. لا يقتل إلا إذا مات رفاقه. (من 9 لاعبين)\n"
 "👔 <b>زعيم المافيا:</b> يبدو مواطنًا للمحقق، ولا يقتل إلا بعد موت القتلة. (من 13 لاعبًا)\n"
-"🔍 <b>المحقق:</b> كل ليلة يفحص فريق لاعب، والنتيجة تصله صباحًا.\n"
-"🩺 <b>الطبيب:</b> كل ليلة يحمي لاعبًا (يجوز نفسه، ولا نفس اللاعب ليلتين متتاليتين). (من 6 لاعبين)\n"
+"🔍 <b>المحقق:</b> كل ليلة يفحص فريق لاعب، والنتيجة تصله صباحًا. (من 6 لاعبين)\n"
+"🩺 <b>الطبيب:</b> كل ليلة يحمي لاعبًا (يجوز نفسه، ولا نفس اللاعب ليلتين متتاليتين). (من 7 لاعبين)\n"
 "🎖 <b>العمدة:</b> يكشف نفسه مرة في التصويت فيُحسب صوته بصوتين. (من 8 لاعبين)\n"
 "🃏 <b>المجنون:</b> من المواطنين. إن طُرد يسحب معه لاعبًا خلال 60 ثانية. (من 10 لاعبين)\n"
 "🎯 <b>القناص:</b> رصاصتان، يطلق ليلًا أو يمتنع. مافيا: يموت المصاب. مواطن: يموت الاثنان. الطبيب يحمي من الرصاصة. (من 10 لاعبين)\n"
@@ -2477,8 +2477,8 @@ T["en"]["mo_help_long"] = (
 "🔪 <b>Killer:</b> picks a victim each night.\n"
 "🤐 <b>Silencer:</b> silences a player each night (self allowed, not the same player twice): no writing, no voting all day. The bot picks if they don't. Kills only once their mates are dead. (from 9 players)\n"
 "👔 <b>Mafia boss:</b> looks like a citizen to the detective; kills only after the killers are dead. (from 13 players)\n"
-"🔍 <b>Detective:</b> checks a player's team each night; the result arrives in the morning.\n"
-"🩺 <b>Doctor:</b> protects a player each night (self allowed, never the same player two nights in a row). (from 6 players)\n"
+"🔍 <b>Detective:</b> checks a player's team each night; the result arrives in the morning. (from 6 players)\n"
+"🩺 <b>Doctor:</b> protects a player each night (self allowed, never the same player two nights in a row). (from 7 players)\n"
 "🎖 <b>Mayor:</b> reveals once in the vote; their vote counts twice. (from 8 players)\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player along within 60 seconds. (from 10 players)\n"
 "🎯 <b>Sniper:</b> two bullets, shoots at night or holds fire. Mafia hit: the target dies. Citizen hit: both die. The doctor protects from the bullet. (from 10 players)\n"
