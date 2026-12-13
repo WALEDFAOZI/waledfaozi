@@ -2374,7 +2374,8 @@ T["ar"]["mf_help_roles"] = (
 "🎖 <b>العمدة:</b> يكشف نفسه مرة فيُحسب صوته بصوتين.\n"
 "🎯 <b>القناص:</b> رصاصتان طوال اللعبة، يطلق ليلًا أو يمتنع. إن أصاب مافيا مات المصاب، وإن أصاب مواطنًا مات هو والمصاب. الطبيب يحمي من الرصاصة.\n"
 "🃏 <b>المجنون:</b> من المواطنين. إن طُرد بالتصويت يسحب معه لاعبًا خلال 60 ثانية، وإلا يختار القدر.\n"
-"⚖️ <b>القاضي (من 14 لاعبًا):</b> إن تعادل لاعبان أو أكثر على الأعلى أصواتًا، يرجع الحكم إليه: يختار من الخاص من يُطرد بينهم أو يتجاهل. الخبر العلني لا يذكر اسمه. إن مات فلا حكم، ويبقى التعادل بلا طرد.\n"
+"🧪 <b>المسمّم (من 18 لاعبًا):</b> مرة واحدة يضع سمًّا في طعام لاعب: يُعلن الخبر اسم الضحية دون ذكر المسمّم، وتموت الضحية بعد ليلتين ويُكشف دورها.\n"
+"⚖️ <b>القاضي (من 18 لاعبًا):</b> إن تعادل لاعبان أو أكثر على الأعلى أصواتًا، يرجع الحكم إليه: يختار من الخاص من يُطرد بينهم أو يتجاهل. الخبر العلني لا يذكر اسمه. إن مات فلا حكم، ويبقى التعادل بلا طرد.\n"
 "🕯 <b>الشامان (من 18 لاعبًا):</b> مرة واحدة في اللعبة، حتى الليلة الرابعة، يعيد لاعبًا قُتل ليلًا (بالمافيا أو القناص أو اللعنة). لا يعيد من طُرد بالتصويت. يُعلن رجوعه في الصباح ويبقى دوره سرًّا. إن مات قبل الاستخدام تسقط قدرته.\n"
 "🧑 <b>المواطن:</b> بلا قدرة، قوته في النقاش والتصويت.\n\n"
 "📊 <b>الأدوار حسب عدد اللاعبين</b>\n"
@@ -2385,9 +2386,8 @@ T["ar"]["mf_help_roles"] = (
 "• <b>9:</b> مافيا اثنان (قاتل + مُسكِت)\n"
 "• <b>10:</b> + مجنون + قناص\n"
 "• <b>11-12:</b> + صحفي\n"
-"• <b>13:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
-"• <b>14-17:</b> + قاضي (يحسم تعادل التصويت)\n"
-"• <b>18-20:</b> 4 مافيا (+ عرّاف) + شامان\n"
+"• <b>13-17:</b> 3 مافيا (قاتل + مُسكِت + زعيم) + مسحور\n"
+"• <b>18-20:</b> 4 مافيا (+ عرّاف) + شامان + قاضي + مسمّم\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>الأدوار سرّية، وتظهر كلها في نهاية اللعبة.</i>")
 T["en"]["mf_help_roles"] = (
@@ -2405,7 +2405,8 @@ T["en"]["mf_help_roles"] = (
 "🎖 <b>Mayor:</b> reveals once; their vote then counts twice.\n"
 "🎯 <b>Sniper:</b> two bullets for the whole game, shoots at night or holds fire. Mafia hit: the target dies. Citizen hit: both die. The doctor protects from the bullet.\n"
 "🃏 <b>Joker:</b> a citizen. If voted out, takes a player along within 60 seconds, otherwise fate picks.\n"
-"⚖️ <b>Judge (from 14 players):</b> if two or more players tie for the most votes, the verdict goes to the Judge, who picks privately who is expelled among them or ignores it. The public news never names them. If they die, there is no ruling and the tie means no expulsion.\n"
+"🧪 <b>Poisoner (from 18 players):</b> once per game puts poison in a player's food: the news names the victim without naming the poisoner, and the victim dies after two nights with their role revealed.\n"
+"⚖️ <b>Judge (from 18 players):</b> if two or more players tie for the most votes, the verdict goes to the Judge, who picks privately who is expelled among them or ignores it. The public news never names them. If they die, there is no ruling and the tie means no expulsion.\n"
 "🕯 <b>Shaman (from 18 players):</b> once per game, up to night 4, brings back a player killed at night (by the mafia, the sniper or the curse), never someone voted out. The return is announced in the morning and the role stays secret. If they die before using it, the power is lost.\n"
 "🧑 <b>Citizen:</b> no power; strength in discussion and voting.\n\n"
 "📊 <b>Roles by player count</b>\n"
@@ -2416,9 +2417,8 @@ T["en"]["mf_help_roles"] = (
 "• <b>9:</b> two mafia (killer + silencer)\n"
 "• <b>10:</b> + joker + sniper\n"
 "• <b>11-12:</b> + journalist\n"
-"• <b>13:</b> 3 mafia (killer + silencer + boss) + cursed\n"
-"• <b>14-17:</b> + judge (breaks vote ties)\n"
-"• <b>18-20:</b> 4 mafia (+ seer) + shaman\n"
+"• <b>13-17:</b> 3 mafia (killer + silencer + boss) + cursed\n"
+"• <b>18-20:</b> 4 mafia (+ seer) + shaman + judge + poisoner\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles are secret, all revealed at the end of the game.</i>")
 T["ar"]["mo_help_long"] = (
@@ -2521,5 +2521,18 @@ for _k, _ar, _en in (
     ("mf_judge_ruled", "🔨 <b>「 حكم القاضي 」</b>\nقال القاضي كلمته، ونُفِّذ الحكم.", "🔨 <b>「 The Judge has ruled 」</b>\nThe Judge has spoken, and the verdict is carried out."),
     ("mf_judge_ignored", "⚖️ <b>「 تجاهل القاضي الحكم 」</b>\nلم يُطرد أحد اليوم.", "⚖️ <b>「 The Judge ignored the verdict 」</b>\nNobody was expelled today."),
     ("mf_no_judge", "⚖️ <b>「 لا يوجد قاضٍ ليحكم 」</b>\nتعادل المتهمون ولا قاضي حيّ ليفصل بينهم، فلا حكم نهائي ولم يُطرد أحد اليوم.", "⚖️ <b>「 No Judge to rule 」</b>\nThe accused tied and there is no living Judge to decide between them, so there is no final verdict and nobody was expelled today."),
+):
+    T["ar"][_k], T["en"][_k] = _ar, _en
+
+for _k, _ar, _en in (
+    ("mf_r_poisoner", "المسمّم", "Poisoner"),
+    ("mf_desc_poisoner", "🧪 أنت المسمّم، من المواطنين. مرة واحدة في اللعبة تضع سمًّا في طعام لاعب تختاره ليلًا: يُعلن الخبر اسمه، ويموت بعد ليلتين ويُكشف دوره. لا يعرف أحد أنك صاحب السم. قد يكون هدفك بريئًا فاحذر. إن متّ في الليلة نفسها يضيع سمّك.", "🧪 You're the Poisoner, on the citizens' side. Once per game you put poison in a player's food at night: the news names them, and they die after two nights with their role revealed. Nobody learns it was you. Your target may be innocent, so be careful. If you die the same night, the poison is wasted."),
+    ("mf_n_poisoner", "🧪 اختر من تضع السم في طعامه (مرة واحدة، يموت بعد ليلتين ويُكشف دوره)، أو تخطَّ واحتفظ بسمّك لليلة قادمة:", "🧪 Pick whose food to poison (once; they die after two nights, role revealed), or skip and keep your poison for a later night:"),
+    ("mf_confirm_poisoner", "🧪 <b>متأكد أنك تبي تضع السم في طعام {name}؟</b>\nقدرتك مرة واحدة في اللعبة، وتقتله بعد ليلتين.", "🧪 <b>Are you sure you want to poison {name}?</b>\nYou only have one use per game, and they die after two nights."),
+    ("mf_po_used", "استخدمت سمّك فعلًا", "You already used your poison"),
+    ("mf_poison_put", "☠️ <b>「 سمٌّ في الطعام! 」</b>\nتم وضع سم في طعام <b>{name}</b>، وسوف يموت بعد ليلتين ويكشف دوره.", "☠️ <b>「 Poison in the food! 」</b>\nPoison was put in <b>{name}</b>'s food. They will die in two nights and their role will be revealed."),
+    ("mf_poison_you", "☠️ <b>سُمّ طعامك!</b>\nستموت بعد ليلتين ويُكشف دورك. أمامك يومان لتفعل ما تقدر عليه.", "☠️ <b>Your food was poisoned!</b>\nYou will die in two nights and your role will be revealed. You have two days to do what you can."),
+    ("mf_poison_done", "🧪 تم وضع السم في طعام <b>{name}</b>. يموت بعد ليلتين.", "🧪 Poison was put in <b>{name}</b>'s food. They die in two nights."),
+    ("mf_poison_death", "☠️ <b>「 مات بالسم! 」</b>\nسقط <b>{name}</b> ميتًا بعد أن سُمّ طعامه… وكان دوره: <b>{role}</b>.", "☠️ <b>「 Died of poison! 」</b>\n<b>{name}</b> collapsed after the poison in their food took effect… their role was <b>{role}</b>."),
 ):
     T["ar"][_k], T["en"][_k] = _ar, _en
