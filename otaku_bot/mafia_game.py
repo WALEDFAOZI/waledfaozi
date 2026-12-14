@@ -1338,7 +1338,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if v and v.alive:
                 died = True
                 v.alive = False
-                text = t(L, "mf_poison_death", name=esc(v.name), role=t(L, "mf_r_" + v.role))
+                text = t(L, "mf_poison_death_mafia" if M.is_mafia(v.role) else "mf_poison_death", name=esc(v.name), role=t(L, "mf_r_" + v.role))
                 await show(bot, g, text, None, photo="poison_death.jpg")
                 await post_discuss(bot, g, text, photo="poison_death.jpg")
                 if g.scope != "channel":
