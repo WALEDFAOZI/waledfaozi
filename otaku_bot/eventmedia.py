@@ -9,34 +9,32 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import BufferedInputFile
 
+from . import photoids
 from .live import fit
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-_FID: dict[str, str] = {}
 
 
 def photo(name):
     """ملف الصورة (events/x.jpg أو roles/x.jpg) أو بايتات مولَّدة؛ None إن لم توجد."""
-    if not name:
-        return None
-    if isinstance(name, bytes):
-        return BufferedInputFile(name, "card.jpg")
-    if name in _FID:
-        return _FID[name]
-    f = ASSETS / name if name.startswith("roles/") else ASSETS / "events" / name
-    return BufferedInputFile(f.read_bytes(), name.replace("/", "_")) if f.is_file() else None
+    return photoids.media(name)
 
 
 async def send(bot: Bot, uid: int, text: str, photo_name=None, markup=None, protect: bool = True) -> bool:
-    pic = photo(photo_name)
-    if pic is not None:
+    for _ in range(2):
+        pic = photo(photo_name)
+        if pic is None:
+            break
         try:
             sent = await bot.send_photo(uid, pic, caption=fit(text), parse_mode="HTML", protect_content=protect, reply_markup=markup)
             if sent.photo and isinstance(photo_name, str):
-                _FID[photo_name] = sent.photo[-1].file_id
+                photoids.put(photo_name, sent.photo[-1].file_id)
             return True
         except TelegramAPIError:
-            pass
+            if isinstance(pic, str) and isinstance(photo_name, str):
+                photoids.forget(photo_name)                 # المعرّف القديم مرفوض: نعيد المحاولة برفع الملف
+                continue
+            break
     try:
         await bot.send_message(uid, text, parse_mode="HTML", protect_content=protect, reply_markup=markup)
         return True

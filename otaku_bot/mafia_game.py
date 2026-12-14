@@ -26,6 +26,7 @@ from . import ui
 from .bot import btn, chan_row, kb
 from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
+from . import photoids
 from .bg import spawn
 from .ctx import Ctx
 from pathlib import Path
@@ -332,6 +333,7 @@ POST_ROOT: dict[tuple[int, int], tuple[int, int]] = {}   # (القناة، رق�
 
 def build_mafia_router(ctx: Ctx) -> Router:
     db, rng = ctx.db, ctx.rng
+    photoids.bind(db)                                     # معرّفات الصور المحفوظة تبقى بعد إعادة التشغيل
     root = Router(name="mafia")
     # بعد إعادة التشغيل: نسترجع ربط منشورات القناة بتعليقاتها (خلال يوم)
     for k, v in memory.recall(ctx.db, memory.POST_ROOT_KEY).items():
@@ -396,31 +398,28 @@ def build_mafia_router(ctx: Ctx) -> Router:
                                thread=g.thread if g.scope == "group" else None, kind="mafia")
 
     EVENT_DIR = Path(__file__).resolve().parent.parent / "assets" / "events"
-    _EVENT_FID: dict[str, str] = {}                           # معرّف الصورة في تليجرام بعد أول رفع
 
     def event_photo(name):
-        """صورة حدث جاهزة (طرد قاتل/مواطن): المعرّف المحفوظ إن وُجد، وإلا الملف. None إن لم توجد.
+        """صورة حدث جاهزة (طرد قاتل/مواطن): المعرّف المحفوظ إن وُجد، وإلا مسار الملف. None إن لم توجد.
         يقبل أيضًا بايتات صورة مولَّدة (بطاقة النهاية)."""
-        if not name:
-            return None
-        if isinstance(name, bytes):
-            return BufferedInputFile(name, "card.jpg")
-        if name in _EVENT_FID:
-            return _EVENT_FID[name]
-        f = (EVENT_DIR.parent / name) if name.startswith("roles/") else (EVENT_DIR / name)    # roles/<role>.jpg = بطاقات الأدوار
-        return BufferedInputFile(f.read_bytes(), name.replace("/", "_")) if f.is_file() else None
+        return photoids.media(name)
 
     async def deliver(bot: Bot, chat_id: int, text: str, markup=None, photo_name=None, **kw):
         """رسالة نصية، أو صورة بتعليق إن كان للحدث صورة (وعند فشل الصورة تُرسل نصًا). يرجع الرسالة المُرسلة."""
-        photo = event_photo(photo_name)
-        if photo is not None:
+        for _ in range(2):
+            photo = event_photo(photo_name)
+            if photo is None:
+                break
             try:
                 sent = await bot.send_photo(chat_id, photo, caption=live.fit(text), parse_mode="HTML", reply_markup=markup, **kw)
                 if sent.photo and isinstance(photo_name, str):
-                    _EVENT_FID[photo_name] = sent.photo[-1].file_id
+                    photoids.put(photo_name, sent.photo[-1].file_id)
                 return sent
             except TelegramAPIError:
-                pass
+                if isinstance(photo, str) and isinstance(photo_name, str):
+                    photoids.forget(photo_name)             # المعرّف القديم مرفوض: نعيد المحاولة برفع الملف
+                    continue
+                break
         return await bot.send_message(chat_id, text, parse_mode="HTML", reply_markup=markup, **kw)
 
 
@@ -586,15 +585,20 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return False
 
     async def dm(bot: Bot, uid: int, text: str, markup=None, photo: str | None = None) -> bool:
-        pic = event_photo(photo)
-        if pic is not None and len(text) <= 1000:               # بطاقة بصورة (مثل بطاقة الدور)، وعند فشلها يصل النص
-            try:
+        for _ in range(2):
+            pic = event_photo(photo)
+            if pic is None or len(text) > 1000:
+                break
+            try:                                                 # بطاقة بصورة (مثل بطاقة الدور)، وعند فشلها يصل النص
                 sent = await bot.send_photo(uid, pic, caption=text, parse_mode="HTML", protect_content=True, reply_markup=markup)
                 if sent.photo:
-                    _EVENT_FID[photo] = sent.photo[-1].file_id
+                    photoids.put(photo, sent.photo[-1].file_id)
                 return True
             except TelegramAPIError:
-                pass
+                if isinstance(pic, str) and isinstance(photo, str):
+                    photoids.forget(photo)
+                    continue
+                break
         try:
             await bot.send_message(uid, text, parse_mode="HTML", protect_content=True, reply_markup=markup)
             return True
