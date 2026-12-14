@@ -188,7 +188,7 @@ def test_mayor_reveals_once_during_the_day_and_is_announced():
         MGm.DAY_SECS, MGm.DISCUSS_SECS = 30, 1               # وقت كافٍ للضغط على زر الكشف حتى مع ضغط الجهاز
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 9)]
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 96)
@@ -339,6 +339,6 @@ def test_killers_never_exceed_four_and_twenty_players_is_the_cap():
         pass
 
 
-def test_joker_appears_from_ten_players_in_auto_config():
-    assert "joker" not in M.auto_config(9)[1]
-    assert "joker" in M.auto_config(10)[1]
+def test_joker_appears_from_eleven_players_in_auto_config():
+    assert "joker" not in M.auto_config(10)[1]
+    assert "joker" in M.auto_config(11)[1]

@@ -122,11 +122,11 @@ def test_group_sniper_hitting_mafia_continues():
     run(go())
 
 
-def test_online_room_of_ten_has_a_sniper_who_can_shoot():
+def test_online_room_of_twelve_has_a_sniper_who_can_shoot():
     async def go():
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        users = [h.user(i, f"P{i}") for i in range(1, 13)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         for u in users:

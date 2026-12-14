@@ -40,9 +40,9 @@ SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cur
 MAFIA_ROLES = ("killer", "boss", "silencer", "seer")
 SILENCER_KILLERS = 2     # المُسكِت يظهر من مافيا اثنين فأكثر
 SEER_KILLERS = 4         # العرّاف يظهر من 4 مافيا فأكثر
-JUDGE_MIN = 15          # القاضي يظهر من 15 لاعبًا
-POISONER_MIN = 18       # المسمّم من 18 لاعبًا
-SHAMAN_MIN = 18          # الشامان والعرّاف يظهران من 18 لاعبًا
+# متى يظهر كل دور خاص في الإعداد التلقائي (بهذا الترتيب). النتيجة: 5 مواطنين عاديين على الأقل من 6 لاعبين وما فوق
+ROLE_FROM = (("detective", 7), ("doctor", 8), ("mayor", 10), ("joker", 11), ("sniper", 12), ("journalist", 14),
+             ("cursed", 15), ("judge", 16), ("poisoner", 18), ("shaman", 19))
 SHAMAN_LAST_NIGHT = 4    # آخر ليلة يقدر فيها الشامان الإحياء
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
 
@@ -58,7 +58,7 @@ def seen_role(role: str | None) -> str | None:
 
 def seen_team(role: str) -> str:
     return TOWN if role == "boss" else ROLES[role][1]
-SNIPER_MIN = 10          # القناص يظهر من 10 لاعبين
+SNIPER_MIN = 12          # القناص يظهر من 12 لاعبًا
 SNIPER_AMMO = 2          # رصاصتان في اللعبة كلها
 MIN_CITIZENS = 3
 MIN_PLAYERS = 5
@@ -100,24 +100,7 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
     """إعداد تلقائي حسب عدد اللاعبين: عدد القتلة والأدوار الخاصة، ويمرّ دائمًا من التحقق."""
     n = max(MIN_PLAYERS, min(MAX_PLAYERS, n_players))
     killers = min(MAX_KILLERS, 1 if n <= 8 else 2 if n <= 12 else 3 if n <= 17 else 4)   # 5-8: واحد؛ 9-12: اثنان؛ 13-17: ثلاثة؛ 18+: أربعة (والعرّاف)
-    specials = ["detective"] if n >= 6 else []
-    if n >= 7:
-        specials.append("doctor")
-    if n >= 8:
-        specials.append("mayor")
-    if n >= 10:                                  # المجنون يظهر من 10 لاعبين
-        specials.append("joker")
-        specials.append("sniper")
-    if n >= 11:                                  # الصحفي من 11 (حتى يبقى 3 مواطنين عاديين على الأقل)
-        specials.append("journalist")
-    if n >= 13:                                  # المسحور من 13 (يبقى 3 مواطنين عاديين على الأقل)
-        specials.append("cursed")
-    if n >= JUDGE_MIN:                           # القاضي من 15
-        specials.append("judge")
-    if n >= POISONER_MIN:                        # المسمّم من 18
-        specials.append("poisoner")
-    if n >= SHAMAN_MIN:                          # الشامان من 18 (مع العرّاف عند المافيا)
-        specials.append("shaman")
+    specials = [r for r, lo in ROLE_FROM if n >= lo]            # كل دور يظهر من عدد لاعبين محدد (يبقى 5 مواطنين عاديين على الأقل)
     Config(killers=killers, specials=specials).validate(n)
     return killers, specials
 

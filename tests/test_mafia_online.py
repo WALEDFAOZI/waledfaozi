@@ -107,10 +107,12 @@ def _roles_for(n):
 
 
 def test_eight_players_get_a_mayor_and_ten_get_a_joker():
-    eight = _roles_for(8)
-    assert "mayor" in eight and "joker" not in eight
+    nine = _roles_for(9)
+    assert "mayor" not in nine and "joker" not in nine
     ten = _roles_for(10)
-    assert "mayor" in ten and "joker" in ten
+    assert "mayor" in ten and "joker" not in ten
+    eleven = _roles_for(11)
+    assert "mayor" in eleven and "joker" in eleven
 
 
 def test_online_mafia_guide_button_sends_the_explanation():

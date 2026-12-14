@@ -12,13 +12,13 @@ from test_roles_flow import GROUP, dms, gcmd, group_texts
 
 
 def test_sixteen_to_twenty_players_get_four_mafia_seer_and_shaman():
-    for n in (18, 19, 20):
+    for n in (19, 20):
         k, sp = M.auto_config(n)
         assert k == 4 and "shaman" in sp
         roles = M.assign(list(range(n)), M.Config(k, sp), random.Random(n), boss=True)
         vals = list(roles.values())
         assert {"killer", "silencer", "boss", "seer", "shaman"} <= set(vals) and vals.count("citizen") >= 3
-    assert "shaman" not in M.auto_config(15)[1] and M.auto_config(15)[0] == 3
+    assert "shaman" not in M.auto_config(18)[1] and M.auto_config(18)[0] == 4 and "shaman" not in M.auto_config(15)[1] and M.auto_config(15)[0] == 3
     with pytest.raises(M.ConfigError):
         M.Config(4, []).validate(21)
     assert M.is_mafia("seer") and not M.is_mafia("shaman")
@@ -29,7 +29,7 @@ def test_seer_sees_a_citizen_role_and_shaman_brings_back_the_night_victim():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        users = [h.user(i, f"P{i}") for i in range(1, 20)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -71,7 +71,7 @@ def test_idle_shaman_is_auto_picked_on_the_last_allowed_night():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        users = [h.user(i, f"P{i}") for i in range(1, 20)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -114,7 +114,7 @@ def test_shaman_pending_pick_is_confirmed_for_him_on_the_last_night():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        users = [h.user(i, f"P{i}") for i in range(1, 20)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -194,7 +194,7 @@ def _tie_game(kill_judge: bool):
         MG.JUDGE_SECS = 6
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        users = [h.user(i, f"P{i}") for i in range(1, 20)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -251,7 +251,7 @@ def test_judge_rules_even_when_the_tie_is_between_a_player_and_skip():
         MG.JUDGE_SECS = 6
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        users = [h.user(i, f"P{i}") for i in range(1, 20)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -300,7 +300,7 @@ def test_poison_is_announced_without_the_poisoner_and_kills_after_two_nights():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        users = [h.user(i, f"P{i}") for i in range(1, 20)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -340,7 +340,7 @@ def test_poisoned_player_who_dies_earlier_is_not_announced_again():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 19)]
+        users = [h.user(i, f"P{i}") for i in range(1, 20)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 501)
@@ -381,11 +381,12 @@ def test_poisoner_must_choose_at_seven_or_fewer_alive():
     assert MG.poison_forced(g)          # 7 أحياء
 
 
-def test_judge_appears_from_15_and_poisoner_shaman_seer_from_18():
+def test_judge_appears_from_16_poisoner_and_seer_from_18_shaman_from_19():
     from otaku_bot import mafia as M
-    assert "judge" not in M.auto_config(14)[1]
-    for n in (15, 16, 17):
+    assert "judge" not in M.auto_config(15)[1]
+    for n in (16, 17):
         k, sp = M.auto_config(n)
         assert "judge" in sp and "poisoner" not in sp and "shaman" not in sp and k == 3
     k, sp = M.auto_config(18)
-    assert {"judge", "poisoner", "shaman"} <= set(sp) and k == 4
+    assert {"judge", "poisoner"} <= set(sp) and "shaman" not in sp and k == 4
+    assert "shaman" in M.auto_config(19)[1]
