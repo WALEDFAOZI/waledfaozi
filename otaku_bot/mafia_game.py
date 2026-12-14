@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import ReactionTypeEmoji, BufferedInputFile, CallbackQuery, ChatPermissions, Message, ReplyParameters
 
@@ -2126,10 +2126,25 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except (TypeError, ValueError):
             return
         db.set_setting(SUB_KEY.format(chat=chat, uid=m.from_user.id), "1")
-        await m.answer(t(L, "mf_sub_ok"), parse_mode="HTML")
+        try:
+            await m.answer(t(L, "mf_sub_ok"), parse_mode="HTML")
+        except TelegramForbiddenError:
+            db.set_setting(SUB_KEY.format(chat=chat, uid=m.from_user.id), "0")
 
     @pm.message(CommandStart(deep_link=True, magic=F.args.startswith("mf_")))
     async def on_join_start(m: Message):
+        try:
+            await _join_from_start(m)
+        except TelegramForbiddenError:                      # حظر البوت أثناء الانضمام: لا ردّ ممكن، فلا يبقى لاعبًا لا يصله شيء
+            try:
+                gid = int((m.text or "").split("mf_", 1)[1].split()[0])
+                g = next((x for x in games.values() if x.gid == gid), None)
+                if g and g.state == "lobby" and g.players.pop(m.from_user.id, None):
+                    g.dirty = True
+            except (IndexError, ValueError):
+                pass
+
+    async def _join_from_start(m: Message):
         L = db.get_lang(m.from_user.id)
         db.upsert_user(m.from_user.id, m.from_user.full_name)
         try:

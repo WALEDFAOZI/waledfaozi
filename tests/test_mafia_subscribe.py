@@ -32,3 +32,26 @@ def test_subscribe_button_only_after_start_and_link_subscribes(fast):
         await h.say(out, f"/start mfn_{GROUP.id}")
         assert h.db.get_setting(f"mfsub:{GROUP.id}:{out.id}") == "1"
     run(go())
+
+
+def test_join_by_a_user_who_blocked_the_bot_does_not_crash_and_is_not_kept(fast):
+    from aiogram.exceptions import TelegramForbiddenError
+    from aiogram.methods import SendMessage
+
+    async def go():
+        h = Harness()
+        a, b = h.user(1, "A"), h.user(2, "B")
+        for u in (a, b):
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, a, "/mafia", 11)
+        g = MG.games[GROUP.id]
+        orig = h.session.make_request
+
+        async def blocked(bot, method, *args, **kw):
+            if isinstance(method, SendMessage) and method.chat_id == b.id:
+                raise TelegramForbiddenError(method=method, message="Forbidden: bot was blocked by the user")
+            return await orig(bot, method, *args, **kw)
+        h.session.make_request = blocked
+        await h.say(b, f"/start mf_{g.gid}")                    # لا يرمي خطأً
+        assert b.id not in g.players
+    run(go())
