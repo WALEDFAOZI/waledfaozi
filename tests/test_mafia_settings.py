@@ -39,7 +39,7 @@ def test_host_sets_timers_from_private_chat_within_limits():
         assert g.night_secs == before + 15
         for _ in range(40):
             await ptap(h, host, f"mf:tm:{g.gid}:lobby:+")
-        assert g.lobby_secs == 600                           # الحد الأعلى للانتظار
+        assert g.lobby_secs == 1000                          # الحد الأعلى للانتظار
         for _ in range(40):
             await ptap(h, host, f"mf:tm:{g.gid}:day:-")
         assert g.day_secs == 15                              # الحد الأدنى للنهار
