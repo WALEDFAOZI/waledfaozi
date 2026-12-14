@@ -20,7 +20,7 @@ from aiogram.types import CallbackQuery, Message
 from . import mafia as M
 from . import online_notify
 from .bot import btn, kb
-from . import eventmedia
+from . import eventmedia, photoids
 from .errors import report
 from .html_util import esc_name as esc            # أسماء اللاعبين معزولة الاتجاه داخل الجمل
 from .bg import spawn
@@ -84,6 +84,7 @@ counter = [0]
 
 def build_mafia_online_router(ctx: Ctx) -> Router:
     db, rng = ctx.db, ctx.rng
+    photoids.bind(db)
     r = Router(name="mafia_online")
     r.callback_query.filter(F.message.chat.type == "private")
     r.message.filter(F.chat.type == "private")
