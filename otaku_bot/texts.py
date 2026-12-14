@@ -2538,3 +2538,5 @@ T["en"]["mf_sub_ok"] = "🔔 Done! I'll message you here once when a new mafia g
 
 T["ar"]["mf_cursed_killer"] = "🔮 <b>「 لعنة المسحور! 」</b>\n<b>{name}</b> كان المسحور… وسحب معه <b>{killer}</b> إلى القبر! وكان من المافيا وكان القاتل!"
 T["en"]["mf_cursed_killer"] = "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia, and the Killer!"
+T["ar"]["mf_not_player"] = "أنت لست مشاركًا في هذه اللعبة.\nتقدر تشارك في الجولة القادمة: اضغط زر «🔔 نبّهني اذا انتهت» ويوصلك تنبيه عند بدء لعبة جديدة."
+T["en"]["mf_not_player"] = "You are not a player in this game.\nYou can join the next round: tap «🔔 Notify me when it ends» and you'll get an alert when a new game starts."
