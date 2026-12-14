@@ -2066,9 +2066,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             g.dirty = True
             await c.answer(t(L, "mf_left_toast"))
             return
-        g.players[uid].alive = False                 # الانسحاب أثناء اللعب يُحسب طردًا
-        await c.answer(t(L, "mf_quit_toast"))
-        await show(c.bot, g, t(L, "mf_quit_live", name=esc(g.players[uid].name)), None)
+        await c.answer(t(L, "mf_no_quit"), show_alert=True)      # لا انسحاب أثناء اللعب: البوت يكمل بالنيابة
 
     # ── الانضمام: رابط يفتح الخاص مع البوت (يثبت أن اللاعب فتح البوت) ──
     @pm.message(CommandStart(deep_link=True, magic=F.args == "mfh"))
@@ -2104,9 +2102,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             g.dirty = True
             await c.answer(t(L, "mf_left_toast"))
         else:
-            g.players[uid].alive = False                 # الانسحاب أثناء اللعب يُحسب طردًا
-            await c.answer(t(L, "mf_quit_toast"))
-            await show(c.bot, g, t(g.lang, "mf_quit_live", name=esc(g.players[uid].name)), None)
+            await c.answer(t(L, "mf_no_quit"), show_alert=True)  # لا انسحاب أثناء اللعب: البوت يكمل بالنيابة
+            return
         try:
             await c.message.edit_reply_markup(reply_markup=None)
         except Exception:  # noqa: BLE001

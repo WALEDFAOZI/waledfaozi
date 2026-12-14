@@ -121,9 +121,10 @@ def test_killer_who_leaves_after_picking_cannot_kill():
         victim = next(p for p in g.players.values() if p.role != "killer" and p.uid != killer.uid)
         k_user = next(u for u in users if u.id == killer.uid)
         await h.tap(k_user, f"mf:n:{g.gid}:killer:{victim.uid}")          # يختار ضحية
-        await gtap(h, k_user, f"mf:l:{g.gid}")                              # ثم ينسحب في الليل نفسه
-        assert await wu(lambda: g.state in ("day", "done"), 15)   # القاتل خرج: يفوز المواطنون بعد الليل
-        assert g.players[victim.uid].alive, "من انسحب لا يجوز أن يقتل"
+        await gtap(h, k_user, f"mf:l:{g.gid}")                              # محاولة الانسحاب في الليل: مرفوضة، والبوت يكمل
+        assert killer.alive
+        assert await wu(lambda: g.state in ("day", "done"), 15)
+        assert not g.players[victim.uid].alive                              # ضربته تنفّذ كالعادة
     run(go())
 
 

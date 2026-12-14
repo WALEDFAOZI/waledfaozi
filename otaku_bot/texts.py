@@ -2540,3 +2540,5 @@ T["ar"]["mf_cursed_killer"] = "🔮 <b>「 لعنة المسحور! 」</b>\n<b>
 T["en"]["mf_cursed_killer"] = "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia, and the Killer!"
 T["ar"]["mf_not_player"] = "أنت لست مشاركًا في هذه اللعبة.\nتقدر تشارك في الجولة القادمة: اضغط زر «🔔 نبّهني اذا انتهت» ويوصلك تنبيه عند بدء لعبة جديدة."
 T["en"]["mf_not_player"] = "You are not a player in this game.\nYou can join the next round: tap «🔔 Notify me when it ends» and you'll get an alert when a new game starts."
+T["ar"]["mf_no_quit"] = "🚫 ما يمكن الانسحاب بعد بدء اللعبة.\nلو غبت يكمل البوت بالنيابة عنك: يختار لك في الليل، ويحسب صوتك على نفسك في التصويت."
+T["en"]["mf_no_quit"] = "🚫 You can't leave once the game has started.\nIf you're away, the bot plays for you: it picks for you at night and your vote counts for yourself."
