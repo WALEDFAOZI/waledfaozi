@@ -40,7 +40,8 @@ SPECIAL = ("detective", "doctor", "mayor", "joker", "sniper", "journalist", "cur
 MAFIA_ROLES = ("killer", "boss", "silencer", "seer")
 SILENCER_KILLERS = 2     # المُسكِت يظهر من مافيا اثنين فأكثر
 SEER_KILLERS = 4         # العرّاف يظهر من 4 مافيا فأكثر
-JUDGE_MIN = 18          # القاضي والمسمّم يظهران من 18 لاعبًا
+JUDGE_MIN = 15          # القاضي يظهر من 15 لاعبًا
+POISONER_MIN = 18       # المسمّم من 18 لاعبًا
 SHAMAN_MIN = 18          # الشامان والعرّاف يظهران من 18 لاعبًا
 SHAMAN_LAST_NIGHT = 4    # آخر ليلة يقدر فيها الشامان الإحياء
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم
@@ -111,8 +112,9 @@ def auto_config(n_players: int) -> tuple[int, list[str]]:
         specials.append("journalist")
     if n >= 13:                                  # المسحور من 13 (يبقى 3 مواطنين عاديين على الأقل)
         specials.append("cursed")
-    if n >= JUDGE_MIN:                           # القاضي من 18
+    if n >= JUDGE_MIN:                           # القاضي من 15
         specials.append("judge")
+    if n >= POISONER_MIN:                        # المسمّم من 18
         specials.append("poisoner")
     if n >= SHAMAN_MIN:                          # الشامان من 18 (مع العرّاف عند المافيا)
         specials.append("shaman")

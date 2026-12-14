@@ -379,3 +379,13 @@ def test_poisoner_must_choose_at_seven_or_fewer_alive():
     assert not MG.poison_forced(g)      # 8 أحياء
     g.players[8].alive = False
     assert MG.poison_forced(g)          # 7 أحياء
+
+
+def test_judge_appears_from_15_and_poisoner_shaman_seer_from_18():
+    from otaku_bot import mafia as M
+    assert "judge" not in M.auto_config(14)[1]
+    for n in (15, 16, 17):
+        k, sp = M.auto_config(n)
+        assert "judge" in sp and "poisoner" not in sp and "shaman" not in sp and k == 3
+    k, sp = M.auto_config(18)
+    assert {"judge", "poisoner", "shaman"} <= set(sp) and k == 4
