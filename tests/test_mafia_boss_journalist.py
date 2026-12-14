@@ -31,11 +31,11 @@ def test_boss_counts_as_mafia_for_winning():
     assert M.winner(roles, {2, 3, 4}) == M.TOWN
 
 
-def test_auto_config_adds_journalist_from_eleven_and_stays_valid():
+def test_auto_config_adds_journalist_from_fourteen_and_stays_valid():
     for n in range(5, 16):
         k, sp = M.auto_config(n)
         M.Config(killers=k, specials=sp).validate(n)
-        assert ("journalist" in sp) == (n >= 11)
+        assert ("journalist" in sp) == (n >= 14)
 
 
 def test_boss_does_not_kill_and_is_revealed_with_detective_note_when_voted_out():
@@ -159,9 +159,9 @@ def test_cursed_takes_the_striker_with_him():
     assert M.resolve_night(roles, set(roles), M.Night(kills=[4], striker=2)).curse is None
 
 
-def test_cursed_appears_from_12_and_wins_with_town():
+def test_cursed_appears_from_15_and_wins_with_town():
     from otaku_bot import mafia as M
-    assert "cursed" not in M.auto_config(11)[1] and "cursed" not in M.auto_config(12)[1] and "cursed" in M.auto_config(13)[1]
+    assert "cursed" not in M.auto_config(13)[1] and "cursed" not in M.auto_config(14)[1] and "cursed" in M.auto_config(15)[1]
     assert M.winner({1: "killer", 2: "cursed", 3: "citizen", 4: "citizen", 5: "citizen"}, {2, 3, 4, 5}) == M.TOWN
 
 
@@ -274,7 +274,7 @@ def test_sniper_killed_by_mafia_stays_dead_and_cannot_vote_or_shoot():
     async def go():
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 12)]
+        users = [h.user(i, f"P{i}") for i in range(1, 13)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         by = {u.id: u for u in users}

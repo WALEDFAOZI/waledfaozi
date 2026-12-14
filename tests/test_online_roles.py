@@ -20,7 +20,7 @@ def test_doctor_saves_the_victim_online():
         MO.NIGHT_SECS = 3
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 8)]
+        users = [h.user(i, f"P{i}") for i in range(1, 9)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         for u in users:
@@ -44,7 +44,7 @@ def test_doctor_cannot_protect_the_same_person_twice_online():
         MO.NIGHT_SECS = 2
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 8)]
+        users = [h.user(i, f"P{i}") for i in range(1, 9)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         for u in users:

@@ -36,7 +36,7 @@ def test_detective_gets_the_result_and_cannot_repeat_the_same_person_in_the_next
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        users = [h.user(i, f"P{i}") for i in range(1, 8)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 91)
@@ -79,7 +79,7 @@ def test_joker_voted_out_reveals_and_only_he_takes_someone_with_him():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        users = [h.user(i, f"P{i}") for i in range(1, 12)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 92)
@@ -162,7 +162,7 @@ def test_doctor_full_group_game_saves_the_victim_and_morning_says_so():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 8)]   # الطبيب يظهر من 7 لاعبين
+        users = [h.user(i, f"P{i}") for i in range(1, 9)]   # الطبيب يظهر من 7 لاعبين
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 94)
@@ -225,7 +225,7 @@ def test_doctor_save_is_announced_with_a_photo():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 8)]
+        users = [h.user(i, f"P{i}") for i in range(1, 9)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 96)
@@ -305,7 +305,7 @@ def test_role_cards_arrive_as_photos_for_roles_that_have_one():
         MG.games.clear()
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 8)]
+        users = [h.user(i, f"P{i}") for i in range(1, 9)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         await gcmd(h, users[0], "/mafia", 99)

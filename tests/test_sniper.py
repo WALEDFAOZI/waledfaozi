@@ -14,14 +14,14 @@ ROLES = {1: "killer", 2: "sniper", 3: "doctor", 4: "citizen", 5: "citizen", 6: "
 ALIVE = set(ROLES)
 
 
-def test_sniper_only_from_ten_players_and_unique():
-    assert "sniper" not in M.auto_config(9)[1]
-    assert M.auto_config(10)[1].count("sniper") == 1
+def test_sniper_only_from_twelve_players_and_unique():
+    assert "sniper" not in M.auto_config(11)[1]
+    assert M.auto_config(12)[1].count("sniper") == 1
     with pytest.raises(M.ConfigError):
-        M.Config(killers=1, specials=["sniper"]).validate(9)
+        M.Config(killers=1, specials=["sniper"]).validate(11)
     with pytest.raises(M.ConfigError):
         M.Config(killers=1, specials=["sniper", "sniper"]).validate(12)
-    roles = M.assign(list(range(1, 11)), M.Config(*M.auto_config(10)), random.Random(1))
+    roles = M.assign(list(range(1, 13)), M.Config(*M.auto_config(12)), random.Random(1))
     assert list(roles.values()).count("sniper") == 1
 
 
@@ -49,7 +49,7 @@ def test_sniper_in_a_real_game_shoots_mafia_and_loses_a_bullet():
     async def go():
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        users = [h.user(i, f"P{i}") for i in range(1, 13)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         MG.NIGHT_SECS = 6
@@ -82,7 +82,7 @@ def test_sniped_silencer_cannot_silence_that_night():
     async def go():
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        users = [h.user(i, f"P{i}") for i in range(1, 13)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         by = {u.id: u for u in users}
@@ -113,7 +113,7 @@ def test_doctor_has_priority_over_sniper_even_if_shot():
     async def go():
         h = Harness()
         h.db.fast_answer_ratio = lambda sid: 0.0
-        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        users = [h.user(i, f"P{i}") for i in range(1, 13)]
         for u in users:
             h.db.upsert_user(u.id, u.first_name)
         by = {u.id: u for u in users}

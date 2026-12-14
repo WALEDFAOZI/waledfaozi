@@ -40,7 +40,7 @@ def test_no_protection_means_kill_goes_through():
     assert r.victims == [4] and not r.saved
 
 
-def test_auto_config_always_has_a_doctor_from_seven_players():
-    for n in range(7, 16):
+def test_auto_config_always_has_a_doctor_from_eight_players():
+    for n in range(8, 16):
         _, specials = M.auto_config(n)
         assert "doctor" in specials
