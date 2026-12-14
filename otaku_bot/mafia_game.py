@@ -982,7 +982,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         # ٢) التصويت: تظهر الأزرار وتبدأ النافذة
         btns = [[btn(f"🗳 {p.name[:22]}", f"mf:v:{g.gid}:{p.uid}")] for p in alive]
         btns.append([btn(t(L, "mf_skip"), f"mf:v:{g.gid}:0")])
-        btns.append([btn(t(L, "mf_extend_btn"), f"mf:xt:{g.gid}")])          # المضيف يمدّد التصويت دقيقة
         g.day_text = t(L, "mf_day_live", r=g.round, s=g.day_secs, names=names(g, True), n=len(alive), k=killers_left(g))
         g.day_markup = kb(*btns)
         g.voting = True
@@ -1418,7 +1417,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await post_discuss(bot, g, text, photo=pic)
         if res.curse:                                       # لعنة المسحور: القاتل يسقط معه، ويُكشف أنه من المافيا
             cu, ks = res.curse
-            ctext = t(L, {"boss": "mf_cursed_boss", "silencer": "mf_cursed_silencer", "seer": "mf_cursed_seer"}.get(g.players[ks].role, "mf_cursed_res"),
+            ctext = t(L, {"killer": "mf_cursed_killer", "boss": "mf_cursed_boss", "silencer": "mf_cursed_silencer", "seer": "mf_cursed_seer"}.get(g.players[ks].role, "mf_cursed_res"),
                       name=esc(g.players[cu].name), killer=esc(g.players[ks].name))
             if g.reveal_death:
                 ctext += "\n" + role_line(g, ks)
@@ -2468,20 +2467,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             pass
         await c.answer()
-
-    @cbs.callback_query(F.data.regexp(r"^mf:xt:\d+$"))
-    async def cb_extend_vote(c: CallbackQuery):
-        """المضيف يمدّد التصويت دقيقة من داخل رسالة اللعبة نفسها."""
-        L = db.group_lang(c.message.chat.id)
-        g = get_game(c, int(c.data.split(":")[2]))
-        if not g or g.state != "day" or not g.voting:
-            await c.answer(t(L, "mf_late"), show_alert=True)
-            return
-        if c.from_user.id != g.host_id and not await can_control(c.bot, g, c.from_user.id):
-            await c.answer(t(L, "mf_host_only"), show_alert=True)
-            return
-        g.vote_deadline += 60
-        await c.answer(t(L, "mf_extended"))
 
     async def announce_start_comments(bot: Bot, g: "Game", L: str) -> None:
         """إشعار بدء لعبة جديدة في تعليقات منشور القناة مع زر يودي للوبي (البدء الأول والإعادة التلقائية/اليدوية)."""

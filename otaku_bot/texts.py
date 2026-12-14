@@ -1711,10 +1711,6 @@ T["en"]["mf_no_exec"] = '⚖️ <b>No verdict</b>\nA tie for the most votes mean
 T["ar"]["sp_idle"] = "⏹ أُغلقت اللعبة لأنه ما فيه نشاط من فترة."
 T["en"]["sp_idle"] = "⏹ The game was closed due to inactivity."
 
-T["ar"]["mf_extend_btn"] = "⏱ تمديد التصويت دقيقة"
-T["en"]["mf_extend_btn"] = "⏱ Extend voting 1 min"
-T["ar"]["mf_extended"] = "⏱ تم تمديد التصويت دقيقة."
-T["en"]["mf_extended"] = "⏱ Voting extended by 1 minute."
 T["ar"]["mf_no_discuss_warn"] = "⚠️ البوت ليس أدمنًا في مجموعة تعليقات «{ch}»، ولذلك قد لا تظهر تحديثات اللعبة في التعليقات. اجعله أدمنًا هناك ثم أعد بدء اللعبة."
 T["en"]["mf_no_discuss_warn"] = "⚠️ The bot isn't a member of the comments group of «{ch}», so game updates won't appear in the comments. Add it to the comments group, then start again."
 
@@ -2539,3 +2535,6 @@ for _k, _ar, _en in (
 
 T["ar"]["mf_sub_ok"] = "🔔 تمام! بنرسل لك هنا مرة وحدة لما تبدأ لعبة مافيا جديدة في هذا المكان."
 T["en"]["mf_sub_ok"] = "🔔 Done! I'll message you here once when a new mafia game starts in that place."
+
+T["ar"]["mf_cursed_killer"] = "🔮 <b>「 لعنة المسحور! 」</b>\n<b>{name}</b> كان المسحور… وسحب معه <b>{killer}</b> إلى القبر! وكان من المافيا وكان القاتل!"
+T["en"]["mf_cursed_killer"] = "🔮 <b>The Cursed's curse!</b>\n<b>{name}</b> was the Cursed… and dragged <b>{killer}</b> to the grave! They were mafia, and the Killer!"
