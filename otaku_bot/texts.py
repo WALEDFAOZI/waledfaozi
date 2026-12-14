@@ -1868,8 +1868,8 @@ T["ar"]["mf_doc_success"] = "🩺 <b>نجحت مهمتك!</b>\nحميتَ <b>{na
 T["en"]["mf_doc_success"] = "🩺 <b>Mission accomplished!</b>\nYou protected <b>{name}</b> from death tonight, and they survived thanks to you. Your secret is safe."
 T["ar"]["mf_morning_sn_mafia"] = "🎯 <b>「 طلقة القناص أصابت الهدف! 」</b>\nالقناص أطلق النار على 「<b>{name}</b>」 فسقط، وكان من المافيا."
 T["en"]["mf_morning_sn_mafia"] = "🎯 <b>The sniper hit the mark!</b>\nThe sniper shot 「<b>{name}</b>」, who was mafia, and they fall."
-T["ar"]["mf_morning_sn_citizen"] = "🎯 <b>「 رصاصة طائشة… 」</b>\nالقناص أطلق النار على 「<b>{name}</b>」 وكان مواطنًا بريئًا. سقط الاثنان."
-T["en"]["mf_morning_sn_citizen"] = "🎯 <b>A fatal mistake…</b>\nThe sniper shot 「<b>{name}</b>」, an innocent citizen. Both of them fall."
+T["ar"]["mf_morning_sn_citizen"] = "🎯 <b>「 رصاصة طائشة… 」</b>\nالقناص أطلق النار على 「<b>{name}</b>」 وكان بريئًا ومات بسبب القناص الطائش."
+T["en"]["mf_morning_sn_citizen"] = "🎯 <b>A fatal mistake…</b>\nThe sniper shot 「<b>{name}</b>」, who was innocent and died because of the reckless sniper."
 T["ar"]["mf_morning_sn_saved"] = "🛡 <b>「 الطبيب حماه من رصاصة القناص 」</b>\nالقناص أطلق النار على 「<b>{name}</b>」 لكن الطبيب كان حاميه فنجا. (الحماية هنا من القناص وليست من المافيا.)"
 T["en"]["mf_morning_sn_saved"] = "🛡 <b>The doctor shielded them from the sniper</b>\nThe sniper shot 「<b>{name}</b>」, but the doctor was protecting them, so they survive. (Protected from the sniper, not from the mafia.)"
 T["ar"]["mf_day_live_head"] = '☀️ <b>「 النهار {r} · حكم الجماعة 」</b>\n━━━━━━━━━━━━━━━━\n⏳ {s} ثانية\n🔪 المافيا المتبقون: <b>{k}</b>\n━━━━━━━━━━━━━━━━\n⚖️ <i>من تشك فيه؟ اضغط اسمه… أو «تخطّي» إن كنت ما تزال تتردد. يُطرد الأكثر أصواتًا، والتعادل على الأعلى = لا طرد.</i>'
