@@ -446,13 +446,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
             sections.append(news_section(g, cur, buf))
         g.news = []
         text = "\n\n".join(sections)
-        for uid in list(g.players):
-            if (g.gid, uid) in MUTED:                      # أوقف إشعارات أحداث اللعبة
-                continue
-            try:
-                await bot.send_message(uid, text, parse_mode="HTML", protect_content=True)
-            except TelegramAPIError:
-                pass                                       # لم يبدأ البوت بالخاص
+        sem = asyncio.Semaphore(8)                         # الإرسال لعدة لاعبين بالتوازي: تصل الأخبار أسرع
+
+        async def one(uid: int) -> None:
+            async with sem:
+                try:
+                    await bot.send_message(uid, text, parse_mode="HTML", protect_content=True)
+                except TelegramAPIError:
+                    pass                                   # لم يبدأ البوت بالخاص
+        await asyncio.gather(*(one(u) for u in list(g.players) if (g.gid, u) not in MUTED))   # من أوقف إشعارات الأحداث يُستثنى
 
     async def show(bot: Bot, g: Game, text: str, markup=None, status: bool = False, photo=None) -> int | None:
         """المجموعات: كل رسالة جديدة. القناة: رسالة واحدة تحمل آخر الإعلانات والحالة الحالية."""
@@ -583,6 +585,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return True
         except TelegramAPIError:
             return False
+
+    async def dm_many(bot: Bot, uids, text: str, photo: str | None = None) -> None:
+        """نسخة خاصة من خبر لعدد من اللاعبين بالتوازي (8 معًا): بدل رسالة بعد أخرى، فتصل الأخبار المتتالية أسرع."""
+        sem = asyncio.Semaphore(8)
+
+        async def one(u: int) -> None:
+            async with sem:
+                try:
+                    await dm(bot, u, text, None, photo=photo)
+                except Exception:  # noqa: BLE001  نسخة خاصة فقط: لا تعطّل اللعبة أبدًا
+                    pass
+        await asyncio.gather(*(one(u) for u in uids))
 
     async def dm(bot: Bot, uid: int, text: str, markup=None, photo: str | None = None) -> bool:
         for _ in range(2):
@@ -1157,9 +1171,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.scope == "group":
             await send_in_place(c.bot, g, text, photo="mayor_reveal.jpg")
         await post_discuss(c.bot, g, text, photo="mayor_reveal.jpg")
-        for p in list(g.players.values()):
-            if (g.gid, p.uid) not in MUTED:                # الإعلان في الخاص: إلا من أوقف الإشعارات
-                await dm(c.bot, p.uid, text)
+        await dm_many(c.bot, [p.uid for p in list(g.players.values()) if (g.gid, p.uid) not in MUTED], text)   # الإعلان في الخاص: إلا من أوقف الإشعارات
 
     async def notify_discuss_start(bot: Bot, g: Game, alive: list) -> None:
         """بداية النهار: رسالة خاصة لكل حي فيها زر يودي لمكان النقاش."""
@@ -1342,9 +1354,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 await show(bot, g, text, None, photo="poison_death.jpg")
                 await post_discuss(bot, g, text, photo="poison_death.jpg")
                 if g.scope != "channel":
-                    for u in list(g.players):
-                        if (g.gid, u) not in MUTED and u != vid:
-                            await dm(bot, u, text, None, photo="poison_death.jpg")
+                    await dm_many(bot, [u for u in list(g.players) if (g.gid, u) not in MUTED and u != vid], text, "poison_death.jpg")
                 await dm(bot, vid, t(db.get_lang(vid), "mf_you_died"), mute_kb(g, vid), photo="you_died.jpg")
         tgt = g.night_actions.get("poisoner")
         poisoner = next((p for p in alive_players(g) if p.role == "poisoner"), None)
@@ -1359,9 +1369,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await show(bot, g, text, None, photo="poison.jpg")
         await post_discuss(bot, g, text, photo="poison.jpg")
         if g.scope != "channel":
-            for u in list(g.players):
-                if (g.gid, u) not in MUTED and u != tgt:
-                    await dm(bot, u, text, None, photo="poison.jpg")
+            await dm_many(bot, [u for u in list(g.players) if (g.gid, u) not in MUTED and u != tgt], text, "poison.jpg")
         await dm(bot, tgt, t(db.get_lang(tgt), "mf_poison_you"), None, photo="poison.jpg")
         await dm(bot, poisoner.uid, t(db.get_lang(poisoner.uid), "mf_poison_done", name=esc(v.name)))
         return died
@@ -1384,9 +1392,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await show(bot, g, text, None, photo="shaman_revive.jpg")
         await post_discuss(bot, g, text, photo="shaman_revive.jpg")
         if g.scope != "channel":
-            for u in list(g.players):
-                if (g.gid, u) not in MUTED and u != back.uid:     # العائد له رسالته الخاصة تصله حتى لو أغلق إشعارات اللعبة
-                    await dm(bot, u, text, None, photo="shaman_revive.jpg")
+            await dm_many(bot, [u for u in list(g.players) if (g.gid, u) not in MUTED and u != back.uid], text, "shaman_revive.jpg")   # العائد له رسالته الخاصة
         await dm(bot, back.uid, t(db.get_lang(back.uid), "mf_revived_dm"), None, photo="shaman_revive.jpg")
         await dm(bot, shaman.uid, t(db.get_lang(shaman.uid), "mf_shaman_done", name=esc(back.name)), None, photo="shaman_used.jpg")
         save_state(g)
@@ -1426,9 +1432,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await show(bot, g, ctext, None, photo="cursed.jpg")
             await post_discuss(bot, g, ctext, photo="cursed.jpg")
             if g.scope != "channel":                         # في القناة تصل الأخبار خاصةً أصلًا؛ في المجموعة نرسلها خاصةً للجميع
-                for uid in list(g.players):
-                    if (g.gid, uid) not in MUTED:
-                        await dm(bot, uid, ctext, None, photo="cursed.jpg")
+                await dm_many(bot, [u for u in list(g.players) if (g.gid, u) not in MUTED], ctext, "cursed.jpg")
         if res.sniper and res.sniper[2] == "beaten":        # المافيا سبقت القناص: لا شيء علني، رسالة خاصة للقناص فقط
             await dm(bot, g.players[res.sniper[0]].uid, t(db.get_lang(g.players[res.sniper[0]].uid), "mf_sniper_beaten",
                                                           name=esc(g.players[res.sniper[1]].name)))
@@ -1761,9 +1765,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         await show(bot, g, jtext, None, photo="journalist.jpg")
                         await post_discuss(bot, g, jtext, photo="journalist.jpg")
                         if g.scope != "channel":                   # في القناة تصل الأخبار خاصةً أصلًا؛ في المجموعة نرسله خاصًا للجميع (والصحفي)
-                            for uid in list(g.players):
-                                if (g.gid, uid) not in MUTED:
-                                    await dm(bot, uid, jtext, None, photo="journalist.jpg")
+                            await dm_many(bot, [u for u in list(g.players) if (g.gid, u) not in MUTED], jtext, "journalist.jpg")
                     current_roles = {p.uid: p.role for p in g.players.values()}
                     w = M.winner(current_roles, {p.uid for p in alive_players(g)})
                     if w:
