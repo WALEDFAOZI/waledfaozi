@@ -2542,3 +2542,5 @@ T["ar"]["mf_not_player"] = "أنت لست مشاركًا في هذه اللعب�
 T["en"]["mf_not_player"] = "You are not a player in this game.\nYou can join the next round: tap «🔔 Notify me when it ends» and you'll get an alert when a new game starts."
 T["ar"]["mf_no_quit"] = "🚫 ما يمكن الانسحاب بعد بدء اللعبة.\nلو غبت يكمل البوت بالنيابة عنك: يختار لك في الليل، ويحسب صوتك على نفسك في التصويت."
 T["en"]["mf_no_quit"] = "🚫 You can't leave once the game has started.\nIf you're away, the bot plays for you: it picks for you at night and your vote counts for yourself."
+T["ar"]["mf_poison_death_mafia"] = "☠️ <b>「 مات بالسم! 」</b>\nسقط <b>{name}</b> ميتًا بعد أن سُمّ طعامه… وكان من المافيا، ودوره: <b>{role}</b>."
+T["en"]["mf_poison_death_mafia"] = "☠️ <b>「 Died of poison! 」</b>\n<b>{name}</b> collapsed after the poison in their food took effect… they were mafia, and their role was: <b>{role}</b>."
