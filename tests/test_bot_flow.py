@@ -574,3 +574,22 @@ def test_group_leaderboard_refreshes_names_from_telegram_first():
     db = FakeDB()
     _a.run(board.refresh_names(FakeBot(), db, -100, [1, 2, 3, 1]))
     assert db.names == {1: "New Name", 2: "same"}
+
+
+def test_myid_from_an_anonymous_admin_in_a_group_shows_the_group_card_with_its_leader():
+    async def go():
+        from aiogram.types import Chat, Message, Update, User
+        import datetime as dt
+        h = Harness()
+        grp = Chat(id=-1007, type="supergroup", title="شلة الأنمي")
+        top = h.user(61, "Leader")
+        h.db.upsert_user(61, "Leader")
+        h.db.touch_group(-1007, "شلة الأنمي")
+        h.db.add_group_result(-1007, 61, 10, "quiz", True)
+        anon = User(id=1087968824, is_bot=True, first_name="Group", username="GroupAnonymousBot")
+        h.uid += 1
+        m = Message(message_id=5, date=dt.datetime.now(), chat=grp, from_user=anon, sender_chat=grp, text="ايديي")
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+        text = h.session.texts()[-1]
+        assert "شلة الأنمي" in text and "Leader" in text and "المتصدر" in text
+    run(go())

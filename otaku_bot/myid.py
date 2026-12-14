@@ -26,12 +26,12 @@ TXT = {
            "streak": "يوم متتالي", "acc": "دقة الإجابات", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز", "loses": "خسارة", "draws": "تعادل", "record": "سجل الألعاب", "bestg": "أفضل لعبة",
            "sec_quiz": "الاختبار", "sec_games": "الألعاب", "sec_profile": "الملف", "sec_here": "هنا", "streak_l": "أيام متتالية",
-           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني · 10 أسئلة", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء"},
+           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني · 10 أسئلة", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء", "kind": "النوع", "desc": "الوصف", "top": "المتصدر هنا", "players": "اللاعبون"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "acc": "Answer accuracy", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins", "loses": "losses", "draws": "draws", "record": "Game record", "bestg": "Best game",
            "sec_quiz": "Quiz", "sec_games": "Games", "sec_profile": "Profile", "sec_here": "Here", "streak_l": "Day streak",
-           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)", "channel": "Channel", "group": "Group", "members": "Members"},
+           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)", "channel": "Channel", "group": "Group", "members": "Members", "kind": "Type", "desc": "About", "top": "Top here", "players": "Players"},
 }
 
 
@@ -207,16 +207,32 @@ def build_myid_router(ctx: Ctx) -> Router:
         T = TXT[L if L in TXT else "ar"]
         kind = {"channel": T["channel"], "supergroup": T["group"], "group": T["group"]}.get(sc.type, sc.type)
         handle = f" · @{esc(sc.username)}" if sc.username else ""
-        rows = [f"📌 {kind}"]
+        D = "—"
+        desc = members = None
         photo = None
         try:
             full = await m.bot.get_chat(sc.id)
             photo = full.photo.big_file_id if full.photo else None
-            if full.description:
-                rows.append(f"📝 {esc(full.description[:120])}")
-            rows.append(f"👥 {T['members']}: {await m.bot.get_chat_member_count(sc.id)}")
+            desc = (full.description or "")[:120] or None
+            members = await m.bot.get_chat_member_count(sc.id)
         except Exception:  # noqa: BLE001
             pass
+        rows = [f"<b>📌 {T['sec_profile']}</b>",
+                f"📌 {T['kind']}: {kind}",
+                f"📝 {T['desc']}: {esc(desc) if desc else D}",
+                f"👥 {T['members']}: {members if members is not None else D}",
+                "",
+                f"<b>🎮 {T['sec_games']}</b>"]
+        try:                                                       # ترتيب هذا المكان من نتائج الألعاب فيه (إن وُجدت)
+            top = db.conn.execute(
+                """SELECT u.name AS name, SUM(r.points) pts FROM group_results r JOIN users u ON u.tg_id=r.tg_id
+                   WHERE r.chat_id=? AND r.tg_id NOT IN (SELECT tg_id FROM admins) AND u.lb_hidden=0
+                   GROUP BY r.tg_id ORDER BY pts DESC LIMIT 1""", (sc.id,)).fetchone()
+            cnt = db.conn.execute("SELECT COUNT(DISTINCT tg_id) c FROM group_results WHERE chat_id=?", (sc.id,)).fetchone()["c"]
+        except Exception:  # noqa: BLE001
+            top, cnt = None, 0
+        rows += [f"🏆 {T['top']}: {esc(top['name']) if top else D}",
+                 f"🕹 {T['players']}: {cnt or D}"]
         text = (f"🪪 <b>{esc(sc.title or '?')}</b>{handle}\n🆔 <code>{sc.id}</code>\n"
                 f"<blockquote expandable>" + "\n".join(rows) + "</blockquote>")
         if photo:
