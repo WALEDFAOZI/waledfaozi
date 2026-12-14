@@ -667,7 +667,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         return "\n".join(head + [t(L, "mf_cfg_title"), "", t(L, "mf_cfg_auto") if g.auto else roles_line(g, L), "", t(L, "mf_cfg_hint")])
 
     # حدود الأوقات (ثانية) وخطوة التعديل لكل مرحلة
-    TIMES = {"lobby": (30, 600, 30), "night": (15, 300, 15), "discuss": (30, 600, 30), "day": (15, 300, 15)}
+    TIMES = {"lobby": (30, 1000, 30), "night": (15, 300, 15), "discuss": (30, 600, 30), "day": (15, 300, 15)}
 
     def times_rows(g: Game) -> list:
         """كل مدة في سطر باسمها: ➖ الاسم: القيمة ➕."""
