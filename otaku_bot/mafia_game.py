@@ -1028,8 +1028,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         unsil = await lift_silence(bot, g, notify=True, merge=True)   # انتهى التصويت: يُفكّ التسكيت ويصله إشعار؛ والخبر يُدمج هنا
         if parts:
             self_text = "\n\n".join(parts + ([unsil] if unsil else []))                 # رسالة واحدة: المُسكَّت + الصامتون + فك التسكيت
-            await show(bot, g, self_text, None, photo="silent.jpg")          # من بقي صامتًا: بصورة، بلا زر «مكان التصويت»
-            await post_discuss(bot, g, self_text, None, photo="silent.jpg")
+            await asyncio.gather(show(bot, g, self_text, None, photo="silent.jpg"),          # من بقي صامتًا: بصورة، بلا زر «مكان التصويت»
+                                 post_discuss(bot, g, self_text, None, photo="silent.jpg"))   # بالتوازي: أسرع
         elif unsil:
             await show(bot, g, unsil, None)
             await post_discuss(bot, g, unsil)
@@ -1778,10 +1778,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 if out is not None:
                     g.players[out].alive = False
                     Lo = db.get_lang(out)
-                    try:
-                        await dm(bot, out, t(Lo, "mf_you_voted"), mute_kb(g, out), photo="you_voted.jpg")   # «تم إقصاؤك»: بصورة
-                    except TelegramAPIError:
-                        pass
+                    async def _out_dm(out=out, Lo=Lo):
+                        try:
+                            await dm(bot, out, t(Lo, "mf_you_voted"), mute_kb(g, out), photo="you_voted.jpg")   # «تم إقصاؤك»: بصورة
+                        except TelegramAPIError:
+                            pass
+                    out_dm = asyncio.create_task(_out_dm())       # بالتوازي مع رسالة الحكم: لا تؤخّرها
                     g.last_out = out
                     last = g.players[out].role
                     text = t(L, "mf_executed", name=esc(g.players[out].name))
@@ -1802,8 +1804,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         await show(bot, g, text, None)                          # الخبر للمشاركين خاصةً: بنفس كشف التعليقات (قاتل/مجنون)
                         await post_verdict(bot, g, text, pic)                    # الكشف (للقاتل/المجنون) في التعليقات مع الحصيلة، بالصورة
                     else:
-                        await show_verdict(bot, g, text, pic)
-                        await post_verdict(bot, g, public, pic)
+                        await asyncio.gather(show_verdict(bot, g, text, pic), post_verdict(bot, g, public, pic))   # الاثنتان معًا
+                    await out_dm
                     if last == "joker":                           # يكشف دوره ويسحب معه أحدًا (لا يفوز وحده)
                         await joker_pick(bot, g, out)
                         # بعد المجنون يختار: تحقق من الفائز (قد تموت الضحية وتنهي اللعبة)
@@ -1820,8 +1822,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         except TelegramAPIError:
                             await show(bot, g, t(L, key), None)
                     else:
-                        await show_verdict(bot, g, t(L, key), pic)
-                    await post_verdict(bot, g, t(L, key), pic)
+                        await asyncio.gather(show_verdict(bot, g, t(L, key), pic), post_verdict(bot, g, t(L, key), pic))
+                    if g.scope == "channel":
+                        await post_verdict(bot, g, t(L, key), pic)
                 await flush_news(bot, g)                       # أخبار التصويت تصل فور انتهائه
                 if g.gone:
                     return
