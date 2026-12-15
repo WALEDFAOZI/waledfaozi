@@ -234,7 +234,7 @@ def test_judge_breaks_a_tie_from_private_chat():
             await h.tap(by[judge.uid], f"mf:j:{g.gid}:{b.uid}")
             assert await wait_until(lambda: not g.players[b.uid].alive, 20)
             texts = [x for x in group_texts(h) if "رجع الحكم" in x or "حكم القاضي" in x]
-            bad = [x[:200] for x in texts if re.search(re.escape(judge.name) + r"(?!\d)", x)]
+            bad = [x[:200] for x in texts if re.search(re.escape(judge.name) + r"(?!\d)", x.split("📊")[0])]   # الحصيلة تسرد أسماء كثيرة وهذا لا يكشف شيئًا
             assert texts and not bad, bad
         finally:
             MG.JUDGE_SECS = old

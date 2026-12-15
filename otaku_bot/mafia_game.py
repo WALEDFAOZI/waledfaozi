@@ -106,6 +106,7 @@ class Game:
     voting: bool = False              # التصويت مفتوح (بعد انتهاء النقاش)
     last_protect: int | None = None   # من حماه الطبيب في الليلة الماضية: لا يُحمى مرتين متتاليتين
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُحقَّق معهم مرة ثانية حتى يخلص الجميع
+    tally_plain: str | None = None    # الحصيلة بلا أسماء المصوّتين (لرسالة التعادل: كي لا يُكشف القاضي)
     tally_text: str | None = None     # حصيلة الأصوات تُدمج مع رسالة الحكم في تعليقات القناة
     role_pref: dict = field(default_factory=dict)   # لاعب مميّز -> رغبة الدور (فريق أو دور) قبل التوزيع
     host_quiet: bool = False          # المضيف أوقف إشعاراته الخاصة (اكتمال العدد/النتيجة/إعادة اللعبة)
@@ -954,19 +955,25 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.judge_note = "mf_no_judge"
             return None
         text = t(L, "mf_judge_back")                                      # الخبر لا يذكر اسم القاضي
-        await show(bot, g, text, None, photo="judge.jpg")
-        await post_discuss(bot, g, text, photo="judge.jpg")
+        tally = g.tally_text                                              # للقاضي (خاص): بأسماء المصوّتين إن كانت ظاهرة
+        pub_tally = g.tally_plain                                         # للعلن: أعداد فقط، فلا يُربط صوت بالقاضي
+        if not g.show_votes:
+            g.tally_text = None                                           # لا تتكرر مع رسالة الحكم
+        pub = text + ("\n\n" + pub_tally if pub_tally else "")
+        await show(bot, g, text if g.scope == "channel" else pub, None, photo="judge.jpg")   # القناة: الحصيلة وصلت أصلًا كخبر
+        await post_discuss(bot, g, pub, photo="judge.jpg")
         rows = [[btn(g.players[u].name[:24], f"mf:j:{g.gid}:{u}")] for u in tied]
         rows.append([btn(t(db.get_lang(judge.uid), "mf_judge_skip"), f"mf:j:{g.gid}:0")])
         g.judge_ev, g.judge_pick = asyncio.Event(), None
-        await dm(bot, judge.uid, t(db.get_lang(judge.uid), "mf_judge_dm"), kb(*rows), photo="judge.jpg")
+        jnames = "\n".join(f"• <b>{esc(g.players[u].name)}</b>" for u in tied)
+        await dm(bot, judge.uid, t(db.get_lang(judge.uid), "mf_judge_dm", names=jnames) + ("\n\n" + tally if tally else ""), kb(*rows), photo="judge.jpg")
         try:
             await asyncio.wait_for(g.judge_ev.wait(), JUDGE_SECS)
         except asyncio.TimeoutError:
             pass
         pick, g.judge_ev = g.judge_pick, None
         if pick and pick in tied and g.players[pick].alive:
-            ruled = t(L, "mf_judge_ruled")
+            ruled = t(L, "mf_judge_ruled", name=esc(g.players[pick].name))
             await show(bot, g, ruled, None, photo="judge_ruled.jpg")
             await post_discuss(bot, g, ruled, photo="judge_ruled.jpg")
             return pick
@@ -977,7 +984,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.state = "day"
         g.votes = {}
         g.voting = False
-        g.tally_text = None
+        g.tally_text = g.tally_plain = None
         L = g.lang
         alive = alive_players(g)
         await announce_silence(bot, g)                        # خبر التسكيت قبل رسالة النهار
@@ -1056,6 +1063,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             key = "mf_vote_results_named" if g.show_votes else "mf_vote_results"
             if g.scope == "channel":                              # القناة: خبر خاص للمشاركين؛ المجموعة: تُدمج الحصيلة مع رسالة الحكم
                 await show(bot, g, t(L, key, lines="\n".join(lines)), None)
+            g.tally_plain = t(L, "mf_vote_results", lines="\n".join((t(L, "mf_vote_skip", n=n) if u is None else f"• {esc(g.players[u].name)}: {n}") for u, n in results))
             g.tally_text = t(L, key, lines="\n".join(lines))          # تُنشر في التعليقات مع رسالة الحكم في رسالة واحدة
         g.skip_won = bool(skips) and skips > max(tally.values(), default=0)   # التخطّي وحده الأكثر؛ التساوي معه = تعادل
         ballots = {v: tgt for v, tgt in g.votes.items() if tgt}
