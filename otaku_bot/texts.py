@@ -2544,3 +2544,7 @@ T["ar"]["mf_no_quit"] = "🚫 ما يمكن الانسحاب بعد بدء ال�
 T["en"]["mf_no_quit"] = "🚫 You can't leave once the game has started.\nIf you're away, the bot plays for you: it picks for you at night and your vote counts for yourself."
 T["ar"]["mf_poison_death_mafia"] = "☠️ <b>「 مات بالسم! 」</b>\nسقط <b>{name}</b> ميتًا بعد أن سُمّ طعامه… وكان من المافيا، ودوره: <b>{role}</b>."
 T["en"]["mf_poison_death_mafia"] = "☠️ <b>「 Died of poison! 」</b>\n<b>{name}</b> collapsed after the poison in their food took effect… they were mafia, and their role was: <b>{role}</b>."
+T["ar"]["mf_judge_dm"] = "⚖️ <b>「 رجع الحكم إليك 」</b>\nتعادلت الأصوات بين المتهمين:\n{names}\n\nاحكم بينهم: اختر من يُطرد منهم، أو تجاهل فلا يُطرد أحد. إن لم تختر يُعتبر تجاهلًا."
+T["en"]["mf_judge_dm"] = "⚖️ <b>「 The verdict is yours 」</b>\nThe votes tied between the accused:\n{names}\n\nRule between them: choose who is expelled, or ignore and nobody is. No choice counts as ignoring."
+T["ar"]["mf_judge_ruled"] = "🔨 <b>「 حكم القاضي 」</b>\nقال القاضي كلمته: الحكم على <b>{name}</b>، ونُفِّذ."
+T["en"]["mf_judge_ruled"] = "🔨 <b>「 The Judge has ruled 」</b>\nThe Judge has spoken: the verdict falls on <b>{name}</b>, and it is carried out."
