@@ -1150,15 +1150,15 @@ def build_admin_router(ctx: Ctx) -> Router:
     async def cb_img(c: CallbackQuery):
         await c.answer()
         await nav(c,
-            "🖼 <b>أسئلة «من هذه الشخصية؟»</b>\nأجلب ~200 شخصية من AniList (وJikan كبديل). الاسم والصورة يأتيان "
+            "🖼 <b>أسئلة «من هذه الشخصية؟»</b>\nأجلب حتى ~500 شخصية من AniList (وJikan كبديل). الاسم والصورة يأتيان "
             "من سجل واحد في المصدر فلا يختلفان، والأشهر = الأسهل.\n\n"
             "💡 تقدر أيضًا إضافة صورك الخاصة من «➕ سؤال جديد».",
             kb([btn("▶️ ابدأ الجلب", "ad:img:go")], BACK))
 
     @r.callback_query(F.data == "ad:img:go")
     async def cb_img_go(c: CallbackQuery):
-        await c.answer("بدأ الجلب… سأردّ عليك خلال دقيقة كحد أقصى")
-        note = await c.message.answer("⏳ أتصل بـ AniList ثم Jikan (لن أنتظر أكثر من ~50 ثانية)…")
+        await c.answer("بدأ الجلب… سأردّ عليك خلال دقيقتين كحد أقصى")
+        note = await c.message.answer("⏳ أتصل بـ AniList ثم Jikan (لن أنتظر أكثر من ~100 ثانية)…")
         try:
             qs, src = await anilist.fetch_image_questions(post=fetch_post, get=fetch_get)
         except Exception as e:  # noqa: BLE001

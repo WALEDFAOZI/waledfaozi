@@ -73,7 +73,7 @@ def test_pick_is_category_diverse_within_level():
 
 
 # ── الصور ───────────────────────────────────────────────
-def fake_anilist_post(n_pages=5):
+def fake_anilist_post(n_pages=10):
     chars, cid = [], 1
     for page in range(n_pages):
         page_chars = []
