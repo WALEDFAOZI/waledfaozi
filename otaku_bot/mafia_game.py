@@ -48,7 +48,7 @@ LOBBY_SECS = 300
 NIGHT_SECS = 60        # قتل المافيا
 DISCUSS_SECS = 120    # نقاش الصباح قبل فتح التصويت
 DAY_SECS = 60         # التصويت
-POISON_FORCE_AT = 7   # المسمّم يلزمه الاختيار حين يبلغ عدد الأحياء 7 أو أقل
+POISON_LAST_NIGHT = 4   # آخر ليلة يقدر فيها المسمّم وضع السم؛ فيها يلزمه الاختيار
 JUDGE_SECS = 60       # مهلة القاضي لحسم التعادل
 MAX_ROUNDS = 15
 JOKER_SECS = 60          # مهلة اختيار المجنون لمن يسحبه معه
@@ -256,14 +256,14 @@ def shaman_options(g: Game) -> list[Player]:
 
 
 def poison_forced(g: Game) -> bool:
-    """بلغ عدد الأحياء 7 أو أقل: لا تخطّي للمسمّم، ويختار البوت عنه إن لم يفعل."""
-    return len(alive_players(g)) <= POISON_FORCE_AT
+    """الليلة 4 (آخر ليلة): لا تخطّي للمسمّم، ويختار البوت عنه إن لم يفعل."""
+    return g.round >= POISON_LAST_NIGHT
 
 
 def poison_options(g: Game) -> list[Player]:
     """أهداف المسمّم: أي حيّ غيره، ما دام حيًّا ولم يستخدم سمّه."""
     me = next((p for p in g.players.values() if p.role == "poisoner" and p.alive), None)
-    if g.poison_used or not me:
+    if g.poison_used or not me or g.round > POISON_LAST_NIGHT:       # بعد الليلة 4 لا سم
         return []
     return [q for q in alive_players(g) if q.uid != me.uid]
 
