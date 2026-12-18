@@ -658,7 +658,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.discuss_url:
             rows.append([btn(t(g.lang, "mf_discuss_btn"), url=g.discuss_url)])
         last = []
-        if g.scope == "channel" and g.me:
+        if g.me and (g.scope == "channel" or g.state == "lobby"):     # القناة: دائمًا. المجموعة: في اللوبي (بداية اللعبة)
             last.append(btn(t(g.lang, "mf_try_btn"), url=f"https://t.me/{g.me}"))
         if g.me and g.state != "lobby":                      # التنبيه بعد بدء اللعبة فقط (لمن لم يشارك): يفتح البوت ويشترك
             last.append(btn(t(g.lang, "mf_sub_btn"), url=f"https://t.me/{g.me}?start=mfn_{g.chat_id}", style="success"))

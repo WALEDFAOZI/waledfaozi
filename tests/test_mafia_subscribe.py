@@ -55,3 +55,18 @@ def test_join_by_a_user_who_blocked_the_bot_does_not_crash_and_is_not_kept(fast)
         await h.say(b, f"/start mf_{g.gid}")                    # لا يرمي خطأً
         assert b.id not in g.players
     run(go())
+
+
+def test_try_bot_button_is_in_the_lobby(fast):
+    async def go():
+        h = Harness()
+        a = h.user(1, "A")
+        h.db.upsert_user(a.id, a.first_name)
+        await gcmd(h, a, "/mafia", 11)
+        urls = []
+        for c in h.session.calls:
+            rm = getattr(c, "reply_markup", None)
+            for row in getattr(rm, "inline_keyboard", []) or []:
+                urls += [b.url for b in row if b.url and b.url.rstrip("/").endswith("otaku_test_bot")]
+        assert urls                                              # زر «جرّب البوت» ظاهر في اللوبي
+    run(go())
