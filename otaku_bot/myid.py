@@ -26,12 +26,12 @@ TXT = {
            "streak": "يوم متتالي", "acc": "دقة الإجابات", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز", "loses": "خسارة", "draws": "تعادل", "record": "سجل الألعاب", "bestg": "أفضل لعبة",
            "sec_quiz": "الاختبار", "sec_games": "الألعاب", "sec_profile": "الملف", "sec_here": "هنا", "streak_l": "أيام متتالية",
-           "share": "📤 شارك بطاقتي", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني · 10 أسئلة", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء", "kind": "النوع", "desc": "الوصف", "top": "المتصدر هنا", "players": "اللاعبون"},
+           "share": "📤 شارك", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء", "kind": "النوع", "desc": "الوصف", "top": "المتصدر هنا", "players": "اللاعبون"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "acc": "Answer accuracy", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins", "loses": "losses", "draws": "draws", "record": "Game record", "bestg": "Best game",
            "sec_quiz": "Quiz", "sec_games": "Games", "sec_profile": "Profile", "sec_here": "Here", "streak_l": "Day streak",
-           "share": "📤 Share my card", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge me (10 Qs)", "channel": "Channel", "group": "Group", "members": "Members", "kind": "Type", "desc": "About", "top": "Top here", "players": "Players"},
+           "share": "📤 Share", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge", "channel": "Channel", "group": "Group", "members": "Members", "kind": "Type", "desc": "About", "top": "Top here", "players": "Players"},
 }
 
 
@@ -179,7 +179,7 @@ def build_myid_router(ctx: Ctx) -> Router:
                 challenge = btn(T["challenge"], url=f"https://t.me/{me}?start=oc_{code}", style="success")
         except Exception:  # noqa: BLE001
             pass
-        markup = kb(*[[x] for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None
+        markup = kb([x for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None   # مختصرة وجنب بعض
         sent = None
         try:
             photos = await m.bot.get_user_profile_photos(target.id, limit=1)
