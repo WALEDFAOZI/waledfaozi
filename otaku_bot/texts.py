@@ -2548,3 +2548,5 @@ T["ar"]["mf_judge_dm"] = "⚖️ <b>「 رجع الحكم إليك 」</b>\nتع
 T["en"]["mf_judge_dm"] = "⚖️ <b>「 The verdict is yours 」</b>\nThe votes tied between the accused:\n{names}\n\nRule between them: choose who is expelled, or ignore and nobody is. No choice counts as ignoring."
 T["ar"]["mf_judge_ruled"] = "🔨 <b>「 حكم القاضي 」</b>\nقال القاضي كلمته: الحكم على <b>{name}</b>، ونُفِّذ."
 T["en"]["mf_judge_ruled"] = "🔨 <b>「 The Judge has ruled 」</b>\nThe Judge has spoken: the verdict falls on <b>{name}</b>, and it is carried out."
+T["ar"]["mf_night_comment"] = "🌙 <b>بدأت الليلة {r}…</b>\n👥 الأحياء: <b>{n}</b>\n{names}\n🔪 المافيا المتبقون: <b>{k}</b>"
+T["en"]["mf_night_comment"] = "🌙 <b>Night {r} has begun…</b>\n👥 Alive: <b>{n}</b>\n{names}\n🔪 Mafia left: <b>{k}</b>"
