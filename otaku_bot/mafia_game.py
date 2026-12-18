@@ -774,7 +774,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         L = g.lang
         await lift_silence(bot, g)                          # انتهى النهار: يُفكّ التسكيت
         back = await back_rows(bot, g.chat_id, g.live, L)               # زر العودة إلى رسالة اللعبة
-        await post_discuss(bot, g, t(L, "mf_night_comment", r=g.round, n=len(alive_players(g)), k=killers_left(g)),   # إشعار في تعليقات المنشور + زر للتوجه للبوت
+        await post_discuss(bot, g, t(L, "mf_night_comment", r=g.round, n=len(alive_players(g)), names=names(g, True), k=killers_left(g)),   # إشعار في تعليقات المنشور + زر للتوجه للبوت
                            kb(*await open_private_rows(bot, L)), photo="night_start.jpg")
         alive = alive_players(g)
         mayor = mayor_of(g)
