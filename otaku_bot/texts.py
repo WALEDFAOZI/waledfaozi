@@ -2375,7 +2375,7 @@ T["ar"]["mf_help_roles"] = (
 "📰 <b>الصحفي (من 14 لاعبًا):</b> مرة واحدة في اللعبة يكشف دور لاعب للجميع.\n"
 "🔮 <b>المسحور (من 15 لاعبًا):</b> إن قتلته المافيا ليلًا يسحب القاتل معه.\n"
 "⚖️ <b>القاضي (من 16 لاعبًا):</b> إن تعادل لاعبان أو أكثر على الأعلى أصواتًا، أو تعادل لاعب مع «تخطّي»، يرجع الحكم إليه: يختار من الخاص من يُطرد أو يتخطّى. الخبر العلني لا يذكر اسمه. إن مات فلا حكم، ويبقى التعادل بلا طرد.\n"
-"🧪 <b>المسمّم (من 18 لاعبًا):</b> مرة واحدة يضع سمًّا في طعام لاعب: يُعلن الخبر اسم الضحية دون ذكر المسمّم، وتموت الضحية بعد ليلتين ويُكشف دورها، ولا يعالجها الطبيب ولا الشامان، ولو مات قبل الموعد فلا يُعلن موته مرة ثانية. يضع السم حتى الليلة 4 فقط، وفيها يلزمه الاختيار (لا تخطّي)، وإن لم يختر يختار البوت عنه.\n"
+"🧪 <b>المسمّم (من 18 لاعبًا):</b> مرة واحدة يضع سمًّا في طعام لاعب: يُعلن الخبر اسم الضحية دون ذكر المسمّم، وتموت الضحية بعد ليلتين ويُكشف دورها، ولا يعالجها الطبيب ولا الشامان، ولو مات قبل الموعد فلا يُعلن موته مرة ثانية. إذا بقي 7 أحياء أو أقل يلزمه الاختيار، وإن لم يختر يختار البوت عنه.\n"
 "🕯 <b>الشامان (من 19 لاعبًا):</b> مرة واحدة في اللعبة، حتى الليلة الرابعة، يعيد لاعبًا قُتل ليلًا (بالمافيا أو القناص أو اللعنة). لا يعيد من طُرد بالتصويت ولا المسحور ولا من مات بالسم. يُعلن رجوعه في الصباح ويبقى دوره سرًّا. له تخطٍّ في الليالي الأولى، لكن في الليلة الرابعة لا تخطّي: إن لم يؤكد اختياره يؤكده البوت عنه أو يختار عنه. إن مات قبل الاستخدام تسقط قدرته.\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>الأدوار سرّية، وتظهر كلها في نهاية اللعبة.</i>")
@@ -2397,7 +2397,7 @@ T["en"]["mf_help_roles"] = (
 "📰 <b>Journalist (from 14 players):</b> once per game, reveals a player's role to everyone.\n"
 "🔮 <b>Cursed (from 15 players):</b> if the mafia kills them at night, the killer dies with them.\n"
 "⚖️ <b>Judge (from 16 players):</b> if two or more players tie for the most votes, or a player ties with «Skip», the verdict goes to the Judge, who picks privately who is expelled or skips. The public news never names them. If they die, there is no ruling and the tie means no expulsion.\n"
-"🧪 <b>Poisoner (from 18 players):</b> once per game puts poison in a player's food: the news names the victim without naming the poisoner, and the victim dies after two nights with their role revealed; neither the Doctor nor the Shaman can cure it, and if the victim dies earlier it isn't announced again. They can poison only up to night 4; on night 4 they must choose (no skipping), and the bot picks for them if they don't.\n"
+"🧪 <b>Poisoner (from 18 players):</b> once per game puts poison in a player's food: the news names the victim without naming the poisoner, and the victim dies after two nights with their role revealed; neither the Doctor nor the Shaman can cure it, and if the victim dies earlier it isn't announced again. With 7 or fewer players left they must choose, and the bot picks for them if they don't.\n"
 "🕯 <b>Shaman (from 19 players):</b> once per game, up to night 4, brings back a player killed at night (by the mafia, the sniper or the curse), never someone voted out, nor the Cursed, nor anyone who died of poison. The return is announced in the morning and the role stays secret. Skipping is allowed in the early nights, but not on night 4: if they haven't confirmed, the bot confirms their pick or chooses for them. If they die before using it, the power is lost.\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles are secret, all revealed at the end of the game.</i>")
@@ -2552,7 +2552,3 @@ T["ar"]["mf_night_comment"] = "🌙 <b>بدأت الليلة {r}…</b>\n👥 ا
 T["en"]["mf_night_comment"] = "🌙 <b>Night {r} has begun…</b>\n👥 Alive: <b>{n}</b>\n{names}\n🔪 Mafia left: <b>{k}</b>"
 T["ar"]["mf_journal_mafia"] = "(من المافيا 🔪)"
 T["en"]["mf_journal_mafia"] = "(Mafia 🔪)"
-T["ar"]["mf_po_must"] = "🧪 هذه آخر ليلة للسم (الليلة 4)، لا تخطّي: اختر من تسمّمه."
-T["en"]["mf_po_must"] = "🧪 This is the last night for poison (night 4), no skipping: pick whom to poison."
-T["ar"]["mf_n_poisoner_last"] = "🧪 هذه آخر ليلة للسم (الليلة 4)، ولا تخطّي: اختر من تضع السم في طعامه. إن لم تختر يختار البوت عنك:"
-T["en"]["mf_n_poisoner_last"] = "🧪 This is the last night for poison (night 4), no skipping: pick whose food to poison. If you don't, the bot picks for you:"

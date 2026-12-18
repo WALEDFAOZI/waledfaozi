@@ -373,17 +373,12 @@ def test_poisoned_player_who_dies_earlier_is_not_announced_again():
     run(go())
 
 
-def test_poisoner_must_choose_on_night_4_and_cannot_after():
+def test_poisoner_must_choose_at_seven_or_fewer_alive():
     g = MG.Game.__new__(MG.Game)
     g.players = {i: MG.Player(i, f"P{i}", role="citizen") for i in range(1, 9)}
-    g.players[1].role = "poisoner"
-    g.poison_used = False
-    g.round = 3
-    assert not MG.poison_forced(g) and MG.poison_options(g)
-    g.round = 4
-    assert MG.poison_forced(g) and MG.poison_options(g)       # الليلة 4: لازم يختار
-    g.round = 5
-    assert not MG.poison_options(g)                           # بعدها لا سم
+    assert not MG.poison_forced(g)      # 8 أحياء
+    g.players[8].alive = False
+    assert MG.poison_forced(g)          # 7 أحياء
 
 
 def test_judge_appears_from_16_poisoner_and_seer_from_18_shaman_from_19():
