@@ -1768,6 +1768,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                         jid, shown = res.journalist
                         g.journal_used = True
                         jtext = t(L, "mf_journal_res", name=esc(g.players[jid].name), role=t(L, "mf_r_" + shown))
+                        if M.is_mafia(shown):                       # دور مافيا (قاتل/زعيم/مُسكِت/عرّاف): نوضح أنه من المافيا
+                            jtext += " " + t(L, "mf_journal_mafia")
                         if shown == "citizen" and boss_possible(g):
                             jtext += " " + t(L, "mf_boss_note")
                         await show(bot, g, jtext, None, photo="journalist.jpg")
