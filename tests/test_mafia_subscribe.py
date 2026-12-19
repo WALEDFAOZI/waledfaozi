@@ -96,3 +96,18 @@ def test_subscriber_is_notified_when_the_game_ends_without_a_new_game(fast):
         urls = [b.url for row in note.reply_markup.inline_keyboard for b in row if b.url]
         assert urls and str(g.live) in urls[0]                                 # زر يودي لرسالة اللوبي
     run(go())
+
+
+def test_join_dm_has_an_invite_button(fast):
+    async def go():
+        h = Harness()
+        a, b = h.user(1, "A"), h.user(2, "B")
+        for u in (a, b):
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, a, "/mafia", 11)
+        g = MG.games[GROUP.id]
+        await h.say(b, f"/start mf_{g.gid}")
+        from test_mafia_game import dms_to
+        dm = next(x for x in dms_to(h, b.id) if x.reply_markup and any("share/url" in (bt.url or "") for r in x.reply_markup.inline_keyboard for bt in r))
+        assert f"mf_{g.gid}" in str([bt.url for r in dm.reply_markup.inline_keyboard for bt in r])     # الرابط يودي لهذه اللعبة
+    run(go())
