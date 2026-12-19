@@ -92,4 +92,7 @@ def test_subscriber_is_notified_when_the_game_ends_without_a_new_game(fast):
         await gcmd(h, users[0], "/stop", 12)
         assert await wait_until(lambda: any("انتهت لعبة" in (x.text or "") for x in dms_to(h, out.id)), 10)
         assert h.db.get_setting(f"mfsub:{GROUP.id}:{out.id}") == "0"        # مرة واحدة فقط
+        note = next(x for x in dms_to(h, out.id) if "انتهت لعبة" in (x.text or ""))
+        urls = [b.url for row in note.reply_markup.inline_keyboard for b in row if b.url]
+        assert urls and str(g.live) in urls[0]                                 # زر يودي لرسالة اللوبي
     run(go())
