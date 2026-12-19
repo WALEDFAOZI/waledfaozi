@@ -652,10 +652,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             f"<i>{t(L, 'mf_join_hint')}</i>",
         ] + ([g.discuss_line] if g.discuss_line else []))
 
-    def with_discuss(g: Game, markup):
+    def with_discuss(g: Game, markup, discuss: bool = True):
         """في القناة: زر النقاش (إن وُجد) ثم زر أخضر دائم «جرّب البوت مع أصدقائك» يفتح البوت في الخاص، مع كل رسالة حالة."""
         rows = []
-        if g.discuss_url:
+        if g.discuss_url and discuss:
             rows.append([btn(t(g.lang, "mf_discuss_btn"), url=g.discuss_url)])
         last = []
         if g.scope == "channel" and g.me and g.state != "lobby":     # بعد بدء اللعبة فقط: لا زر «جرّب البوت» في اللوبي
@@ -673,8 +673,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
         # انضم: سطر كامل أخضر. انسحب وشرح اللعبة جنب بعض. الرسالة فيها أصلًا زر يفتح البوت، فلا زر بوت إضافي.
         share_url = f"https://t.me/share/url?url={quote(join_url, safe='')}&text={quote(t(L, 'mf_invite_text'), safe='')}"
-        return with_discuss(g, kb([btn(t(L, "mf_join"), url=join_url, style="success"),
-                                   btn(t(L, "mf_invite_btn"), url=share_url, style="primary")]))      # يفتح قائمة المشاركة: رابط الانضمام لهذه اللعبة
+        second = [btn(t(L, "mf_invite_btn"), url=share_url, style="primary")]          # يفتح قائمة المشاركة: رابط الانضمام لهذه اللعبة
+        if g.discuss_url:
+            second.append(btn(t(L, "mf_discuss_btn"), url=g.discuss_url))               # «النقاش في التعليقات» جنب «ادعُ أصدقاءك»
+        return with_discuss(g, kb([btn(t(L, "mf_join"), url=join_url, style="success")], second), discuss=False)   # «شارك» وحده في سطر
 
     def config_text(g: Game) -> str:
         L = g.lang
