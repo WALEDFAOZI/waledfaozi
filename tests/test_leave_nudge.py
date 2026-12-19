@@ -1,4 +1,4 @@
-"""رسالة خاصة واحدة لمن يخرج من القناة الإلزامية."""
+"""رسالة خاصة لمن يخرج من القناة الإلزامية، في كل مرة يخرج فيها."""
 import asyncio
 import datetime as dt
 
@@ -26,7 +26,7 @@ def nudges(h, uid):
     return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == uid]
 
 
-def test_user_who_started_the_bot_gets_one_message_on_leaving():
+def test_user_who_started_the_bot_gets_a_message_every_time_they_leave():
     async def go():
         h = Harness(channel=CH)
         h.session.member = True
@@ -35,7 +35,7 @@ def test_user_who_started_the_bot_gets_one_message_on_leaving():
         msgs = nudges(h, 21)
         assert len(msgs) == 1 and "غادرت" in msgs[0].text
         await feed(h, ev(21, "member", "left"))                # خرج مرة أخرى
-        assert len(nudges(h, 21)) == 1                         # لا تكرار أبدًا
+        assert len(nudges(h, 21)) == 2                         # في كل مرة يخرج فيها تصله
     asyncio.run(go())
 
 

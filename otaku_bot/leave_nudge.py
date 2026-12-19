@@ -1,7 +1,7 @@
-"""رسالة خاصة واحدة لمن يخرج من القناة الإلزامية، إن كان قد بدأ البوت ولم يحظره.
+"""رسالة خاصة لمن يخرج من القناة الإلزامية (في كل مرة يخرج فيها)، إن كان قد بدأ البوت ولم يحظره.
 
 - تعمل فقط إن كان البوت أدمنًا في القناة (تليجرام يرسل تحديثات الأعضاء في هذه الحالة).
-- مرة واحدة لكل شخص، وتُسجَّل قبل الإرسال حتى لا تتكرر.
+- تصل في كل مرة يخرج فيها الحساب من القناة (لا حدّ للمرات).
 - يمكن إيقافها من لوحة الأدمن (الإعداد leave_nudge).
 """
 from __future__ import annotations
@@ -35,9 +35,8 @@ async def on_channel_change(ev: ChatMemberUpdated, bot: Bot, db, channel: str) -
     if not enabled(db):
         return False
     user = ev.new_chat_member.user
-    if user.is_bot or not db.can_message(user.id) or db.has_event(user.id, "left_nudge"):
+    if user.is_bot or not db.can_message(user.id):
         return False
-    db.log_event(user.id, "left_nudge")                    # قبل الإرسال: لا تتكرر أبدًا
     L = db.get_lang(user.id)
     markup = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text=t(L, "btn_channel"), url=f"https://t.me/{channel.lstrip('@')}")]])
