@@ -301,12 +301,22 @@ def build_admin_router(ctx: Ctx) -> Router:
             await m.bot(SendRichRaw(chat_id=m.chat.id, rich_message={"blocks": blocks}))
         except Exception as e:  # noqa: BLE001
             await m.answer(f"❌ رفضها تيليجرام أو لم تُدعم:\n<code>{esc(str(e))[:900]}</code>", parse_mode="HTML")
-        try:                                                     # التجربة الثانية: ميديا + نص أولًا، ثم نضيف الزر بالتعديل
-            sent = await m.answer_photo(FSInputFile(ROOT / "assets" / "events" / "mafia_start.jpg"),
-                                        caption="🖼 تجربة 2: ميديا مع نص، والزر يُضاف بعد الإرسال بالتعديل.")
-            await asyncio.sleep(1.5)
-            await m.bot.edit_message_reply_markup(chat_id=m.chat.id, message_id=sent.message_id, reply_markup=kb(
-                [btn("📤 شارك", url=share, style="primary"), btn("🎮 جرّب البوت", url=link, style="success")]))
+        try:                                                     # التجربة الثانية: رسالة غنية بلا أزرار أولًا، ثم نضيف صف الأزرار بالتعديل (editMessageText)
+            class EditRichRaw(TelegramMethod[Message]):
+                __returning__ = Message
+                __api_method__ = "editMessageText"
+                chat_id: int
+                message_id: int
+                rich_message: dict
+
+            base = blocks[:2]
+            sent = await m.bot(SendRichRaw(chat_id=m.chat.id, rich_message={"blocks": base[:1] + [
+                {"type": "paragraph", "text": "🖼 تجربة 2: أُرسلت بلا أزرار، ثم يُضاف صف الأزرار بالتعديل."}]}))
+            await asyncio.sleep(2)
+            await m.bot(EditRichRaw(chat_id=m.chat.id, message_id=sent.message_id, rich_message={"blocks": [
+                blocks[0],
+                {"type": "paragraph", "text": "🖼 تجربة 2: أُرسلت بلا أزرار، ثم أُضيف صف الأزرار بالتعديل ✅"},
+                blocks[2]]}))
         except Exception as e:  # noqa: BLE001
             await m.answer(f"❌ التجربة 2 فشلت:\n<code>{esc(str(e))[:900]}</code>", parse_mode="HTML")
 
