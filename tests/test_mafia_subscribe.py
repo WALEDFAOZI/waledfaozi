@@ -70,3 +70,26 @@ def test_try_bot_button_is_not_in_the_lobby(fast):
                 urls += [b.url for b in row if b.url and b.url.rstrip("/").endswith("otaku_test_bot")]
         assert not urls                                          # لا زر «جرّب البوت» في اللوبي
     run(go())
+
+
+def test_subscriber_is_notified_when_the_game_ends_without_a_new_game(fast):
+    from test_mafia_game import dms_to
+
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        out = h.user(50, "Out")
+        for u in users + [out]:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 11)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        await h.say(out, f"/start mfn_{GROUP.id}")
+        assert not [x for x in dms_to(h, out.id) if "انتهت لعبة" in (x.text or "")]       # لا تنبيه أثناء اللعبة
+        await gcmd(h, users[0], "/stop", 12)
+        assert await wait_until(lambda: any("انتهت لعبة" in (x.text or "") for x in dms_to(h, out.id)), 10)
+        assert h.db.get_setting(f"mfsub:{GROUP.id}:{out.id}") == "0"        # مرة واحدة فقط
+    run(go())
