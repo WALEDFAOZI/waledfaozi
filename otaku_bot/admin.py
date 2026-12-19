@@ -32,7 +32,9 @@ def arcade_remind_text(db) -> str:
     v = "90" if v is None else v
     return "بدون" if v == "0" else f"{v} ثانية"
 from .bot import btn, esc, kb
-from .config import CATEGORY_LABELS
+from urllib.parse import quote
+
+from .config import CATEGORY_LABELS, ROOT
 from .ctx import Ctx
 from . import ui
 from .content import ANIME_HELP, TF_HELP, parse_anime, parse_tf
@@ -269,6 +271,36 @@ def build_admin_router(ctx: Ctx) -> Router:
     @r.message(Command("status"))
     async def cmd_status(m: Message):
         await m.answer(status_text(), parse_mode="HTML")
+
+    @r.message(Command("richtest"))
+    async def cmd_richtest(m: Message):
+        """تجربة «الرسالة الغنية» (أزرار داخل نص الرسالة) في الخاص للمالك فقط. تُرسل كاملةً أو يُعاد خطأ تيليجرام كما هو."""
+        if not ctx.is_owner(m.from_user.id):
+            return
+        from aiogram.methods import TelegramMethod
+
+        class SendRichRaw(TelegramMethod[Message]):
+            __returning__ = Message
+            __api_method__ = "sendRichMessage"
+            chat_id: int
+            rich_message: dict
+
+        try:
+            me = (await m.bot.get_me()).username
+            tmp = await m.answer_photo(FSInputFile(ROOT / "assets" / "events" / "mafia_start.jpg"))
+            fid = tmp.photo[-1].file_id
+            await tmp.delete()
+            link = f"https://t.me/{me}"
+            share = f"https://t.me/share/url?url={quote(link)}&text={quote('جرّب بوت الأوتاكو!')}"
+            blocks = [
+                {"type": "photo", "photo": {"type": "photo", "media": fid}},
+                {"type": "paragraph", "text": "🔪 تجربة رسالة غنية: الأزرار داخل الرسالة نفسها."},
+                {"type": "buttons", "buttons": [{"text": "📤 شارك", "url": share, "style": "primary"},
+                                                {"text": "🎮 جرّب البوت", "url": link, "style": "success"}]},
+            ]
+            await m.bot(SendRichRaw(chat_id=m.chat.id, rich_message={"blocks": blocks}))
+        except Exception as e:  # noqa: BLE001
+            await m.answer(f"❌ رفضها تيليجرام أو لم تُدعم:\n<code>{esc(str(e))[:900]}</code>", parse_mode="HTML")
 
     @r.callback_query(F.data == "ad:status")
     async def cb_status(c: CallbackQuery):

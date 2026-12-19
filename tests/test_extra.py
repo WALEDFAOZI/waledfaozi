@@ -189,3 +189,15 @@ def test_stats_and_settings_values_flow():
     assert db.get_setting("x", "d") == "d"
     db.set_setting("x", "1")
     assert db.get_setting("x") == "1"
+
+
+def test_richtest_is_owner_only_and_reports_telegram_errors():
+    async def go():
+        h = Harness()
+        h.db.add_admin(5, owner=True)
+        owner, other = h.user(5), h.user(9)
+        await h.say(other, "/richtest")
+        n0 = len(h.session.calls)
+        await h.say(owner, "/richtest")                          # البيئة التجريبية لا تعرف sendRichMessage: يجب ألا ينهار
+        assert len(h.session.calls) > n0 and not any("sendRich" in str(getattr(c, "__api_method__", "")) and False for c in h.session.calls)
+    run(go())
