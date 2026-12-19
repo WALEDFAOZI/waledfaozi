@@ -1558,6 +1558,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         """النهاية لا تضيع أبدًا: إن فشلت خطوة في بطاقة/تسليم النتيجة، تُرسَل النتيجة نصًا بسيطًا ويُبلَّغ المالك."""
         try:
             await finish(bot, g, w)
+            spawn(notify_subscribers(bot, g))                # انتهت اللعبة: ينبَّه من طلب ذلك
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001
@@ -1852,6 +1853,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except asyncio.CancelledError:
             if g.user_stop or g.round == 0 and g.state == "lobby":
                 await show(bot, g, t(L, "mf_stopped"), None)
+                spawn(notify_subscribers(bot, g))            # أُوقفت اللعبة: ينبَّه من طلب ذلك
             else:
                 kept = True                                   # إعادة تشغيل البوت: اللقطة تبقى لتُستأنف اللعبة
             raise
@@ -1984,7 +1986,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if g.live is None:
             games.pop(g.chat_id, None)
             return False
-        spawn(notify_subscribers(bot, g))                    # من اشتركوا بتنبيه هذا القروب/القناة
         activegames.mark(db, "mafia", g.chat_id, g.gid, g.live, g.host_id, g.lang)     # تُغلق بإعلان لو أُعيد تشغيل البوت
         await push_config(bot, g)
         g.task = asyncio.create_task(run(bot, g))
@@ -1993,22 +1994,21 @@ def build_mafia_router(ctx: Ctx) -> Router:
     SUB_KEY = "mfsub:{chat}:{uid}"
 
     async def notify_subscribers(bot: Bot, g: Game) -> None:
-        """يرسل خاصًا لمن اشترك بتنبيه هذا المكان: «بدأت لعبة جديدة» مع زر انضمام وزر إيقاف."""
+        """عند انتهاء اللعبة: يصل خاصًا كل من اشترك بتنبيه هذا المكان «انتهت اللعبة»، مرة واحدة فقط (لا يلزم أن تبدأ لعبة جديدة)."""
         prefix = f"mfsub:{g.chat_id}:"
         for k, v in list(db._settings.items()):
             if not (k.startswith(prefix) and v == "1"):
                 continue
             uid = int(k[len(prefix):])
-            if uid == g.host_id:
+            db.set_setting(k, "0")                           # تنبيه واحد فقط
+            if uid in g.players:                             # اللاعبون وصلتهم النتيجة أصلًا
                 continue
             Lu = db.get_lang(uid)
+            link = f"\n{g.discuss_url}" if g.discuss_url else ""
             try:
-                await bot.send_message(
-                    uid, t(Lu, "mf_sub_new", name=esc(g.host_name)), parse_mode="HTML",
-                    reply_markup=kb([btn(t(Lu, "mf_join"), url=f"https://t.me/{g.me}?start=mf_{g.gid}", style="success")]))
+                await bot.send_message(uid, t(Lu, "mf_sub_end") + link, parse_mode="HTML")
             except TelegramAPIError:
                 pass
-            db.set_setting(k, "0")                           # تنبيه واحد فقط: ينتهي الاشتراك بعد أول لعبة جديدة
             await asyncio.sleep(0.05)
 
     def busy_or_cool(chat_id: int) -> str | None:
