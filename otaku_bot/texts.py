@@ -2558,3 +2558,5 @@ T["ar"]["mf_sub_end"] = "🏁 انتهت لعبة المافيا. تقدر تن�
 T["en"]["mf_sub_end"] = "🏁 The mafia game has ended. You can join the next round!"
 T["ar"]["mf_not_player"] = "أنت لست مشاركًا في هذه اللعبة.\nاضغط «🔔 نبّهني اذا انتهت» وبنرسل لك لما تنتهي."
 T["en"]["mf_not_player"] = "You are not a player in this game.\nTap «🔔 Notify me when it ends» and I'll message you when it's over."
+T["ar"]["btn_go_game"] = "🎮 رسالة اللعبة"
+T["en"]["btn_go_game"] = "🎮 Game message"

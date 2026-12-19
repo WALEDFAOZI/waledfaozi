@@ -2006,7 +2006,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             Lu = db.get_lang(uid)
             link = f"\n{g.discuss_url}" if g.discuss_url else ""
             try:
-                await bot.send_message(uid, t(Lu, "mf_sub_end") + link, parse_mode="HTML")
+                rows = await msg_rows(bot, g.chat_id, g.live, "btn_go_game", Lu)       # زر يفتح رسالة اللعبة (اللوبي) في مكانها
+                await bot.send_message(uid, t(Lu, "mf_sub_end") + link, parse_mode="HTML",
+                                       reply_markup=kb(*rows) if rows else None)
             except TelegramAPIError:
                 pass
             await asyncio.sleep(0.05)
