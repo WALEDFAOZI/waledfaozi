@@ -2184,6 +2184,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.players[uid] = Player(uid, m.from_user.full_name)
         g.dirty = True
         rows = [[btn(t(L, "mf_leave"), f"mf:lp:{g.gid}", style="danger"), btn(t(L, "mf_help_btn"), "mf:hl")]]
+        if g.me:                                             # ادعُ أصدقاءك: يفتح قائمة المشاركة برابط الانضمام لهذه اللعبة
+            join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
+            rows.append([btn(t(L, "mf_invite_btn"), url=f"https://t.me/share/url?url={quote(join_url, safe='')}&text={quote(t(L, 'mf_invite_text'), safe='')}", style="primary")])
         if g.discuss_url:                                    # القناة: سطر كامل أخير يودي لتعليقات المنشور
             rows.append([btn(t(L, "btn_go_discuss"), url=g.discuss_url)])
         else:                                                # المجموعة: يودي لرسالة اللعبة في المجموعة
