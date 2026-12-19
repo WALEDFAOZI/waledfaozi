@@ -145,6 +145,8 @@ def build_dispatcher(ctx: Ctx) -> Dispatcher:
     dp.include_router(build_swap_router(ctx))     # تبادل الشخصيات (قبل start العادي)
     from .kt import build_kt_router
     dp.include_router(build_kt_router(ctx))       # لعبة «كت» (تقبل الكلمة في الخاص والمجموعات)
+    from .fun import build_fun_router
+    dp.include_router(build_fun_router(ctx))      # «شخصيتي» و«تخيل»: كلمة واحدة وردّ فوري
     dp.include_router(build_arcade_router(ctx))   # ألعاب ثنائية (قبل start العادي: روابط التحدّي)
     from .chess_bot import build_chess_router
     dp.include_router(build_chess_router(ctx))    # الشطرنج (Mini App): الخاص والمجموعات والقنوات

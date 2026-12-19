@@ -1,0 +1,87 @@
+"""«شخصيتي» (نمط الشخص من اختبار النمط) و«تخيل» (سيناريوهات): كلمة واحدة وردّ فوري، في الخاص والمجموعات."""
+from __future__ import annotations
+
+import re
+
+from aiogram import F, Router
+from aiogram.filters import CommandStart
+from aiogram.types import CallbackQuery, Message
+
+from . import imagine, personality as P
+from .bot import btn, esc, kb
+from .names import loc
+from .texts import t
+
+PERSONA_TRIGGER = re.compile(r"^\s*(شخصيتي|نمطي|persona|my type)\s*$", re.IGNORECASE)
+IMAGINE_TRIGGER = re.compile(r"^\s*(تخيل|imagine)\s*$", re.IGNORECASE)
+
+
+def build_fun_router(ctx) -> Router:
+    db, rng = ctx.db, ctx.rng
+    r = Router(name="fun")
+
+    async def test_url(bot) -> str:
+        me = (await bot.get_me()).username
+        return f"https://t.me/{me}?start=ps"
+
+    def card(uid: int, name: str, L: str, code: str | None) -> str:
+        if not code:
+            return t(L, "fn_no_type", name=esc(name))
+        lines = [t(L, "fn_type_head", name=esc(name), code=code)]
+        raw = db.get_setting(P.PCT_KEY.format(uid=uid))
+        try:
+            pcts = [int(x) for x in raw.split(",")] if raw else []
+        except ValueError:
+            pcts = []
+        if len(pcts) == len(P.AXES):                                    # النسب محفوظة فقط لمن أنهى الاختبار بعد إضافتها
+            lines.append("")
+            for (_a, _b, ar_a, ar_b, en_a, en_b), pa in zip(P.AXES, pcts):
+                na, nb = (ar_a, ar_b) if L == "ar" else (en_a, en_b)
+                lines.append(f"<b>{na}</b> {pa}%  {P.bar(pa)}  {100 - pa}% <b>{nb}</b>")
+        names = P.anime_by_type().get(code, [])[:5]
+        if names:
+            lines += ["", t(L, "pf_persona_same")]
+            for item in names:
+                shown = loc(item[0], L) if L == "ar" else item[0]
+                lines.append(f"• {shown} <i>({item[1]})</i>")
+        return "\n".join(lines)
+
+    @r.message(F.text.regexp(PERSONA_TRIGGER))
+    async def on_persona(m: Message):
+        L = db.get_lang(m.from_user.id)
+        target = m.from_user                                            # الرد على رسالة شخص: نمطه هو
+        rt = m.reply_to_message
+        if rt and rt.from_user and not rt.from_user.is_bot and rt.sender_chat is None:
+            target = rt.from_user
+        code = P.saved_type(db, target.id)
+        text = card(target.id, target.full_name, L, code)
+        label = t(L, "fn_retest_btn" if code and target.id == m.from_user.id else "fn_test_btn")
+        markup = kb([btn(label, url=await test_url(m.bot))])
+        await m.reply(text, parse_mode="HTML", reply_markup=markup)
+
+    @r.message(CommandStart(deep_link=True, magic=F.args == "ps"))
+    async def on_test_link(m: Message):
+        """من زر «اختبر نمطك»: يدخل الاختبار مباشرة بأول سؤال."""
+        L = db.get_lang(m.from_user.id)
+        seed = rng.randrange(10)
+        await m.answer(t(L, "ps_intro", n=P.N), parse_mode="HTML")
+        await m.answer(P.question_text(0, L, seed, ""), parse_mode="HTML", reply_markup=P.question_markup(seed, "", L))
+
+    def scenario(L: str) -> str:
+        return f"{t(L, 'im_title')}\n{esc(imagine.make(rng, L))}"
+
+    @r.message(F.text.regexp(IMAGINE_TRIGGER))
+    async def on_imagine(m: Message):
+        L = db.get_lang(m.from_user.id)
+        await m.reply(scenario(L), parse_mode="HTML", reply_markup=kb([btn(t(L, "im_next"), "im:n")]))
+
+    @r.callback_query(F.data == "im:n")
+    async def on_next(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        await c.answer()
+        try:
+            await c.message.edit_text(scenario(L), parse_mode="HTML", reply_markup=kb([btn(t(L, "im_next"), "im:n")]))
+        except Exception:  # noqa: BLE001
+            await c.message.answer(scenario(L), parse_mode="HTML", reply_markup=kb([btn(t(L, "im_next"), "im:n")]))
+
+    return r
