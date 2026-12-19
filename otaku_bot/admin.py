@@ -285,13 +285,13 @@ def build_admin_router(ctx: Ctx) -> Router:
             chat_id: int
             rich_message: dict
 
+        me = (await m.bot.get_me()).username
+        link = f"https://t.me/{me}"
+        share = f"https://t.me/share/url?url={quote(link)}&text={quote('جرّب بوت الأوتاكو!')}"
         try:
-            me = (await m.bot.get_me()).username
             tmp = await m.answer_photo(FSInputFile(ROOT / "assets" / "events" / "mafia_start.jpg"))
             fid = tmp.photo[-1].file_id
             await tmp.delete()
-            link = f"https://t.me/{me}"
-            share = f"https://t.me/share/url?url={quote(link)}&text={quote('جرّب بوت الأوتاكو!')}"
             blocks = [
                 {"type": "photo", "photo": {"type": "photo", "media": fid}},
                 {"type": "paragraph", "text": "🔪 تجربة رسالة غنية: الأزرار داخل الرسالة نفسها."},
@@ -301,6 +301,14 @@ def build_admin_router(ctx: Ctx) -> Router:
             await m.bot(SendRichRaw(chat_id=m.chat.id, rich_message={"blocks": blocks}))
         except Exception as e:  # noqa: BLE001
             await m.answer(f"❌ رفضها تيليجرام أو لم تُدعم:\n<code>{esc(str(e))[:900]}</code>", parse_mode="HTML")
+        try:                                                     # التجربة الثانية: ميديا + نص أولًا، ثم نضيف الزر بالتعديل
+            sent = await m.answer_photo(FSInputFile(ROOT / "assets" / "events" / "mafia_start.jpg"),
+                                        caption="🖼 تجربة 2: ميديا مع نص، والزر يُضاف بعد الإرسال بالتعديل.")
+            await asyncio.sleep(1.5)
+            await m.bot.edit_message_reply_markup(chat_id=m.chat.id, message_id=sent.message_id, reply_markup=kb(
+                [btn("📤 شارك", url=share, style="primary"), btn("🎮 جرّب البوت", url=link, style="success")]))
+        except Exception as e:  # noqa: BLE001
+            await m.answer(f"❌ التجربة 2 فشلت:\n<code>{esc(str(e))[:900]}</code>", parse_mode="HTML")
 
     @r.callback_query(F.data == "ad:status")
     async def cb_status(c: CallbackQuery):
