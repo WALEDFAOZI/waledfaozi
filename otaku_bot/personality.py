@@ -211,6 +211,7 @@ def anime_by_type() -> dict:
 
 
 PERSONA_KEY = "persona:{uid}"
+PCT_KEY = "personapct:{uid}"
 
 
 def saved_type(db, uid: int) -> str | None:
@@ -304,6 +305,7 @@ def build_persona_router(ctx) -> Router:
         if len(ans) >= len(sequence(seed, ans[:N])):
             code = compute(ans, seed)["code"]
             db.set_setting(PERSONA_KEY.format(uid=c.from_user.id), code)     # يُحفظ في الملف الشخصي
+            db.set_setting(PCT_KEY.format(uid=c.from_user.id), ",".join(str(x["pct_a"]) for x in compute(ans, seed)["axes"]))   # نسب المحاور لعرضها في «شخصيتي»
             await c.message.answer(result_text(seed, ans, L) + "\n\n" + t(L, "ps_saved"), parse_mode="HTML", reply_markup=kb(
                 [btn(t(L, "ps_again"), "ps:s")], [btn(t(L, "btn_games_menu"), "m:games"), btn(t(L, "btn_menu"), "menu")]))
             return

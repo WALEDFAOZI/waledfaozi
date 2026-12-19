@@ -1,0 +1,62 @@
+"""«شخصيتي» و«تخيل»: ردّ فوري بكلمة واحدة."""
+import random
+
+from harness import Harness, run
+from otaku_bot import imagine, personality as P
+
+
+def _last_sent(h, uid):
+    return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == uid][-1]
+
+
+def test_persona_without_a_saved_type_offers_the_test_link():
+    async def go():
+        h = Harness()
+        u = h.user(81, "Ali")
+        h.db.upsert_user(u.id, u.first_name)
+        await h.say(u, "شخصيتي")
+        msg = _last_sent(h, u.id)
+        assert "ما عرفت" in msg.text
+        btn = msg.reply_markup.inline_keyboard[0][0]
+        assert btn.url.endswith("?start=ps") and "اختبر" in btn.text
+    run(go())
+
+
+def test_persona_with_a_saved_type_shows_type_percentages_and_characters_and_test_link_opens_the_test():
+    async def go():
+        h = Harness()
+        u = h.user(82, "Nour")
+        h.db.upsert_user(u.id, u.first_name)
+        h.db.set_setting(P.PERSONA_KEY.format(uid=u.id), "INTJ")
+        h.db.set_setting(P.PCT_KEY.format(uid=u.id), "30,40,70,65")
+        await h.say(u, "شخصيتي")
+        msg = _last_sent(h, u.id)
+        assert "INTJ" in msg.text and "30%" in msg.text and "Sasuke" in msg.text or "ساسكي" in msg.text
+        assert "أعد" in msg.reply_markup.inline_keyboard[0][0].text
+        await h.say(u, "/start ps")                                           # رابط الاختبار يبدأ بأول سؤال مباشرة
+        q = h.session.calls[-1]
+        assert q.reply_markup.inline_keyboard[0][0].callback_data.startswith("pa:")
+    run(go())
+
+
+def test_imagine_gives_a_scenario_and_button_gives_another():
+    async def go():
+        h = Harness()
+        u = h.user(83, "Sara")
+        h.db.upsert_user(u.id, u.first_name)
+        await h.say(u, "تخيل")
+        msg = _last_sent(h, u.id)
+        assert "تخيل" in msg.text and msg.reply_markup.inline_keyboard[0][0].callback_data == "im:n"
+        await h.tap(u, "im:n")
+        assert h.session.calls                                                # لا يرمي خطأً
+    run(go())
+
+
+def test_scenarios_are_many_and_well_formed_in_both_languages():
+    rng = random.Random(1)
+    ar = {imagine.make(rng, "ar") for _ in range(400)}
+    en = {imagine.make(rng, "en") for _ in range(400)}
+    assert len(ar) > 250 and len(en) > 250                                    # كثيرة ومتنوعة
+    assert not any("{" in x or "}" in x for x in ar | en)                     # كل الخانات مملوءة
+    assert len(imagine.HAND) >= 40 and len(imagine.FRAMES) >= 12
+    assert all(a and e for a, e in imagine.HAND + imagine.FRAMES)
