@@ -106,6 +106,7 @@ class Game:
     voting: bool = False              # التصويت مفتوح (بعد انتهاء النقاش)
     last_protect: int | None = None   # من حماه الطبيب في الليلة الماضية: لا يُحمى مرتين متتاليتين
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُحقَّق معهم مرة ثانية حتى يخلص الجميع
+    last_call_sent: bool = False      # أُرسل تنبيه «باقي دقيقة» في التعليقات
     tally_plain: str | None = None    # الحصيلة بلا أسماء المصوّتين (لرسالة التعادل: كي لا يُكشف القاضي)
     tally_text: str | None = None     # حصيلة الأصوات تُدمج مع رسالة الحكم في تعليقات القناة
     role_pref: dict = field(default_factory=dict)   # لاعب مميّز -> رغبة الدور (فريق أو دور) قبل التوزيع
@@ -745,6 +746,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             left = total - (now - start) if secs is not None else g.lobby_secs - (now - start)     # المضيف قد يزيد الوقت أثناء الانتظار
             if left <= 0:
                 return
+            if left <= 60 and not g.last_call_sent and (total if secs is not None else g.lobby_secs) > 65:
+                g.last_call_sent = True                      # باقي دقيقة على البدء: تنبيه في التعليقات مع زر اللوبي
+                spawn(announce_last_call(bot, g))
             # تحديث فوري عند الانضمام/الخروج، وإلا كل LOBBY_TICK ثانية حتى ينزل العدّاد
             due = (g.dirty and now - last >= EDIT_GAP) or now - last >= LOBBY_TICK
             if due:
@@ -2496,6 +2500,20 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not result and g.discuss_group:                              # تعذّر الرد على المنشور: نرسل في مجموعة التعليقات نفسها (لا في القناة)
             try:
                 await bot.send_message(g.discuss_group, t(L, "mf_started_post"), parse_mode="HTML", reply_markup=start_btn)
+            except TelegramAPIError:
+                pass
+
+    async def announce_last_call(bot: Bot, g: "Game") -> None:
+        """«باقي دقيقة ونبدأ»: رسالة في تعليقات منشور القناة مع زر يودي للوبي."""
+        if not (g.discuss_post or g.discuss_group) or not g.me:
+            return
+        L = g.lang
+        text = t(L, "mf_last_call")
+        btn_join = kb([btn("🎮 اللعبة", url=f"https://t.me/{g.me}?start=mf_{g.gid}")])
+        result = await post_discuss(bot, g, text, btn_join, photo="mafia_start.jpg")
+        if not result and g.discuss_group:
+            try:
+                await bot.send_message(g.discuss_group, text, parse_mode="HTML", reply_markup=btn_join)
             except TelegramAPIError:
                 pass
 

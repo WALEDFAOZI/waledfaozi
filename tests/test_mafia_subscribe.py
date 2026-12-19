@@ -111,3 +111,20 @@ def test_join_dm_has_an_invite_button(fast):
         dm = next(x for x in dms_to(h, b.id) if x.reply_markup and any("share/url" in (bt.url or "") for r in x.reply_markup.inline_keyboard for bt in r))
         assert f"mf_{g.gid}" in str([bt.url for r in dm.reply_markup.inline_keyboard for bt in r])     # الرابط يودي لهذه اللعبة
     run(go())
+
+
+def test_last_minute_call_is_posted_to_comments_once(fast):
+    async def go():
+        h = Harness()
+        a = h.user(1, "A")
+        h.db.upsert_user(a.id, a.first_name)
+        await gcmd(h, a, "/mafia", 11)
+        g = MG.games[GROUP.id]
+        g.discuss_group = -100777                                # مجموعة التعليقات
+        g.lobby_secs = 67                                        # يبقى أقل من دقيقة بعد ثوانٍ قليلة
+        def sent():
+            return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == -100777 and "باقي دقيقة" in (c.text or "")]
+        assert await wait_until(lambda: bool(sent()), 15)
+        await wait_until(lambda: False, 2)
+        assert len(sent()) == 1                                   # مرة واحدة فقط
+    run(go())
