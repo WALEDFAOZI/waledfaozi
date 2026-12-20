@@ -123,7 +123,7 @@ def test_last_minute_call_is_posted_to_comments_once(fast):
         g.discuss_group = -100777                                # مجموعة التعليقات
         g.lobby_secs = 67                                        # يبقى أقل من دقيقة بعد ثوانٍ قليلة
         def sent():
-            return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == -100777 and "باقي دقيقة" in (c.text or "")]
+            return [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == -100777 and "آخر دقيقة" in (c.text or "")]
         assert await wait_until(lambda: bool(sent()), 15)
         await wait_until(lambda: False, 2)
         assert len(sent()) == 1                                   # مرة واحدة فقط
