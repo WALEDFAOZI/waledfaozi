@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 
 from aiogram import F, Router
@@ -210,13 +211,21 @@ def build_myid_router(ctx: Ctx) -> Router:
         D = "—"
         desc = members = None
         photo = None
-        try:
-            full = await m.bot.get_chat(sc.id)
-            photo = full.photo.big_file_id if full.photo else None
+        full = None
+        for ref in (sc.id, f"@{sc.username}" if sc.username else None):    # قناة البوت ليس فيها: نجرّب بالمعرّف العام
+            if ref is None or full is not None:
+                continue
+            try:
+                full = await m.bot.get_chat(ref)
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).info("myid: get_chat failed for %s", ref)
+        if full is not None:
+            photo = (full.photo.big_file_id or full.photo.small_file_id) if full.photo else None
             desc = (full.description or "")[:120] or None
-            members = await m.bot.get_chat_member_count(sc.id)
-        except Exception:  # noqa: BLE001
-            pass
+            try:
+                members = await m.bot.get_chat_member_count(full.id)
+            except Exception:  # noqa: BLE001
+                pass
         rows = [f"<b>📌 {T['sec_profile']}</b>",
                 f"📌 {T['kind']}: {kind}",
                 f"📝 {T['desc']}: {esc(desc) if desc else D}",
