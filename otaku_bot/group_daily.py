@@ -61,8 +61,8 @@ def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] |
     if not q:
         return None
     opts = q.opts(L)
-    text = TXT[L]["title"] + "\n\n" + esc(q.text(L))
-    rows = [[btn(f"{'ABCD'[i]}) {o[:40]}", f"gdq:{day}:{i}") for i, o in list(enumerate(opts))[j:j + 2]] for j in range(0, len(opts), 2)]
+    text = TXT[L]["title"] + "\n\n" + esc(q.text(L)) + "\n\n" + "\n".join(f"<b>{'ABCD'[i]})</b> {esc(o)}" for i, o in enumerate(opts))
+    rows = [[btn("ABCD"[i], f"gdq:{day}:{i}") for i in range(len(opts))]]
     return text, kb(*rows)
 
 
