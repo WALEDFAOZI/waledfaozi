@@ -125,7 +125,7 @@ class GameGate(BaseMiddleware):
 
 class ClearPending(BaseMiddleware):
     """أي زر في اللوحة (عدا خطوات المعالج نفسه) يُلغي الإدخال المعلّق، حتى لا يُفسَّر كلامك العادي بالغلط."""
-    KEEP = ("ad:aa:", "ad:ad:", "ad:ac:", "ad:ae:", "ad:bs:", "ad:bg", "ad:bt:")
+    KEEP = ("ad:aa:", "ad:ad:", "ad:ac:", "ad:ae:", "ad:bs:", "ad:bg", "ad:bt:", "ad:bi")
 
     async def __call__(self, handler, event, data):
         d = getattr(event, "data", None) or ""
@@ -981,7 +981,7 @@ def build_admin_router(ctx: Ctx) -> Router:
                 return
             await state.update_data(act="bcast_ready", bc_text=text, bc_photo=(photo[3:] if photo else None))
             await send_one(m.bot, m.chat.id, text, photo[3:] if photo else None)         # معاينة
-            await state.update_data(bc_sel=[])
+            await state.update_data(bc_sel=[], bc_idle=0)
             await m.answer("👆 هذه معاينة رسالتك. اختر الوجهات بالضغط عليها (✅ = تُرسل)، ثم أرسل:",
                            reply_markup=await bc_keyboard([], m.bot))
 
@@ -1378,26 +1378,32 @@ def build_admin_router(ctx: Ctx) -> Router:
         except TelegramAPIError:
             return None
 
-    async def bc_targets(sel: list[str], bot: Bot) -> list[tuple[Bot, int, str, object]]:
+    IDLE_STEPS = [0, 7, 15, 30]
+
+    def idle_label(d: int) -> str:
+        return "الكل" if not d else f"من غاب {d} يومًا أو أكثر"
+
+    async def bc_targets(sel: list[str], bot: Bot, idle: int = 0) -> list[tuple[Bot, int, str, object]]:
         """قائمة (البوت، المعرّف، النوع، قاعدة البيانات) لكل الوجهات المحددة، بلا قناتك."""
         out: list[tuple[Bot, int, str, object]] = []
         own = await own_channel_id(bot)
         for kind in sel:
-            ids = db.broadcast_targets(None) if kind == "users" else db.broadcast_chats(kind)
+            ids = db.broadcast_targets(None, idle) if kind == "users" else db.broadcast_chats(kind)
             if kind == "channels" and own is not None:
                 ids = [i for i in ids if i != own]
             out += [(bot, i, kind, db) for i in ids]
         return out
 
-    async def bc_counts(bot: Bot) -> dict[str, int]:
+    async def bc_counts(bot: Bot, idle: int = 0) -> dict[str, int]:
         own = await own_channel_id(bot)
         channels = [i for i in db.broadcast_chats("channels") if i != own]
-        return {"users": len(db.broadcast_targets(None)), "channels": len(channels),
+        return {"users": len(db.broadcast_targets(None, idle)), "channels": len(channels),
                 "groups": len(db.broadcast_chats("groups"))}
 
-    async def bc_keyboard(sel: list[str], bot: Bot):
-        counts = await bc_counts(bot)
+    async def bc_keyboard(sel: list[str], bot: Bot, idle: int = 0):
+        counts = await bc_counts(bot, idle)
         rows = [[btn(("✅ " if k in sel else "⬜ ") + f"{label} ({counts[k]})", f"ad:bt:{k}")] for k, label in BC_KEYS]
+        rows.append([btn(f"⏱ مستخدمو الخاص: {idle_label(idle)}", "ad:bi")])
         total = sum(counts[k] for k in sel)
         rows.append([btn(f"📤 أرسل إلى المحدد ({total})", "ad:bgo")])
         rows.append([btn("🧪 أرسلها لي فقط (تجربة)", "ad:bs:me")])
@@ -1416,7 +1422,22 @@ def build_admin_router(ctx: Ctx) -> Router:
         await state.update_data(bc_sel=sel)
         await c.answer()
         try:
-            await c.message.edit_reply_markup(reply_markup=await bc_keyboard(sel, c.bot))
+            await c.message.edit_reply_markup(reply_markup=await bc_keyboard(sel, c.bot, int(data.get("bc_idle", 0))))
+        except TelegramAPIError:
+            pass
+
+    @r.callback_query(F.data == "ad:bi")
+    async def cb_bc_idle(c: CallbackQuery, state: FSMContext):
+        data = await state.get_data()
+        if data.get("act") != "bcast_ready":
+            await c.answer("انتهت الجلسة. ابدأ من «📣 رسالة جماعية».", show_alert=True)
+            return
+        cur = int(data.get("bc_idle", 0))
+        nxt = IDLE_STEPS[(IDLE_STEPS.index(cur) + 1) % len(IDLE_STEPS)] if cur in IDLE_STEPS else 0
+        await state.update_data(bc_idle=nxt)
+        await c.answer(idle_label(nxt))
+        try:
+            await c.message.edit_reply_markup(reply_markup=await bc_keyboard(list(data.get("bc_sel", [])), c.bot, nxt))
         except TelegramAPIError:
             pass
 
@@ -1445,7 +1466,7 @@ def build_admin_router(ctx: Ctx) -> Router:
             await c.answer(f"انتظر {int(wait // 60) + 1} دقيقة قبل رسالة جماعية أخرى", show_alert=True)
             return
         await c.answer()
-        n = len(await bc_targets(sel, c.bot))
+        n = len(await bc_targets(sel, c.bot, int(data.get("bc_idle", 0))))
         await c.message.answer(f"⚠️ سيُرسَل هذا إلى <b>{n}</b> وجهة. متأكد؟", parse_mode="HTML", reply_markup=kb(
             [btn("✅ نعم، أرسل", "ad:bg")], [btn("❌ إلغاء", "ad:home")]))
 
@@ -1490,7 +1511,7 @@ def build_admin_router(ctx: Ctx) -> Router:
         if wait > 0:
             await c.answer("انتظر قليلًا قبل رسالة جماعية أخرى", show_alert=True)
             return
-        targets = await bc_targets(list(data["bc_sel"]), c.bot)
+        targets = await bc_targets(list(data["bc_sel"]), c.bot, int(data.get("bc_idle", 0)))
         db.set_setting("last_broadcast", str(time.time()))
         await state.clear()
         await c.answer("بدأ الإرسال في الخلفية ✅")

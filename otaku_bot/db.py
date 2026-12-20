@@ -1092,10 +1092,13 @@ class DB:
             self.conn.execute("UPDATE suggestions SET status=?, qid=? WHERE id=?", (status, qid, sid))
 
     # ── الرسائل الجماعية ─────────────────────────────────────
-    def broadcast_targets(self, lang: str | None = None) -> list[int]:
+    def broadcast_targets(self, lang: str | None = None, idle_days: int = 0) -> list[int]:
+        """idle_days>0: من لم يستخدم البوت منذ هذه المدة فقط (آخر نشاط معروف)."""
         sql, args = "SELECT tg_id FROM users WHERE blocked=0", ()
         if lang in ("ar", "en"):
             sql, args = sql + " AND lang=?", (lang,)
+        if idle_days > 0:
+            sql, args = sql + " AND last_seen IS NOT NULL AND last_seen < ?", args + (time.time() - idle_days * 86400,)
         return [r["tg_id"] for r in self.conn.execute(sql, args)]
 
     def groups_overview(self, limit: int = 8, offset: int = 0) -> tuple[list, int]:
