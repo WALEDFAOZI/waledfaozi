@@ -429,3 +429,28 @@ def test_broadcast_never_sends_to_our_own_channel():
         got = {c.chat_id for c in h.session.calls if getattr(c, "text", None) == "إعلان للقنوات فقط"}
         assert -100999 in got and -100777 not in got
     run(go())
+
+
+def test_broadcast_can_target_only_idle_users():
+    async def go():
+        import time as _t
+        h, o = mk()
+        for uid in (21, 22, 23, 24):
+            h.db.upsert_user(uid, f"u{uid}")
+        now = _t.time()
+        for uid, days in ((21, 1), (22, 10), (23, 20), (24, 40)):
+            h.db.conn.execute("UPDATE users SET last_seen=? WHERE tg_id=?", (now - days * 86400, uid))
+        h.db.conn.commit()
+        assert set(h.db.broadcast_targets(None, 7)) >= {22, 23, 24} and 21 not in h.db.broadcast_targets(None, 7)
+        assert 22 not in h.db.broadcast_targets(None, 15) and 23 in h.db.broadcast_targets(None, 15)
+        assert 23 not in h.db.broadcast_targets(None, 30) and 24 in h.db.broadcast_targets(None, 30)
+        await h.tap(o, "ad:bc")
+        await h.say(o, "عودوا الينا")
+        await h.tap(o, "ad:bi")                                   # 7 أيام
+        await h.tap(o, "ad:bt:users")
+        await h.tap(o, "ad:bgo")
+        await h.tap(o, "ad:bg")
+        await asyncio.gather(*h.ctx.tasks)
+        got = {c.chat_id for c in h.session.calls if getattr(c, "text", None) == "عودوا الينا"}
+        assert {22, 23, 24} <= got and 21 not in got
+    run(go())
