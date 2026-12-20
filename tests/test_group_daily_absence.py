@@ -108,3 +108,18 @@ def test_absence_nudge_is_off_by_default_once_per_absence_and_uses_custom_messag
         h.db.touch_seen(21, now + 7200)                                          # عودة المستخدم تُسجَّل
         assert h.db.get_user(21)["last_seen"] == now + 7200
     run(go())
+
+
+def test_group_daily_has_no_admin_hint_and_replies_to_last_channel_post():
+    async def go():
+        h = Harness()
+        seed_question(h)
+        h.db.touch_group(-4001, "A")
+        post = Message(message_id=77, date=dt.datetime.now(), chat=GROUP, is_automatic_forward=True, text="منشور")
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=post))
+        assert await group_daily.post_due(h.bot, h.db, _noon_mecca_day()) == 1
+        c = [c for c in h.session.calls if type(c).__name__ == "SendMessage"][-1]
+        assert "/gdaily" not in c.text
+        assert c.reply_parameters and c.reply_parameters.message_id == 77
+    run(go())

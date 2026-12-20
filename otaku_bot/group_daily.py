@@ -9,7 +9,8 @@ import random
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message
+from aiogram.dispatcher.event.bases import SkipHandler
+from aiogram.types import CallbackQuery, Message, ReplyParameters
 
 from . import board, progress
 from .bot import btn, kb
@@ -27,12 +28,10 @@ TXT = {
     "ar": {"title": "❓ <b>سؤال اليوم</b>", "first": "🏆 الأسرع: {name} (+{pts})", "right": "✅ صح! +{pts} نقطة",
            "first_right": "✅ صح وأنت الأسرع! +{pts} نقطة", "wrong": "❌ إجابتك غلط. حاول غدًا!", "again": "أجبت على سؤال اليوم من قبل",
            "old": "⏳ هذا السؤال انتهى", "on": "✅ عاد سؤال اليوم: ينزل كل يوم بعد الساعة 1 ظهرًا (توقيت مكة).",
-           "hint": "<i>⏹ للمشرفين: /gdaily لإيقاف سؤال اليوم</i>",
            "off": "⏹ أُوقف سؤال اليوم.", "admin_only": "هذا الأمر للمشرفين فقط.", "groups_only": "هذا الأمر للمجموعات فقط."},
     "en": {"title": "❓ <b>Question of the day</b>", "first": "🏆 Fastest: {name} (+{pts})", "right": "✅ Correct! +{pts} points",
            "first_right": "✅ Correct and fastest! +{pts} points", "wrong": "❌ Wrong. Try again tomorrow!", "again": "You already answered today's question",
            "old": "⏳ This question has ended", "on": "✅ Daily question is back: posted every day after 1 PM (Mecca time).",
-           "hint": "<i>⏹ Admins: /gdaily turns the daily question off</i>",
            "off": "⏹ Daily question disabled.", "admin_only": "Admins only.", "groups_only": "Groups only."},
 }
 
@@ -54,12 +53,15 @@ def enabled_chats(db) -> list[int]:
     return [r["chat_id"] for r in rows if is_on(db, r["chat_id"])]
 
 
+LASTPOST = "gdlast:{chat}"      # آخر نسخة منشور قناة في مجموعة التعليقات
+
+
 def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] | None:
     q = pick(db, chat_id, day, L)
     if not q:
         return None
     opts = q.opts(L)
-    text = TXT[L]["title"] + "\n\n" + esc(q.text(L)) + "\n\n" + TXT[L]["hint"]
+    text = TXT[L]["title"] + "\n\n" + esc(q.text(L))
     rows = [[btn(f"{'ABCD'[i]}) {o[:40]}", f"gdq:{day}:{i}") for i, o in list(enumerate(opts))[j:j + 2]] for j in range(0, len(opts), 2)]
     return text, kb(*rows)
 
@@ -82,7 +84,9 @@ async def post_due(bot: Bot, db, now: float | None = None) -> int:
         if not msg:
             continue
         try:
-            await bot.send_message(chat, msg[0], parse_mode="HTML", reply_markup=msg[1])
+            last = db.get_setting(LASTPOST.format(chat=chat))
+            rp = ReplyParameters(message_id=int(last), allow_sending_without_reply=True) if last else None
+            await bot.send_message(chat, msg[0], parse_mode="HTML", reply_markup=msg[1], reply_parameters=rp)
             sent += 1
         except TelegramForbiddenError:
             db.set_setting(KEY.format(chat=chat), "0")        # أُخرج البوت: نوقفها
@@ -110,6 +114,12 @@ def build_group_daily_router(ctx: Ctx) -> Router:
 
     def T(chat_id: int) -> dict:
         return TXT.get(db.group_lang(chat_id), TXT["ar"])
+
+    @r.message(F.is_automatic_forward)
+    async def on_channel_post(m: Message):
+        """مجموعة مرتبطة بقناة: نحفظ آخر منشور لنرد عليه بسؤال اليوم."""
+        db.set_setting(LASTPOST.format(chat=m.chat.id), str(m.message_id))
+        raise SkipHandler()
 
     @r.message(Command("gdaily"))
     async def cmd_gdaily(m: Message):
