@@ -369,3 +369,34 @@ def test_times_hidden_behind_button_and_lobby_default_is_400():
         await ptap(h, host, f"mf:to:{g.gid}")
         assert g.times_open is False
     run(go())
+
+
+def test_owner_can_force_roles_and_non_owner_cannot(fast):
+    async def go():
+        h = Harness()
+        h.db.add_admin(1, owner=True)
+        owner = h.user(1, "Owner")
+        h.db.upsert_user(1, "Owner")
+        others = [h.user(i, f"P{i}") for i in range(2, 10)]
+        await gcmd(h, owner, "/mafia", 90)
+        g = MG.games[GROUP.id]
+        for u in others:
+            h.db.upsert_user(u.id, u.first_name)
+            await h.say(u, f"/start mf_{g.gid}")
+        await ptap(h, owner, f"mf:fr:{g.gid}")
+        await ptap(h, owner, f"mf:fs:{g.gid}:detective:5")
+        await ptap(h, owner, f"mf:fs:{g.gid}:doctor:6")
+        assert g.forced == {5: "detective", 6: "doctor"}
+        await ptap(h, owner, f"mf:fs:{g.gid}:detective:7")              # لكل دور شخص واحد
+        assert g.forced == {7: "detective", 6: "doctor"}
+        await ptap(h, others[0], f"mf:fs:{g.gid}:mayor:3")              # غير المالك: مرفوض
+        assert 3 not in g.forced
+        import random
+        k, sp = M.auto_config(9)
+        roles = M.assign([1] + [u.id for u in others], M.Config(killers=k, specials=sp), random.Random(1), boss=True)
+        for uid, r in g.forced.items():
+            if r in roles.values():
+                M.apply_pref(roles, uid, r, random.Random(2), locked={u for u in g.forced if u != uid})
+        assert roles[7] == "detective" and roles[6] == "doctor"
+        g.task.cancel()
+    run(go())
