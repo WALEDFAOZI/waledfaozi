@@ -110,6 +110,7 @@ class Game:
     last_call_sent: bool = False      # أُرسل تنبيه «باقي دقيقة» في التعليقات
     tally_plain: str | None = None    # الحصيلة بلا أسماء المصوّتين (لرسالة التعادل: كي لا يُكشف القاضي)
     tally_text: str | None = None     # حصيلة الأصوات تُدمج مع رسالة الحكم في تعليقات القناة
+    panel: bool = False               # لوحة المضيف بعد البدء (طرد/إلغاء) أُرسلت في رسالة جديدة قبل بطاقات الأدوار
     forced: dict = field(default_factory=dict)      # المالك: uid -> دور يُعيَّن له قبل التوزيع
     role_pref: dict = field(default_factory=dict)   # لاعب مميّز -> رغبة الدور (فريق أو دور) قبل التوزيع
     host_quiet: bool = False          # المضيف أوقف إشعاراته الخاصة (اكتمال العدد/النتيجة/إعادة اللعبة)
@@ -683,6 +684,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     def config_text(g: Game) -> str:
         L = g.lang
+        if g.panel or g.state != "lobby":
+            return t(L, "mf_host_panel")
         head = [t(L, "mf_cfg_started")] if g.scope == "channel" else []
         return "\n".join(head + [t(L, "mf_cfg_note")])
 
@@ -721,8 +724,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             rows += times_rows(g)
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
-        if g.state != "lobby":                                  # أثناء اللعب: تغيير مكان النقاش والإلغاء فقط
-            kick = [[btn(t(L, "mf_kick_btn"), f"mf:kk:{g.gid}")]] if g.state in ("night", "day", "joker") else []
+        if g.state != "lobby" or g.panel:                       # أثناء اللعب: تغيير مكان النقاش وطرد لاعب والإلغاء فقط
+            kick = [[btn(t(L, "mf_kick_btn"), f"mf:kk:{g.gid}")]]
             return kb(*disc, *kick, [btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows += disc                                            # فوق سطر البدء مباشرة
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}", style="success"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
@@ -745,6 +748,20 @@ def build_mafia_router(ctx: Ctx) -> Router:
             g.cfg_msg = m.message_id
         except TelegramAPIError:
             await show(bot, g, t(g.lang, "mf_host_dm_missing", me=g.me), None)
+
+    async def send_host_panel(bot: Bot, g: Game) -> None:
+        """عند البدء وقبل أي بطاقة دور: رسالة جديدة للمضيف بأدواته (طرد لاعب، إلغاء)، فتصله أولًا حتى لو كان مشاركًا."""
+        if g.host_quiet and g.from_rematch:
+            return
+        old = g.cfg_msg
+        g.panel = True
+        g.cfg_msg = None
+        await push_config(bot, g)                               # رسالة جديدة (cfg_msg فارغ)
+        if old and g.cfg_msg:
+            try:
+                await bot.edit_message_reply_markup(chat_id=g.host_id, message_id=old, reply_markup=None)   # القديمة بلا أزرار
+            except TelegramAPIError:
+                pass
 
     def roles_line_placeholder():  # pragma: no cover
         return ""
@@ -1676,6 +1693,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     if len(g.players) < M.MIN_PLAYERS:
                         await end_too_few(bot, g)
                         return
+                    if not g.panel:
+                        await send_host_panel(bot, g)                   # قبل أن يصل أي لاعب دوره: يصل المضيف لوحته أولًا
                     # من لم يفتح البوت بالخاص أو حظره: يأخذ دور مواطن ويُستبعد فورًا كأنه مات (لا يعطّل اللعبة)
                     reach = [u for u in list(g.players) if await can_dm(bot, u)]
                     unreachable = [u for u in g.players if u not in reach]
@@ -2545,7 +2564,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
     def kick_game(c_or_m, gid: int) -> Game | None:
         g = next((x for x in games.values() if x.gid == gid), None)
         uid = c_or_m.from_user.id
-        return g if g and g.host_id == uid and g.state in ("night", "day", "joker") and not g.gone else None
+        return g if g and g.host_id == uid and (g.state in ("night", "day", "joker") or g.panel) and g.state != "done" and not g.gone else None
 
     @pm.callback_query(F.data.regexp(r"^mf:kk:\d+$"))
     async def cb_kick_menu(c: CallbackQuery, state: FSMContext):
