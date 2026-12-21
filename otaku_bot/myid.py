@@ -183,9 +183,19 @@ def build_myid_router(ctx: Ctx) -> Router:
         markup = kb([x for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None   # مختصرة وجنب بعض
         sent = None
         try:
-            photos = await m.bot.get_user_profile_photos(target.id, limit=1)
-            if photos.total_count:
-                sent = await m.reply_photo(photos.photos[0][-1].file_id, caption=text, parse_mode="HTML", reply_markup=markup)
+            fid = None
+            try:                                                 # الصورة المثبّتة فعلًا (الحالية في الحساب)، لا أول صورة في السجل
+                chat = await m.bot.get_chat(target.id)
+                if chat.photo:
+                    fid = chat.photo.big_file_id
+            except Exception:  # noqa: BLE001  (لم يبدأ البوت أو الخصوصية): نرجع لسجل الصور
+                fid = None
+            if fid is None:
+                photos = await m.bot.get_user_profile_photos(target.id, limit=1)
+                if photos.total_count:
+                    fid = photos.photos[0][-1].file_id
+            if fid:
+                sent = await m.reply_photo(fid, caption=text, parse_mode="HTML", reply_markup=markup)
         except Exception:  # noqa: BLE001  (لا صورة ظاهرة/خصوصية: نرسل النص)
             sent = None
         if sent is None:
