@@ -2496,7 +2496,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         L = db.get_lang(c.from_user.id)
         await c.answer()
-        ps = list(g.players.values())
+        ps = [q for q in g.players.values() if g.forced.get(q.uid, role) == role]     # من أخذ دورًا آخر لا يظهر هنا
         rows = [[btn(("✅ " if g.forced.get(q.uid) == role else "") + q.name[:24], f"mf:fs:{g.gid}:{role}:{q.uid}") for q in ps[i:i + 2]]
                 for i in range(0, len(ps), 2)]
         rows.append([btn(t(L, "mf_force_clear"), f"mf:fs:{g.gid}:{role}:0"), btn(t(L, "mf_back_cfg"), f"mf:fv:{g.gid}")])
