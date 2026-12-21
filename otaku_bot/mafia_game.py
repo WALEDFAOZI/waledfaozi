@@ -2129,13 +2129,44 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if uid not in g.players:
             await c.answer(t(L, "mf_not_in"))
             return
-        if g.state == "lobby":
-            g.players.pop(uid)
-            g.dirty = True
-            await c.answer(t(L, "mf_left_toast"))
-        else:
+        if g.state != "lobby":
             await c.answer(t(L, "mf_no_quit"), show_alert=True)  # لا انسحاب أثناء اللعب: البوت يكمل بالنيابة
             return
+        await c.answer()
+        try:                                                     # تأكيد قبل الانسحاب
+            await c.message.edit_reply_markup(reply_markup=kb([btn(t(L, "mf_leave_yes"), f"mf:ly:{gid}", style="danger"),
+                                                               btn(t(L, "mf_leave_no"), f"mf:ln:{gid}")]))
+        except Exception:  # noqa: BLE001
+            pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:ln:\d+$"))
+    async def cb_leave_cancel(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        g = next((x for x in games.values() if x.gid == int(c.data.split(":")[2]) and x.state != "done"), None)
+        await c.answer()
+        if g:
+            try:
+                await c.message.edit_reply_markup(reply_markup=kb(*await join_dm_rows(c.bot, g, L)))
+            except Exception:  # noqa: BLE001
+                pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:ly:\d+$"))
+    async def cb_leave_confirmed(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        gid, uid = int(c.data.split(":")[2]), c.from_user.id
+        g = next((x for x in games.values() if x.gid == gid and x.state != "done"), None)
+        if not g:
+            await c.answer(t(L, "mf_gone"), show_alert=True)
+            return
+        if uid not in g.players:
+            await c.answer(t(L, "mf_not_in"))
+            return
+        if g.state != "lobby":
+            await c.answer(t(L, "mf_no_quit"), show_alert=True)
+            return
+        g.players.pop(uid)
+        g.dirty = True
+        await c.answer(t(L, "mf_left_toast"))
         try:
             await c.message.edit_reply_markup(reply_markup=None)
         except Exception:  # noqa: BLE001
@@ -2172,6 +2203,22 @@ def build_mafia_router(ctx: Ctx) -> Router:
             except (IndexError, ValueError):
                 pass
 
+    async def join_dm_rows(bot: Bot, g: Game, L: str) -> list:
+        """أزرار رسالة الانضمام في الخاص: [ادعُ أصدقاءك | انسحب] ثم [كيف ألعب | مكان النقاش]."""
+        leave = btn(t(L, "mf_leave"), f"mf:lp:{g.gid}", style="danger")
+        first = []
+        if g.me:                                             # ادعُ أصدقاءك: يفتح قائمة المشاركة برابط الانضمام لهذه اللعبة
+            join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
+            first.append(btn(t(L, "mf_invite_btn"), url=f"https://t.me/share/url?url={quote(join_url, safe='')}&text={quote(t(L, 'mf_invite_text'), safe='')}", style="primary"))
+        first.append(leave)
+        second = [btn(t(L, "mf_help_btn"), "mf:hl")]
+        if g.discuss_url:                                    # القناة: يودي لتعليقات المنشور
+            second.append(btn(t(L, "btn_go_discuss"), url=g.discuss_url))
+        else:                                                # المجموعة: يودي لرسالة اللعبة في المجموعة
+            for row in await msg_rows(bot, g.chat_id, g.live, "btn_go_discuss", L):
+                second += list(row)
+        return [first, second]
+
     async def _join_from_start(m: Message):
         L = db.get_lang(m.from_user.id)
         db.upsert_user(m.from_user.id, m.from_user.full_name)
@@ -2196,14 +2243,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         g.players[uid] = Player(uid, m.from_user.full_name)
         g.dirty = True
-        rows = [[btn(t(L, "mf_leave"), f"mf:lp:{g.gid}", style="danger"), btn(t(L, "mf_help_btn"), "mf:hl")]]
-        if g.me:                                             # ادعُ أصدقاءك: يفتح قائمة المشاركة برابط الانضمام لهذه اللعبة
-            join_url = f"https://t.me/{g.me}?start=mf_{g.gid}"
-            rows.append([btn(t(L, "mf_invite_btn"), url=f"https://t.me/share/url?url={quote(join_url, safe='')}&text={quote(t(L, 'mf_invite_text'), safe='')}", style="primary")])
-        if g.discuss_url:                                    # القناة: سطر كامل أخير يودي لتعليقات المنشور
-            rows.append([btn(t(L, "btn_go_discuss"), url=g.discuss_url)])
-        else:                                                # المجموعة: يودي لرسالة اللعبة في المجموعة
-            rows += await msg_rows(m.bot, g.chat_id, g.live, "btn_go_discuss", L)
+        rows = await join_dm_rows(m.bot, g, L)
         await m.answer(t(L, "mf_joined_dm"), parse_mode="HTML", reply_markup=kb(*rows))
         if uid in ROLE_PICKERS:                              # لاعب مميّز: رسالة خاصة لاختيار الفريق قبل انتهاء الوقت
             await m.answer(t(L, "mf_pick_team"), parse_mode="HTML", reply_markup=pick_team_kb(g, L))

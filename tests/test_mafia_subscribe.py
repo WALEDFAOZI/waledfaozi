@@ -128,3 +128,26 @@ def test_last_minute_call_is_posted_to_comments_once(fast):
         await wait_until(lambda: False, 2)
         assert len(sent()) == 1                                   # مرة واحدة فقط
     run(go())
+
+
+def test_join_dm_button_order_and_leave_needs_confirmation(fast):
+    async def go():
+        h = Harness()
+        a, b = h.user(1, "A"), h.user(2, "B")
+        for u in (a, b):
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, a, "/mafia", 21)
+        g = MG.games[GROUP.id]
+        await h.say(b, f"/start mf_{g.gid}")
+        msg = [c for c in h.session.calls if getattr(c, "chat_id", None) == 2 and "mf:lp:" in str(getattr(c, "reply_markup", ""))][-1]
+        rows = msg.reply_markup.inline_keyboard
+        assert "share/url" in rows[0][0].url and rows[0][1].callback_data == f"mf:lp:{g.gid}"     # ادعُ أصدقاءك | انسحب
+        assert rows[1][0].callback_data == "mf:hl"                                                  # كيف ألعب | مكان النقاش
+        await h.tap(b, f"mf:lp:{g.gid}")
+        assert 2 in g.players                                                                       # أول ضغطة: تأكيد فقط
+        await h.tap(b, f"mf:ln:{g.gid}")
+        assert 2 in g.players
+        await h.tap(b, f"mf:ly:{g.gid}")
+        assert 2 not in g.players
+        g.task.cancel()
+    run(go())
