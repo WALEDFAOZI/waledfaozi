@@ -476,3 +476,33 @@ def test_help_roles_button():
     from otaku_bot.texts import T
     assert all(r in T["ar"]["mf_help_roles"] for r in ("المُسكِت", "الصحفي", "المسحور"))
     assert len(T["ar"]["mf_help_long"]) < 1800
+
+
+def test_host_can_kick_a_player_with_a_reason_announced_to_everyone(fast):
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 8)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 95)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night")
+        await h.tap(users[3], f"mf:kk:{g.gid}")                           # غير المضيف: مرفوض
+        assert g.players[4].alive
+        await h.tap(users[0], f"mf:kk:{g.gid}")
+        warn = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and "لا تستخدم هذا الزر إلا لسبب" in (c.text or "")]
+        assert warn and "mf:kp:" in str(warn[-1].reply_markup)
+        await h.tap(users[0], f"mf:kp:{g.gid}:1")                         # المضيف لا يطرد نفسه
+        assert g.players[1].alive
+        await h.tap(users[0], f"mf:kp:{g.gid}:4")
+        await h.say(users[0], "غشّ في اللعبة")
+        assert not g.players[4].alive and g.players[4].absent
+        assert any("تم طرد" in x and "غشّ في اللعبة" in x for x in group_texts(h))             # في الأخبار
+        got = [m.text for m in dms_to(h, 5) if "تم طرد" in m.text and "غشّ في اللعبة" in m.text]
+        assert got                                                                           # وفي خاص اللاعبين
+        assert any("تم طرد" in m.text for m in dms_to(h, 4))                                  # والمطرود نفسه
+        g.task.cancel()
+    run(go())
