@@ -682,7 +682,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
 
     def config_text(g: Game) -> str:
         L = g.lang
-        head = [t(L, "mf_post_started", link=g.discuss_url), ""] if (g.scope == "channel" and g.discuss_url) else []
+        head = [t(L, "mf_cfg_post_head"), ""] if (g.scope == "channel" and g.discuss_url) else []
         return "\n".join(head + [t(L, "mf_cfg_title"), "", t(L, "mf_cfg_auto") if g.auto else roles_line(g, L), "", t(L, "mf_cfg_hint")])
 
     # حدود الأوقات (ثانية) وخطوة التعديل لكل مرحلة
@@ -701,7 +701,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
         head = lambda key: [btn(t(L, key), f"mf:hd:{g.gid}", style="primary")]        # عنوان قسم: زر بلا فعل
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
-        rows = [head("mf_cfg_head_roles"),                          # قسم الأدوار أولًا: زرّان فقط (تلقائي / تخصيص)
+        rows = []
+        if g.scope == "channel" and g.discuss_url and g.state == "lobby":        # مكان النقاش: رابطه كزر، وبجنبه تغييره
+            rows.append([btn(t(L, "mf_discuss_btn"), url=g.discuss_url), btn(t(L, "mf_change_post_btn"), f"mf:cm:{g.gid}")])
+        rows += [head("mf_cfg_head_roles"),                         # قسم الأدوار أولًا: زرّان فقط (تلقائي / تخصيص)
                 [btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}"),
                  btn(t(L, "mf_custom_btn") + ("" if g.auto else " ✅"), f"mf:cu:{g.gid}")]]
         if not g.auto:                                              # التخصيص: عدد المافيا والأدوار تظهر تحت الزر
@@ -2951,6 +2954,55 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await state.set_state(PostPick.link)
         await state.update_data(channel=chat_id)
         await c.message.answer(t(L, "mf_post_ask"), parse_mode="HTML")
+
+    class ChangePost(StatesGroup):
+        link = State()
+
+    @pm.callback_query(F.data.regexp(r"^mf:cm:\d+$"))
+    async def cb_change_post(c: CallbackQuery, state: FSMContext):
+        """المضيف يبدّل منشور النقاش (قبل بدء اللعبة) برابط تعليق في منشور آخر من القناة."""
+        L = db.get_lang(c.from_user.id)
+        g = host_game(c, int(c.data.split(":")[2]))
+        if not g or g.scope != "channel" or g.state != "lobby":
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        await c.answer()
+        await state.set_state(ChangePost.link)
+        await state.update_data(gid=g.gid)
+        await c.message.answer(t(L, "mf_post_ask"), parse_mode="HTML")
+
+    @pm.message(ChangePost.link, F.text)
+    async def on_change_post(m: Message, state: FSMContext):
+        L = db.get_lang(m.from_user.id)
+        data = await state.get_data()
+        g = next((x for x in games.values() if x.gid == data.get("gid")), None)
+        if not g or g.host_id != m.from_user.id or g.state != "lobby" or g.scope != "channel":
+            await state.clear()
+            await m.answer(t(L, "mf_host_only"))
+            return
+        found = parse_post_link(m.text or "")
+        ch = None
+        if found:
+            try:
+                ch = await m.bot.get_chat(g.chat_id)
+            except TelegramAPIError:
+                ch = None
+        username, internal, post_id, comment_id = found or (None, None, 0, 0)
+        if not found or ch is None or (username and (ch.username or "").lower() != username.lower()) \
+                or (internal is not None and str(g.chat_id) != f"-100{internal}"):
+            await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
+            return
+        await state.clear()
+        linked = getattr(ch, "linked_chat_id", None)
+        g.discuss_url = comment_link(ch.username, g.chat_id, post_id, int(f"{comment_id}99"))
+        g.discuss_post = post_id
+        g.discuss_group = linked
+        if linked and comment_id and (g.chat_id, post_id) not in POST_ROOT:
+            BOT_ANCHOR[(g.chat_id, post_id)] = (linked, comment_id)
+            memory.remember(ctx.db, memory.ANCHOR_KEY, memory.key_of(g.chat_id, post_id), (linked, comment_id))
+        g.dirty = True
+        await m.answer(t(L, "mf_post_changed"))
+        await push_config(m.bot, g)
 
     @pm.message(PostPick.link, F.text)
     async def on_post_link(m: Message, state: FSMContext):
