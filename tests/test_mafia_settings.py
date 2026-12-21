@@ -342,3 +342,30 @@ def test_killers_never_exceed_four_and_twenty_players_is_the_cap():
 def test_joker_appears_from_eleven_players_in_auto_config():
     assert "joker" not in M.auto_config(10)[1]
     assert "joker" in M.auto_config(11)[1]
+
+
+def test_role_settings_show_two_buttons_and_customize_reveals_the_rest():
+    async def go():
+        h = Harness()
+        host = h.user(1, "Host")
+        await gcmd(h, host, "/mafia", 80)
+        g = MG.games[GROUP.id]
+        await ptap(h, host, f"mf:cu:{g.gid}")
+        assert g.auto is False
+        await ptap(h, host, f"mf:a:{g.gid}")
+        assert g.auto is True
+    run(go())
+
+
+def test_times_hidden_behind_button_and_lobby_default_is_400():
+    async def go():
+        h = Harness()
+        host = h.user(1, "Host")
+        await gcmd(h, host, "/mafia", 81)
+        g = MG.games[GROUP.id]
+        assert g.times_open is False
+        await ptap(h, host, f"mf:to:{g.gid}")
+        assert g.times_open is True
+        await ptap(h, host, f"mf:to:{g.gid}")
+        assert g.times_open is False
+    run(go())

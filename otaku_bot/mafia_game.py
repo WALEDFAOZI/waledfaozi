@@ -44,7 +44,7 @@ from . import activegames
 
 log = logging.getLogger(__name__)
 
-LOBBY_SECS = 300
+LOBBY_SECS = 400
 NIGHT_SECS = 60        # قتل المافيا
 DISCUSS_SECS = 120    # نقاش الصباح قبل فتح التصويت
 DAY_SECS = 60         # التصويت
@@ -99,6 +99,7 @@ class Game:
     me: str = ""                    # اسم البوت (لرابط الانضمام)
     cfg_msg: int | None = None       # رسالة إعدادات المضيف في الخاص
     auto: bool = True                # الأدوار تلقائية حسب العدد (تنطفئ عند أي تعديل يدوي)
+    times_open: bool = False         # قسم «تخصيص الوقت» ظاهر في إعدادات المضيف
     lobby_secs: int = LOBBY_SECS     # أوقات قابلة للتعديل من الخاص
     night_secs: int = NIGHT_SECS
     day_secs: int = DAY_SECS
@@ -700,14 +701,19 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
         head = lambda key: [btn(t(L, key), f"mf:hd:{g.gid}", style="primary")]        # عنوان قسم: زر بلا فعل
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
-        rows = [head("mf_cfg_head_roles"),                          # قسم الأدوار أولًا
-                [btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}")],
-                [btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
-                 btn("➕", f"mf:k:{g.gid}:+")],
-                sp[:3], sp[3:6], sp[6:],
+        rows = [head("mf_cfg_head_roles"),                          # قسم الأدوار أولًا: زرّان فقط (تلقائي / تخصيص)
+                [btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}"),
+                 btn(t(L, "mf_custom_btn") + ("" if g.auto else " ✅"), f"mf:cu:{g.gid}")]]
+        if not g.auto:                                              # التخصيص: عدد المافيا والأدوار تظهر تحت الزر
+            rows += [[btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
+                      btn("➕", f"mf:k:{g.gid}:+")],
+                     sp[:3], sp[3:6], sp[6:]]
+        rows += [
                 head("mf_cfg_head_general"),                        # ثم الإعدادات العامة
                 [btn("➖", f"mf:rp:{g.gid}:-"), btn(rep, f"mf:rp:{g.gid}:0"), btn("➕", f"mf:rp:{g.gid}:+")]]
-        rows += times_rows(g)
+        rows.append([btn(t(L, "mf_times_btn") + (" 🔼" if g.times_open else " 🔽"), f"mf:to:{g.gid}")])
+        if g.times_open:
+            rows += times_rows(g)
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
@@ -2365,6 +2371,30 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.answer(t(L, "mf_host_only"), show_alert=True)
             return
         g.reveal_death = not g.reveal_death
+        g.dirty = True
+        await c.answer()
+        await push_config(c.bot, g)
+
+    @pm.callback_query(F.data.regexp(r"^mf:to:\d+$"))
+    async def cb_times_toggle(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        g = host_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        g.times_open = not g.times_open
+        g.dirty = True
+        await c.answer()
+        await push_config(c.bot, g)
+
+    @pm.callback_query(F.data.regexp(r"^mf:cu:\d+$"))
+    async def cb_custom(c: CallbackQuery):
+        L = db.get_lang(c.from_user.id)
+        g = host_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        g.auto = False
         g.dirty = True
         await c.answer()
         await push_config(c.bot, g)
