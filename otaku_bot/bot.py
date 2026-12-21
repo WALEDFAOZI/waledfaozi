@@ -147,6 +147,8 @@ def games_kb(L: str, images: bool = False) -> InlineKeyboardMarkup:
              [btn(t(L, "g_char"), "g:char")], [btn(t(L, "g_quote"), "g:quote")], [btn(t(L, "btn_persona"), "ps:s")],
              [btn(t(L, "ar_title_xo"), "ar:k:xo"), btn(t(L, "ar_title_rps"), "ar:k:rps")],
              [btn(t(L, "ar_title_c4"), "ar:k:c4")],
+             [btn(t(L, "gpk_mafia") + " 👥", "g:grp:mafia")],           # ألعاب القروبات: تظهر هنا ويوضح الزر أنها تحتاج قروب
+             [btn(t(L, "gpk_spy") + " 👥", "g:grp:spy"), btn(t(L, "gpk_heist") + " 👥", "g:grp:heist")],
              [btn(t(L, "btn_menu"), "menu")]]
     return kb(*rows)
 
@@ -1394,6 +1396,17 @@ def build_router(ctx: Ctx) -> Router:
         L = lang(c.from_user.id)
         await c.message.answer(t(L, "g_menu"), parse_mode="HTML",
                                reply_markup=games_kb(L, db.category_counts(L).get("images", 0) >= 10))
+
+    @r.callback_query(F.data.regexp(r"^g:grp:(mafia|spy|heist)$"))
+    async def cb_group_only_game(c: CallbackQuery):
+        """لعبة تحتاج قروب: نوضح ذلك وزر يودي الشخص ليضيف البوت لقروبه ويلعبها هناك."""
+        await c.answer()
+        L = lang(c.from_user.id)
+        kind = c.data.split(":")[2]
+        me = await bot_username(c.bot)
+        await c.message.answer(t(L, "g_need_group", game=t(L, f"gpk_{kind}")), parse_mode="HTML", reply_markup=kb(
+            [btn(t(L, "gpm_btn"), url=f"https://t.me/{me}?startgroup=play&admin=delete_messages+pin_messages+invite_users", style="success")],
+            [btn(t(L, "btn_games_menu"), "m:games"), btn(t(L, "btn_menu"), "menu")]))
 
     @r.callback_query(F.data == "m:more")
     async def cb_more_menu(c: CallbackQuery):
