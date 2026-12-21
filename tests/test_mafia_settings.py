@@ -402,9 +402,36 @@ def test_owner_can_force_roles_and_non_owner_cannot(fast):
         import random
         k, sp = M.auto_config(9)
         roles = M.assign([1] + [u.id for u in others], M.Config(killers=k, specials=sp), random.Random(1), boss=True)
-        for uid, r in g.forced.items():
-            if r in roles.values():
-                M.apply_pref(roles, uid, r, random.Random(2), locked={u for u in g.forced if u != uid})
+        M.apply_forced(roles, g.forced, random.Random(2))
         assert roles[7] == "detective" and roles[6] == "doctor"
         g.task.cancel()
+    run(go())
+
+
+def test_forced_roles_are_really_dealt_at_game_start(fast):
+    from test_mafia_game import wait_until
+    async def go():
+        for seed in range(6):                                   # عدة توزيعات عشوائية: يجب أن تُطبَّق كل مرة
+            MG.games.clear()
+            MG.cooldown.clear()
+            h = Harness()
+            h.db.add_admin(1, owner=True)
+            owner = h.user(1, "Owner")
+            h.db.upsert_user(1, "Owner")
+            others = [h.user(i, f"P{i}") for i in range(2, 10)]
+            await gcmd(h, owner, "/mafia", 100 + seed)
+            g = MG.games[GROUP.id]
+            for u in others:
+                h.db.upsert_user(u.id, u.first_name)
+                await h.say(u, f"/start mf_{g.gid}")
+            await h.say(owner, f"/start mf_{g.gid}")
+            want = {5: "detective", 6: "doctor", 7: "killer", 8: "silencer"}
+            for uid, role in want.items():
+                await ptap(h, owner, f"mf:fs:{g.gid}:{role}:{uid}")
+            assert g.forced == want, g.forced
+            await ptap(h, owner, f"mf:s:{g.gid}")
+            assert await wait_until(lambda: g.state in ("night", "day"), 20), g.state
+            got = {uid: g.players[uid].role for uid in want}
+            assert got == want, (seed, got)
+            g.task.cancel()
     run(go())

@@ -12,14 +12,26 @@ _FID: dict[str, str] = {}
 _db = [None]
 
 
+def _stamp(name: str) -> str:
+    """بصمة محتوى الملف: إن تغيّرت الصورة على القرص لا نستعمل معرّفها القديم المحفوظ في تليجرام."""
+    import hashlib
+    try:
+        f = path(name)
+        return hashlib.md5(f.read_bytes()).hexdigest()[:10] if f.is_file() else ""
+    except OSError:
+        return ""
+
+
 def bind(db) -> None:
     """يربط قاعدة البيانات مرة واحدة ويحمّل المعرّفات المحفوظة."""
     if _db[0] is db:
         return
     _db[0] = db
     for k, v in list(getattr(db, "_settings", {}).items()):
-        if k.startswith("fid:") and v:
-            _FID[k[4:]] = v
+        if k.startswith("fid:") and v and "|" in v:
+            fid, _, st = v.rpartition("|")
+            if fid and st == _stamp(k[4:]):              # صورة تغيّرت: يُرفع الملف الجديد بدل المعرّف القديم
+                _FID[k[4:]] = fid
 
 
 def get(name: str) -> str | None:
@@ -32,7 +44,7 @@ def put(name: str, fid: str) -> None:
     _FID[name] = fid
     if _db[0] is not None:
         try:
-            _db[0].set_setting(KEY.format(name=name), fid)
+            _db[0].set_setting(KEY.format(name=name), f"{fid}|{_stamp(name)}")
         except Exception:  # noqa: BLE001  الحفظ تحسين فقط
             pass
 

@@ -263,6 +263,22 @@ TOWN_ORDER = ("citizen", "detective", "doctor", "mayor", "joker", "sniper", "jou
 MAFIA_ORDER = ("killer", "silencer", "boss", "seer")
 
 
+def apply_forced(roles: dict[int, str], forced: dict[int, str], rng: random.Random) -> None:
+    """المالك حدّد أدوارًا للاعبين: تُعطى لهم مباشرة (إن كان الدور موجودًا في اللعبة)،
+    والأدوار المتبقية تُوزَّع عشوائيًا على بقية اللاعبين (نفس مجموعة الأدوار، بلا زيادة ولا نقص)."""
+    pool = list(roles.values())
+    fixed: dict[int, str] = {}
+    for uid, role in forced.items():
+        if uid in roles and role in pool:
+            pool.remove(role)
+            fixed[uid] = role
+    rest = [u for u in roles if u not in fixed]
+    rng.shuffle(pool)
+    for u, r in zip(rest, pool):
+        roles[u] = r
+    roles.update(fixed)
+
+
 def apply_pref(roles: dict[int, str], uid: int, pref: str, rng: random.Random, locked=()) -> None:
     """يبدّل دور اللاعب برغبته بعد التوزيع (يحفظ توازن اللعبة: تبديل لا إضافة).
     pref: "team:mafia" / "team:town" (أي دور من الفريق، عشوائيًا) أو مفتاح دور محدد.
