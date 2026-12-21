@@ -2970,7 +2970,26 @@ def build_mafia_router(ctx: Ctx) -> Router:
         await c.answer()
         await state.set_state(ChangePost.link)
         await state.update_data(gid=g.gid)
-        await c.message.answer(t(L, "mf_post_ask"), parse_mode="HTML")
+        g.cfg_msg = c.message.message_id
+        await ask_post_in_place(c.bot, g, L)
+
+    async def ask_post_in_place(bot: Bot, g: Game, L: str, err: bool = False) -> None:
+        """نطلب الرابط داخل رسالة الإعدادات نفسها (تُعدَّل، لا رسالة جديدة)."""
+        text = (t(L, "mf_post_bad") + "\n\n" if err else "") + t(L, "mf_post_ask")
+        try:
+            await bot.edit_message_text(text, chat_id=g.host_id, message_id=g.cfg_msg, parse_mode="HTML",
+                                        reply_markup=kb([btn(t(L, "mf_back_cfg"), f"mf:cmx:{g.gid}")]))
+        except TelegramAPIError:
+            pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:cmx:\d+$"))
+    async def cb_change_post_back(c: CallbackQuery, state: FSMContext):
+        gid = int(c.data.split(":")[2])
+        g = next((x for x in games.values() if x.gid == gid and x.host_id == c.from_user.id), None)
+        await state.clear()
+        await c.answer()
+        if g:
+            await push_config(c.bot, g)
 
     @pm.message(ChangePost.link, F.text)
     async def on_change_post(m: Message, state: FSMContext):
@@ -2991,7 +3010,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         username, internal, post_id, comment_id = found or (None, None, 0, 0)
         if not found or ch is None or (username and (ch.username or "").lower() != username.lower()) \
                 or (internal is not None and str(g.chat_id) != f"-100{internal}"):
-            await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
+            await ask_post_in_place(m.bot, g, L, err=True) if g.cfg_msg else await m.answer(t(L, "mf_post_bad"), parse_mode="HTML")
             return
         await state.clear()
         linked = getattr(ch, "linked_chat_id", None)
@@ -3003,7 +3022,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
             BOT_ANCHOR[(g.chat_id, post_id)] = (linked, comment_id)
             memory.remember(ctx.db, memory.ANCHOR_KEY, memory.key_of(g.chat_id, post_id), (linked, comment_id))
         g.dirty = True
-        await m.answer(t(L, "mf_post_changed"))
+        try:
+            await m.delete()                                           # رسالة الرابط تُحذف: كل شيء يبقى في رسالة الإعدادات
+        except TelegramAPIError:
+            pass
         await push_config(m.bot, g)
 
     @pm.message(PostPick.link, F.text)
