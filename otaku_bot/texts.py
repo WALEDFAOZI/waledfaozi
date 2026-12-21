@@ -2574,3 +2574,8 @@ T["ar"]["im_title"] = "🎭 <b>تخيل</b>"
 T["en"]["im_title"] = "🎭 <b>Imagine</b>"
 T["ar"]["im_next"] = "🎲 سيناريو آخر"
 T["en"]["im_next"] = "🎲 Another scenario"
+
+T["ar"]["mf_custom_btn"] = "🎛 تخصيص"
+T["en"]["mf_custom_btn"] = "🎛 Customize"
+T["ar"]["mf_times_btn"] = "⏱ تخصيص الوقت"
+T["en"]["mf_times_btn"] = "⏱ Customize timing"
