@@ -390,6 +390,11 @@ def test_owner_can_force_roles_and_non_owner_cannot(fast):
         await ptap(h, owner, f"mf:fs:{g.gid}:detective:5")
         await ptap(h, owner, f"mf:fs:{g.gid}:doctor:6")
         assert g.forced == {5: "detective", 6: "doctor"}
+        await ptap(h, owner, f"mf:fp:{g.gid}:mayor")
+        pick = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and "mf:fs:" in str(c.reply_markup) and ":mayor:" in str(c.reply_markup)][-1]
+        names = [b.text for r in pick.reply_markup.inline_keyboard for b in r]
+        joined = " ".join(names)
+        assert "P5" not in joined and "P6" not in joined and "P7" in joined        # من أخذ دورًا لا يظهر في بقية الأدوار
         await ptap(h, owner, f"mf:fs:{g.gid}:detective:7")              # لكل دور شخص واحد
         assert g.forced == {7: "detective", 6: "doctor"}
         await ptap(h, others[0], f"mf:fs:{g.gid}:mayor:3")              # غير المالك: مرفوض
