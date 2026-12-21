@@ -110,6 +110,7 @@ class Game:
     last_call_sent: bool = False      # أُرسل تنبيه «باقي دقيقة» في التعليقات
     tally_plain: str | None = None    # الحصيلة بلا أسماء المصوّتين (لرسالة التعادل: كي لا يُكشف القاضي)
     tally_text: str | None = None     # حصيلة الأصوات تُدمج مع رسالة الحكم في تعليقات القناة
+    forced: dict = field(default_factory=dict)      # المالك: uid -> دور يُعيَّن له قبل التوزيع
     role_pref: dict = field(default_factory=dict)   # لاعب مميّز -> رغبة الدور (فريق أو دور) قبل التوزيع
     host_quiet: bool = False          # المضيف أوقف إشعاراته الخاصة (اكتمال العدد/النتيجة/إعادة اللعبة)
     from_rematch: bool = False
@@ -710,6 +711,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             rows += [[btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
                       btn("➕", f"mf:k:{g.gid}:+")],
                      sp[:3], sp[3:6], sp[6:]]
+        if g.state == "lobby" and ctx.is_owner(g.host_id):          # حساب المالك: تحديد أدوار لاعبين بأعينهم
+            rows.append([btn(t(L, "mf_force_btn") + (f" ({len(g.forced)})" if g.forced else ""), f"mf:fr:{g.gid}")])
         rows += [
                 head("mf_cfg_head_general"),                        # ثم الإعدادات العامة
                 [btn("➖", f"mf:rp:{g.gid}:-"), btn(rep, f"mf:rp:{g.gid}:0"), btn("➕", f"mf:rp:{g.gid}:+")]]
@@ -1683,6 +1686,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     for uid, pref in g.role_pref.items():              # اللاعب المميّز: اختار فريقه/دوره في الخاص
                         if uid in roles:
                             M.apply_pref(roles, uid, pref, rng, locked={u for u in g.role_pref if u != uid})
+                    for uid, frole in g.forced.items():                # المالك: أدوار محددة للاعبين (تبديل مع من يحملها)
+                        if uid in roles and frole in roles.values():
+                            M.apply_pref(roles, uid, frole, rng, locked={u for u in g.forced if u != uid} | set(g.role_pref))
                     for uid in g.role_pref.keys() | ({u for u in ROLE_PICKERS if u in g.players}):   # يُبلَّغ اللاعب المميّز بما سُجّل وما حصل عليه
                         if uid in roles:
                             pref = g.role_pref.get(uid)
@@ -2429,6 +2435,90 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.dirty = True
         await c.answer()
         await push_config(c.bot, g)
+
+    # ── المالك: تحديد أدوار لاعبين قبل البدء ─────────────────
+    def forced_roles_preview(g: Game) -> list[str]:
+        """الأدوار المهمة (بلا المواطن) كما ستظهر بعدد اللاعبين الحالي."""
+        n = max(M.MIN_PLAYERS, len(g.players))
+        k, sp = M.auto_config(n) if g.auto else (g.killers, list(g.specials))
+        out = ["killer"]
+        if k >= M.SILENCER_KILLERS:
+            out.append("silencer")
+        if k >= M.BOSS_KILLERS:
+            out.append("boss")
+        if k >= M.SEER_KILLERS:
+            out.append("seer")
+        return out + [r for r in SPECIAL_ORDER if r in sp]
+
+    def owner_game(c: CallbackQuery, gid: int) -> Game | None:
+        g = host_game(c, gid)
+        return g if g and ctx.is_owner(c.from_user.id) else None
+
+    async def show_forced(c: CallbackQuery, g: Game) -> None:
+        L = db.get_lang(c.from_user.id)
+        roles = forced_roles_preview(g)
+        rows = []
+        for r in roles:
+            who = [g.players[u].name for u, rr in g.forced.items() if rr == r and u in g.players]
+            label = f"{ICON.get(r, '')} {t(L, 'mf_r_' + r)}" + (f": {', '.join(who)}" if who else "")
+            rows.append([btn(("✅ " if who else "") + label[:60], f"mf:fp:{g.gid}:{r}")])
+        rows.append([btn(t(L, "mf_back_cfg"), f"mf:fb:{g.gid}")])
+        try:
+            await c.message.edit_text(t(L, "mf_force_title", n=len(g.players)), parse_mode="HTML", reply_markup=kb(*rows))
+        except TelegramAPIError:
+            pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:fr:\d+$"))
+    async def cb_force_roles(c: CallbackQuery):
+        g = owner_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(db.get_lang(c.from_user.id), "mf_host_only"), show_alert=True)
+            return
+        await c.answer()
+        g.cfg_msg = c.message.message_id
+        await show_forced(c, g)
+
+    @pm.callback_query(F.data.regexp(r"^mf:fp:\d+:[a-z]+$"))
+    async def cb_force_pick(c: CallbackQuery):
+        _, _, gid, role = c.data.split(":")
+        g = owner_game(c, int(gid))
+        if not g or role not in M.ROLES or role == "citizen":
+            await c.answer(t(db.get_lang(c.from_user.id), "mf_host_only"), show_alert=True)
+            return
+        L = db.get_lang(c.from_user.id)
+        await c.answer()
+        ps = list(g.players.values())
+        rows = [[btn(("✅ " if g.forced.get(q.uid) == role else "") + q.name[:24], f"mf:fs:{g.gid}:{role}:{q.uid}") for q in ps[i:i + 2]]
+                for i in range(0, len(ps), 2)]
+        rows.append([btn(t(L, "mf_force_clear"), f"mf:fs:{g.gid}:{role}:0"), btn(t(L, "mf_back_cfg"), f"mf:fr:{g.gid}")])
+        try:
+            await c.message.edit_text(t(L, "mf_force_pick", role=f"{ICON.get(role, '')} {t(L, 'mf_r_' + role)}"), parse_mode="HTML",
+                                      reply_markup=kb(*rows))
+        except TelegramAPIError:
+            pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:fs:\d+:[a-z]+:\d+$"))
+    async def cb_force_set(c: CallbackQuery):
+        _, _, gid, role, uid = c.data.split(":")
+        g = owner_game(c, int(gid))
+        if not g or role not in M.ROLES or role == "citizen":
+            await c.answer(t(db.get_lang(c.from_user.id), "mf_host_only"), show_alert=True)
+            return
+        uid = int(uid)
+        await c.answer()
+        if uid == 0 or role != "killer":
+            for u in [u for u, r in g.forced.items() if r == role]:
+                g.forced.pop(u, None)                   # لكل دور شخص واحد (القاتل يجوز أكثر من واحد)
+        if uid and uid in g.players:
+            g.forced[uid] = role                        # واللاعب له دور واحد فقط
+        await show_forced(c, g)
+
+    @pm.callback_query(F.data.regexp(r"^mf:fb:\d+$"))
+    async def cb_force_back(c: CallbackQuery):
+        g = owner_game(c, int(c.data.split(":")[2]))
+        await c.answer()
+        if g:
+            await push_config(c.bot, g)
 
     @pm.callback_query(F.data.regexp(r"^mf:cu:\d+$"))
     async def cb_custom(c: CallbackQuery):
