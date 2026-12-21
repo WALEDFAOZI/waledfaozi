@@ -79,7 +79,7 @@ queue_token = [0]                         # يتغيّر كلما فرغ الط�
 fill_pending = [False]                    # فترة الانتظار (ملء الغرفة) جارية
 rooms: dict[int, Room] = {}
 user_room: dict[int, int] = {}
-counter = [0]
+counter = [int(time.time())]               # يبدأ من الوقت: أرقام الألعاب لا تتكرر بعد إعادة التشغيل، فأزرار الرسائل القديمة لا تفتح لعبة غيرها
 
 
 def build_mafia_online_router(ctx: Ctx) -> Router:

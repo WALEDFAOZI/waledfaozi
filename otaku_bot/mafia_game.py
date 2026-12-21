@@ -170,7 +170,7 @@ AUTO_REPEAT_SECS = 15
 _BG: set = set()                      # مهام التكرار التلقائي (نحتفظ بمراجعها)
 games: dict[int, Game] = {}
 cooldown: dict[int, float] = {}
-counter = [0]
+counter = [int(time.time())]               # يبدأ من الوقت: أرقام الألعاب لا تتكرر بعد إعادة التشغيل، فأزرار الرسائل القديمة لا تفتح لعبة غيرها
 
 
 _POST_LINK = re.compile(r"t\.me/(?:c/(\d+)|([A-Za-z0-9_]{4,}))/(\d+)\?comment=(\d+)")
