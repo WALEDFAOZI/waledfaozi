@@ -46,6 +46,35 @@ def test_comment_link_starts_the_channel_game_with_the_discussion_line():
     run(go())
 
 
+def test_host_can_change_the_discussion_post_and_config_shows_both_buttons():
+    async def go():
+        MG.games.clear()
+        MG.cooldown.clear()
+        h = Harness()
+        owner = h.user(5, "Owner")
+        h.db.upsert_user(5, "Owner")
+        h.db.link_channel(CH.id, 5, "قناتي")
+        async def tap(data):
+            h.uid += 1
+            cb = CallbackQuery(id=f"x{h.uid}", from_user=owner, chat_instance="p", data=data,
+                               message=Message(message_id=1, date=dt.datetime.now(), chat=Chat(id=5, type="private"), text="."))
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=cb))
+        await tap(f"mf:cp:{CH.id}")
+        await h.say(owner, "https://t.me/c/1001/77?comment=15678255")
+        g = MG.games[CH.id]
+        cfg = [c for c in h.session.calls if getattr(c, "chat_id", None) == 5 and "mf:cm:" in str(getattr(c, "reply_markup", ""))]
+        assert cfg                                                    # زر «تغيير المنشور» موجود في الإعدادات
+        first = [b for row in cfg[-1].reply_markup.inline_keyboard for b in row][:2]
+        assert first[0].url == g.discuss_url and first[1].callback_data == f"mf:cm:{g.gid}"   # زر الرابط وبجنبه زر التغيير
+        assert g.discuss_url not in (cfg[-1].text or "")              # الرابط لم يعد في النص
+        await tap(f"mf:cm:{g.gid}")
+        await h.say(owner, "https://t.me/c/1001/88?comment=555")
+        assert g.discuss_post == 88 and g.discuss_url.endswith("/88?comment=55599")
+        await h.say(owner, "https://t.me/c/9999/88?comment=555")      # قناة أخرى: لا تغيير (ولا حالة معلّقة)
+        assert g.discuss_post == 88
+    run(go())
+
+
 def test_plain_post_link_and_foreign_comment_links_are_refused():
     async def go():
         MG.games.clear()
