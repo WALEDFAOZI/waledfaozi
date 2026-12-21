@@ -217,3 +217,31 @@ def test_games_menu_lists_group_games_and_explains_they_need_a_group():
         assert "تحتاج قروب" in last.text
         assert any(b.url and "startgroup" in b.url for row in last.reply_markup.inline_keyboard for b in row)
     run(go())
+
+
+def test_saved_photo_id_is_dropped_when_the_image_file_changes(tmp_path, monkeypatch):
+    from otaku_bot import photoids as P
+    f = tmp_path / "events"
+    f.mkdir()
+    img = f / "x.jpg"
+    img.write_bytes(b"one")
+    monkeypatch.setattr(P, "ASSETS", tmp_path)
+    store = {}
+    class DB:
+        _settings = store
+        def set_setting(self, k, v):
+            store[k] = v
+    P._FID.clear()
+    P._db[0] = DB()
+    P.put("x.jpg", "FID1")
+    P._FID.clear()
+    P._db[0] = None
+    P.bind(DB())
+    assert P.get("x.jpg") == "FID1"                       # الصورة لم تتغير: المعرّف يبقى
+    img.write_bytes(b"two")                               # صورة جديدة بنفس الاسم
+    P._FID.clear()
+    P._db[0] = None
+    P.bind(DB())
+    assert P.get("x.jpg") is None                         # المعرّف القديم يُهمل فتُرفع الصورة الجديدة
+    P._FID.clear()
+    P._db[0] = None

@@ -1327,21 +1327,27 @@ def build_mafia_router(ctx: Ctx) -> Router:
         was = g.silence_muted
         pub = ""
         g.silenced, g.silence_muted = None, False
-        if was and uid and cid:
+        async def _unrestrict() -> None:
             try:
                 perms = (await bot.get_chat(cid)).permissions
                 if perms is not None:
                     await bot.restrict_chat_member(cid, uid, permissions=perms)
             except Exception:  # noqa: BLE001  لا نكسر اللعبة أبدًا بسبب الصلاحيات
                 pass
+        if was and uid and cid:
+            if merge:
+                spawn(_unrestrict())                        # في الخلفية: لا ننتظر طلبات تيليجرام قبل نشر الرسالة التالية
+            else:
+                await _unrestrict()
         if notify and uid and uid in g.players and g.players[uid].alive:
             text = t(g.lang, "mf_unsilenced_pub", name=esc(g.players[uid].name))
             if merge:
                 pub = text                                  # يُدمج الخبر مع رسالة «من بقي صامتًا» بدل رسالة منفصلة
+                spawn(dm(bot, uid, t(db.get_lang(uid), "mf_unsilenced_dm")))      # الإشعار الخاص بالخلفية
             else:
                 await show(bot, g, text, None)              # في المجموعة رسالة، وفي القناة تدخل أخبار الجولة
                 await post_discuss(bot, g, text)
-            await dm(bot, uid, t(db.get_lang(uid), "mf_unsilenced_dm"))
+                await dm(bot, uid, t(db.get_lang(uid), "mf_unsilenced_dm"))
         return pub
 
     async def announce_silence(bot: Bot, g: Game) -> None:
@@ -1683,12 +1689,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     except M.ConfigError as e:
                         await show(bot, g, t(L, "mf_config_err", e=esc(str(e))), None)
                         return
+                    M.apply_forced(roles, g.forced, rng)                # المالك: أدوار محددة لاعبين بأعينهم
                     for uid, pref in g.role_pref.items():              # اللاعب المميّز: اختار فريقه/دوره في الخاص
                         if uid in roles:
-                            M.apply_pref(roles, uid, pref, rng, locked={u for u in g.role_pref if u != uid})
-                    for uid, frole in g.forced.items():                # المالك: أدوار محددة للاعبين (تبديل مع من يحملها)
-                        if uid in roles and frole in roles.values():
-                            M.apply_pref(roles, uid, frole, rng, locked={u for u in g.forced if u != uid} | set(g.role_pref))
+                            M.apply_pref(roles, uid, pref, rng, locked={u for u in g.role_pref if u != uid} | set(g.forced))
                     for uid in g.role_pref.keys() | ({u for u in ROLE_PICKERS if u in g.players}):   # يُبلَّغ اللاعب المميّز بما سُجّل وما حصل عليه
                         if uid in roles:
                             pref = g.role_pref.get(uid)
