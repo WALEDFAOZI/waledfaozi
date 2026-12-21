@@ -2591,3 +2591,5 @@ T["ar"]["mf_cfg_note"] = "⚙️ يمكنك ضبط أي إعدادات للعب�
 T["en"]["mf_cfg_note"] = "⚙️ You can adjust any game settings here before you start"
 T["ar"]["mf_back_cfg"] = "↩️ رجوع للإعدادات"
 T["en"]["mf_back_cfg"] = "↩️ Back to settings"
+T["ar"]["g_need_group"] = "👥 <b>{game}</b> تحتاج قروب\n\nتُلعب مع أصدقائك داخل مجموعة تيليجرام.\n1️⃣ اضغط الزر واختر مجموعتك (يُضاف البوت إليها)\n2️⃣ اكتب <b>/play</b> في المجموعة واختر اللعبة"
+T["en"]["g_need_group"] = "👥 <b>{game}</b> needs a group\n\nIt's played with your friends inside a Telegram group.\n1️⃣ Tap the button and pick your group (the bot gets added)\n2️⃣ Type <b>/play</b> in the group and pick the game"
