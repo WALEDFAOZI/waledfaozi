@@ -2297,7 +2297,7 @@ T["ar"]["mf_cfg_head_roles"] = "─── 🎭 إعدادات أدوار الل�
 T["en"]["mf_cfg_head_roles"] = "─── 🎭 Player roles settings ───"
 
 for _k,_ar,_en in (
- ("mf_mafia_say","🔪 <b>{name}</b> يقول: {text}","🔪 <b>{name}</b> says: {text}"),
+ ("mf_mafia_say","{icon} <b>{role} ({name})</b> : {text}","{icon} <b>{role} ({name})</b> : {text}"),
  ("mf_mafia_chat_hint","💬 اكتب هنا في الخاص أي رسالة وتصل لزملائك المافيا فقط.","💬 Type any message here and only your mafia mates get it."),
 ):
     T["ar"][_k]=_ar; T["en"][_k]=_en

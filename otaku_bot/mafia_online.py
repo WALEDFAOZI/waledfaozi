@@ -466,7 +466,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             if not me.alive or not M.is_mafia(me.role) or not mates or len(text) > MSG_MAX:
                 raise SkipHandler()
             for x in mates:
-                await say(m.bot, x.uid, t(L_(x.uid), "mf_mafia_say", name=esc(me.name), text=esc(text)))
+                await say(m.bot, x.uid, t(L_(x.uid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(L_(x.uid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)))
             return
         if not me.alive:
             await m.answer(t(L, "mo_dead_talk"))

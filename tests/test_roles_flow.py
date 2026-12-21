@@ -366,7 +366,7 @@ def test_mafia_member_message_in_private_reaches_only_mafia_mates():
         s_ = next(p for p in g.players.values() if p.role == "silencer")
         cit = next(p for p in g.players.values() if p.role == "citizen")
         await h.say(by[k.uid], "نصوت على سارة")
-        assert any("يقول" in (c.text or "") and "نصوت على سارة" in (c.text or "") and k.name in (c.text or "")
+        assert any("🔪 " in (c.text or "") and "</b> : " in (c.text or "") and "نصوت على سارة" in (c.text or "") and k.name in (c.text or "")
                    for c in dms(h, s_.uid))
         assert not any("نصوت على سارة" in (c.text or "") for c in dms(h, cit.uid))
         await h.say(by[cit.uid], "مرحبا")

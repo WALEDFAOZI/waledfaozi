@@ -3030,7 +3030,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         me = g.players[uid]
         for q in mates:
             try:
-                await m.bot.send_message(q.uid, t(db.get_lang(q.uid), "mf_mafia_say", name=esc(me.name), text=esc(text)),
+                await m.bot.send_message(q.uid, t(db.get_lang(q.uid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(db.get_lang(q.uid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)),
                                          parse_mode="HTML", protect_content=True)
             except TelegramAPIError:
                 pass
