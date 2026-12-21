@@ -69,7 +69,10 @@ def test_host_can_change_the_discussion_post_and_config_shows_both_buttons():
         assert rows[i][0].url == g.discuss_url                       # زر الرابط وبجنبه زر التغيير
         assert any(b.callback_data == f"mf:s:{g.gid}" for b in rows[i + 1])   # فوق سطر «ابدأ» مباشرة
         assert g.discuss_url not in (cfg[-1].text or "")              # الرابط لم يعد في النص
+        n_sent = len([c for c in h.session.calls if type(c).__name__ == "SendMessage" and getattr(c, "chat_id", None) == 5])
         await tap(f"mf:cm:{g.gid}")
+        assert any(type(c).__name__ == "EditMessageText" and "mf:cmx:" in str(c.reply_markup) for c in h.session.calls)   # الطلب داخل رسالة الإعدادات
+        assert len([c for c in h.session.calls if type(c).__name__ == "SendMessage" and getattr(c, "chat_id", None) == 5]) == n_sent
         await h.say(owner, "https://t.me/c/1001/88?comment=555")
         assert g.discuss_post == 88 and g.discuss_url.endswith("/88?comment=55599")
         g.state = "night"                                            # حتى أثناء اللعب يمدي يغيّر مكان النقاش
