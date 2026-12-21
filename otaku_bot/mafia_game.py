@@ -722,7 +722,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
         if g.state != "lobby":                                  # أثناء اللعب: تغيير مكان النقاش والإلغاء فقط
-            return kb(*disc, [btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
+            kick = [[btn(t(L, "mf_kick_btn"), f"mf:kk:{g.gid}")]] if g.state in ("night", "day", "joker") else []
+            return kb(*disc, *kick, [btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         rows += disc                                            # فوق سطر البدء مباشرة
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}", style="success"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         return kb(*rows)
@@ -2536,6 +2537,94 @@ def build_mafia_router(ctx: Ctx) -> Router:
             pass
         if g:
             await push_config(c.bot, g)                   # يحدّث عدد الأدوار المعيّنة في زر الإعدادات
+
+    # ── المضيف: طرد لاعب أثناء اللعبة (غش أو إفساد) ─────────────
+    class KickFlow(StatesGroup):
+        reason = State()
+
+    def kick_game(c_or_m, gid: int) -> Game | None:
+        g = next((x for x in games.values() if x.gid == gid), None)
+        uid = c_or_m.from_user.id
+        return g if g and g.host_id == uid and g.state in ("night", "day", "joker") and not g.gone else None
+
+    @pm.callback_query(F.data.regexp(r"^mf:kk:\d+$"))
+    async def cb_kick_menu(c: CallbackQuery, state: FSMContext):
+        L = db.get_lang(c.from_user.id)
+        g = kick_game(c, int(c.data.split(":")[2]))
+        if not g:
+            await c.answer(t(L, "mf_host_only"), show_alert=True)
+            return
+        await c.answer()
+        await state.clear()
+        g.cfg_msg = c.message.message_id
+        cand = [p for p in alive_players(g) if p.uid != g.host_id]
+        rows = [[btn(p.name[:24], f"mf:kp:{g.gid}:{p.uid}") for p in cand[i:i + 2]] for i in range(0, len(cand), 2)]
+        rows.append([btn(t(L, "mf_back_cfg"), f"mf:kb:{g.gid}")])
+        try:
+            await c.message.edit_text(t(L, "mf_kick_warn"), parse_mode="HTML", reply_markup=kb(*rows))
+        except TelegramAPIError:
+            pass
+
+    @pm.callback_query(F.data.regexp(r"^mf:kb:\d+$"))
+    async def cb_kick_back(c: CallbackQuery, state: FSMContext):
+        await state.clear()
+        await c.answer()
+        g = next((x for x in games.values() if x.gid == int(c.data.split(":")[2]) and x.host_id == c.from_user.id), None)
+        if g:
+            await push_config(c.bot, g)
+
+    @pm.callback_query(F.data.regexp(r"^mf:kp:\d+:\d+$"))
+    async def cb_kick_pick(c: CallbackQuery, state: FSMContext):
+        L = db.get_lang(c.from_user.id)
+        _, _, gid, uid = c.data.split(":")
+        g = kick_game(c, int(gid))
+        v = g.players.get(int(uid)) if g else None
+        if not g or not v or not v.alive or v.uid == g.host_id:
+            await c.answer(t(L, "mf_bad_target"), show_alert=True)
+            return
+        await c.answer()
+        await state.set_state(KickFlow.reason)
+        await state.update_data(gid=g.gid, uid=v.uid)
+        g.cfg_msg = c.message.message_id
+        try:
+            await c.message.edit_text(t(L, "mf_kick_ask", name=esc(v.name)), parse_mode="HTML",
+                                      reply_markup=kb([btn(t(L, "mf_back_cfg"), f"mf:kb:{g.gid}")]))
+        except TelegramAPIError:
+            pass
+
+    @pm.message(KickFlow.reason, F.text)
+    async def on_kick_reason(m: Message, state: FSMContext):
+        L = db.get_lang(m.from_user.id)
+        data = await state.get_data()
+        g = kick_game(m, int(data.get("gid", 0)))
+        v = g.players.get(int(data.get("uid", 0))) if g else None
+        reason = (m.text or "").strip()
+        if not g or not v or not v.alive:
+            await state.clear()
+            await m.answer(t(L, "mf_late"))
+            return
+        if not reason or reason.startswith("/") or len(reason) > 120:
+            await m.answer(t(L, "mf_kick_bad_reason"))
+            return
+        await state.clear()
+        v.alive, v.absent = False, True                              # يخرج من اللعبة ولا تُحتسب له نتيجة
+        g.votes.pop(v.uid, None)
+        g.night_picks.pop(v.uid, None)
+        try:
+            await m.delete()
+        except TelegramAPIError:
+            pass
+        text = t(g.lang, "mf_kicked", name=esc(v.name), reason=esc(reason))
+        await show(m.bot, g, text, None)
+        await post_discuss(m.bot, g, text)
+        if g.scope == "channel":
+            await flush_news(m.bot, g)                               # أخبار الجولة تصل الجميع في الخاص فورًا
+        else:
+            await asyncio.gather(*(dm(m.bot, q.uid, t(db.get_lang(q.uid), "mf_kicked", name=esc(v.name), reason=esc(reason)))
+                                   for q in g.players.values() if (g.gid, q.uid) not in MUTED))
+        g.dirty = True
+        save_state(g)
+        await push_config(m.bot, g)
 
     @pm.callback_query(F.data.regexp(r"^mf:cu:\d+$"))
     async def cb_custom(c: CallbackQuery):
