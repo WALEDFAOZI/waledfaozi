@@ -127,6 +127,7 @@ def test_last_minute_call_is_posted_to_comments_once(fast):
         assert await wait_until(lambda: bool(sent()), 15)
         await wait_until(lambda: False, 2)
         assert len(sent()) == 1                                   # مرة واحدة فقط
+        assert "المنضمون حتى الآن (" in sent()[0].text                                  # عدد المنضمين
     run(go())
 
 

@@ -2581,7 +2581,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not (g.discuss_post or g.discuss_group) or not g.me:
             return
         L = g.lang
-        text = t(L, "mf_last_call")
+        ps = list(g.players.values())
+        shown = "\n".join(f"• {esc(q.name)}" for q in ps[:40]) + (f"\n… +{len(ps) - 40}" if len(ps) > 40 else "")
+        text = t(L, "mf_last_call") + ("\n\n" + t(L, "mf_last_list", n=len(ps)) + ("\n" + shown if ps else ""))
         btn_join = kb([btn("🎮 اللعبة", url=f"https://t.me/{g.me}?start=mf_{g.gid}")])
         result = await post_discuss(bot, g, text, btn_join, photo="mafia_start.jpg")
         if not result and g.discuss_group:
