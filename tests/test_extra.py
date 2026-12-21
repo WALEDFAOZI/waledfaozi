@@ -201,3 +201,19 @@ def test_richtest_is_owner_only_and_reports_telegram_errors():
         await h.say(owner, "/richtest")                          # البيئة التجريبية لا تعرف sendRichMessage: يجب ألا ينهار
         assert len(h.session.calls) > n0 and not any("sendRich" in str(getattr(c, "__api_method__", "")) and False for c in h.session.calls)
     run(go())
+
+
+def test_games_menu_lists_group_games_and_explains_they_need_a_group():
+    async def go():
+        h = Harness()
+        u = h.user(77, "Z")
+        h.db.upsert_user(77, "Z")
+        await h.tap(u, "m:games")
+        mk = h.session.calls[-1].reply_markup
+        datas = [b.callback_data for row in mk.inline_keyboard for b in row]
+        assert {"g:grp:mafia", "g:grp:spy", "g:grp:heist"} <= set(datas)
+        await h.tap(u, "g:grp:mafia")
+        last = h.session.calls[-1]
+        assert "تحتاج قروب" in last.text
+        assert any(b.url and "startgroup" in b.url for row in last.reply_markup.inline_keyboard for b in row)
+    run(go())
