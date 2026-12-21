@@ -2619,3 +2619,7 @@ T["ar"]["mf_kick_bad_reason"] = "اكتب السبب نصًا قصيرًا (حت
 T["en"]["mf_kick_bad_reason"] = "Send the reason as short text (up to 120 chars)."
 T["ar"]["mf_kicked"] = "🚪 <b>تم طرد {name} من اللعبة</b> عن طريق مضيف اللعبة.\n📝 السبب: {reason}"
 T["en"]["mf_kicked"] = "🚪 <b>{name} was kicked from the game</b> by the game host.\n📝 Reason: {reason}"
+T["ar"]["mf_host_panel"] = "🎮 <b>بدأت اللعبة!</b>\n\n🛠 <b>أدوات المضيف</b>\n🚨 <b>زر الطرد للحالات الطارئة فقط</b> (غش أو إفساد اللعبة). لا تستخدمه لأي سبب آخر: سيُعلَن اسم المطرود وسببه للجميع."
+T["en"]["mf_host_panel"] = "🎮 <b>The game has started!</b>\n\n🛠 <b>Host tools</b>\n🚨 <b>The kick button is for emergencies only</b> (cheating or ruining the game). Don't use it for anything else: the kicked player and the reason are announced to everyone."
+T["ar"]["mf_kick_warn"] = "🚨 <b>طرد لاعب — للحالات الطارئة فقط</b>\n\n⚠️ لا تستخدم هذا الزر إلا لسبب جدّي، مثل شخص غشّ أو أفسد اللعبة. الطرد نهائي، ويُعلَن اسم المطرود وسببه للجميع.\n\nاختر اللاعب الذي تريد طرده:"
+T["en"]["mf_kick_warn"] = "🚨 <b>Kick a player — emergencies only</b>\n\n⚠️ Only use this for a serious reason, e.g. someone cheated or ruined the game. It is final, and the name and reason are announced to everyone.\n\nPick the player to kick:"

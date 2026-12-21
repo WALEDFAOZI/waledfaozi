@@ -490,6 +490,11 @@ def test_host_can_kick_a_player_with_a_reason_announced_to_everyone(fast):
             await h.say(u, f"/start mf_{g.gid}")
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night")
+        calls = [c for c in h.session.calls if getattr(c, "chat_id", None) == 1 and type(c).__name__ in ("SendMessage", "SendPhoto")]
+        txt = lambda c: (getattr(c, "text", None) or getattr(c, "caption", None) or "")
+        i_panel = next(i for i, c in enumerate(calls) if "أدوات المضيف" in txt(c))
+        i_role = next(i for i, c in enumerate(calls) if "دورك:" in txt(c))
+        assert i_panel < i_role                                            # لوحة المضيف قبل بطاقة دوره
         await h.tap(users[3], f"mf:kk:{g.gid}")                           # غير المضيف: مرفوض
         assert g.players[4].alive
         await h.tap(users[0], f"mf:kk:{g.gid}")
