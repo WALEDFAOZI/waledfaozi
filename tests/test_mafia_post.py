@@ -64,14 +64,21 @@ def test_host_can_change_the_discussion_post_and_config_shows_both_buttons():
         g = MG.games[CH.id]
         cfg = [c for c in h.session.calls if getattr(c, "chat_id", None) == 5 and "mf:cm:" in str(getattr(c, "reply_markup", ""))]
         assert cfg                                                    # زر «تغيير المنشور» موجود في الإعدادات
-        first = [b for row in cfg[-1].reply_markup.inline_keyboard for b in row][:2]
-        assert first[0].url == g.discuss_url and first[1].callback_data == f"mf:cm:{g.gid}"   # زر الرابط وبجنبه زر التغيير
+        rows = cfg[-1].reply_markup.inline_keyboard
+        i = next(k for k, r in enumerate(rows) if any(b.callback_data == f"mf:cm:{g.gid}" for b in r))
+        assert rows[i][0].url == g.discuss_url                       # زر الرابط وبجنبه زر التغيير
+        assert any(b.callback_data == f"mf:s:{g.gid}" for b in rows[i + 1])   # فوق سطر «ابدأ» مباشرة
         assert g.discuss_url not in (cfg[-1].text or "")              # الرابط لم يعد في النص
         await tap(f"mf:cm:{g.gid}")
         await h.say(owner, "https://t.me/c/1001/88?comment=555")
         assert g.discuss_post == 88 and g.discuss_url.endswith("/88?comment=55599")
+        g.state = "night"                                            # حتى أثناء اللعب يمدي يغيّر مكان النقاش
+        await tap(f"mf:cm:{g.gid}")
+        await h.say(owner, "https://t.me/c/1001/99?comment=777")
+        assert g.discuss_post == 99 and g.vote_comment is None
+        g.state = "lobby"
         await h.say(owner, "https://t.me/c/9999/88?comment=555")      # قناة أخرى: لا تغيير (ولا حالة معلّقة)
-        assert g.discuss_post == 88
+        assert g.discuss_post == 99
     run(go())
 
 

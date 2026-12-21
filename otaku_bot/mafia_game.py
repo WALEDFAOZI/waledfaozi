@@ -701,10 +701,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         rep = t(L, "mf_repeat_btn", n=t(L, "mf_repeat_off") if not g.repeat else f"×{g.repeat}")
         head = lambda key: [btn(t(L, key), f"mf:hd:{g.gid}", style="primary")]        # عنوان قسم: زر بلا فعل
         sp = [btn(("✅ " if r in g.specials else "") + t(L, "mf_r_" + r), f"mf:r:{g.gid}:{r}") for r in SPECIAL_ORDER]
-        rows = []
-        if g.scope == "channel" and g.discuss_url and g.state == "lobby":        # مكان النقاش: رابطه كزر، وبجنبه تغييره
-            rows.append([btn(t(L, "mf_discuss_btn"), url=g.discuss_url), btn(t(L, "mf_change_post_btn"), f"mf:cm:{g.gid}")])
-        rows += [head("mf_cfg_head_roles"),                         # قسم الأدوار أولًا: زرّان فقط (تلقائي / تخصيص)
+        disc = [[btn(t(L, "mf_discuss_btn"), url=g.discuss_url), btn(t(L, "mf_change_post_btn"), f"mf:cm:{g.gid}")]] \
+            if g.scope == "channel" and g.discuss_url else []                    # مكان النقاش: رابطه كزر، وبجنبه تغييره
+        rows = [head("mf_cfg_head_roles"),                         # قسم الأدوار أولًا: زرّان فقط (تلقائي / تخصيص)
                 [btn(t(L, "mf_auto_btn") + (" ✅" if g.auto else ""), f"mf:a:{g.gid}"),
                  btn(t(L, "mf_custom_btn") + ("" if g.auto else " ✅"), f"mf:cu:{g.gid}")]]
         if not g.auto:                                              # التخصيص: عدد المافيا والأدوار تظهر تحت الزر
@@ -719,8 +718,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             rows += times_rows(g)
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
-        if g.state != "lobby":                                  # أثناء اللعب: الإلغاء من هنا فقط
-            return kb([btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
+        if g.state != "lobby":                                  # أثناء اللعب: تغيير مكان النقاش والإلغاء فقط
+            return kb(*disc, [btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
+        rows += disc                                            # فوق سطر البدء مباشرة
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}", style="success"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         return kb(*rows)
 
@@ -2962,8 +2962,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def cb_change_post(c: CallbackQuery, state: FSMContext):
         """المضيف يبدّل منشور النقاش (قبل بدء اللعبة) برابط تعليق في منشور آخر من القناة."""
         L = db.get_lang(c.from_user.id)
-        g = host_game(c, int(c.data.split(":")[2]))
-        if not g or g.scope != "channel" or g.state != "lobby":
+        gid = int(c.data.split(":")[2])
+        g = next((x for x in games.values() if x.gid == gid and x.host_id == c.from_user.id), None)
+        if not g or g.scope != "channel" or g.state == "done" or g.gone:
             await c.answer(t(L, "mf_host_only"), show_alert=True)
             return
         await c.answer()
@@ -2976,7 +2977,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         L = db.get_lang(m.from_user.id)
         data = await state.get_data()
         g = next((x for x in games.values() if x.gid == data.get("gid")), None)
-        if not g or g.host_id != m.from_user.id or g.state != "lobby" or g.scope != "channel":
+        if not g or g.host_id != m.from_user.id or g.state == "done" or g.scope != "channel":
             await state.clear()
             await m.answer(t(L, "mf_host_only"))
             return
@@ -2997,6 +2998,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g.discuss_url = comment_link(ch.username, g.chat_id, post_id, int(f"{comment_id}99"))
         g.discuss_post = post_id
         g.discuss_group = linked
+        g.vote_comment = None                                          # رسالة التصويت القديمة في المنشور السابق
         if linked and comment_id and (g.chat_id, post_id) not in POST_ROOT:
             BOT_ANCHOR[(g.chat_id, post_id)] = (linked, comment_id)
             memory.remember(ctx.db, memory.ANCHOR_KEY, memory.key_of(g.chat_id, post_id), (linked, comment_id))
