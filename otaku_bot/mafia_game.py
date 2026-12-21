@@ -2454,7 +2454,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g = host_game(c, gid)
         return g if g and ctx.is_owner(c.from_user.id) else None
 
-    async def show_forced(c: CallbackQuery, g: Game) -> None:
+    async def show_forced(c: CallbackQuery, g: Game, new: bool = False) -> None:
         L = db.get_lang(c.from_user.id)
         roles = forced_roles_preview(g)
         rows = []
@@ -2462,9 +2462,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
             who = [g.players[u].name for u, rr in g.forced.items() if rr == r and u in g.players]
             label = f"{ICON.get(r, '')} {t(L, 'mf_r_' + r)}" + (f": {', '.join(who)}" if who else "")
             rows.append([btn(("✅ " if who else "") + label[:60], f"mf:fp:{g.gid}:{r}")])
-        rows.append([btn(t(L, "mf_back_cfg"), f"mf:fb:{g.gid}")])
+        rows.append([btn(t(L, "mf_force_close"), f"mf:fb:{g.gid}")])
         try:
-            await c.message.edit_text(t(L, "mf_force_title", n=len(g.players)), parse_mode="HTML", reply_markup=kb(*rows))
+            if new:                                       # رسالة منفصلة عن رسالة الإعدادات
+                await c.message.answer(t(L, "mf_force_title", n=len(g.players)), parse_mode="HTML", reply_markup=kb(*rows))
+            else:
+                await c.message.edit_text(t(L, "mf_force_title", n=len(g.players)), parse_mode="HTML", reply_markup=kb(*rows))
         except TelegramAPIError:
             pass
 
@@ -2475,8 +2478,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.answer(t(db.get_lang(c.from_user.id), "mf_host_only"), show_alert=True)
             return
         await c.answer()
-        g.cfg_msg = c.message.message_id
-        await show_forced(c, g)
+        await show_forced(c, g, new=True)
+
+    @pm.callback_query(F.data.regexp(r"^mf:fv:\d+$"))
+    async def cb_force_view(c: CallbackQuery):
+        g = owner_game(c, int(c.data.split(":")[2]))
+        await c.answer()
+        if g:
+            await show_forced(c, g)
 
     @pm.callback_query(F.data.regexp(r"^mf:fp:\d+:[a-z]+$"))
     async def cb_force_pick(c: CallbackQuery):
@@ -2490,7 +2499,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         ps = list(g.players.values())
         rows = [[btn(("✅ " if g.forced.get(q.uid) == role else "") + q.name[:24], f"mf:fs:{g.gid}:{role}:{q.uid}") for q in ps[i:i + 2]]
                 for i in range(0, len(ps), 2)]
-        rows.append([btn(t(L, "mf_force_clear"), f"mf:fs:{g.gid}:{role}:0"), btn(t(L, "mf_back_cfg"), f"mf:fr:{g.gid}")])
+        rows.append([btn(t(L, "mf_force_clear"), f"mf:fs:{g.gid}:{role}:0"), btn(t(L, "mf_back_cfg"), f"mf:fv:{g.gid}")])
         try:
             await c.message.edit_text(t(L, "mf_force_pick", role=f"{ICON.get(role, '')} {t(L, 'mf_r_' + role)}"), parse_mode="HTML",
                                       reply_markup=kb(*rows))
@@ -2517,8 +2526,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def cb_force_back(c: CallbackQuery):
         g = owner_game(c, int(c.data.split(":")[2]))
         await c.answer()
+        try:
+            await c.message.delete()
+        except TelegramAPIError:
+            pass
         if g:
-            await push_config(c.bot, g)
+            await push_config(c.bot, g)                   # يحدّث عدد الأدوار المعيّنة في زر الإعدادات
 
     @pm.callback_query(F.data.regexp(r"^mf:cu:\d+$"))
     async def cb_custom(c: CallbackQuery):
