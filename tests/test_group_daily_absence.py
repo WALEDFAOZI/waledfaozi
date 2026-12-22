@@ -123,3 +123,26 @@ def test_group_daily_has_no_admin_hint_and_replies_to_last_channel_post():
         assert "/gdaily" not in c.text
         assert c.reply_parameters and c.reply_parameters.message_id == 77
     run(go())
+
+
+def test_gpost_command_sets_the_post_the_daily_question_replies_to():
+    async def go():
+        from aiogram.types import User
+        h = Harness()
+        seed_question(h)
+        h.db.touch_group(-4001, "A")
+        adm = h.user(7, "Adm")
+        h.db.add_admin(7)
+        base = Message(message_id=300, date=dt.datetime.now(), chat=GROUP, from_user=adm, text="/gpost",
+                       entities=[MessageEntity(type="bot_command", offset=0, length=6)])
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=base))              # بلا ردّ: يشرح
+        assert h.db.get_setting("gdlast:-4001") is None
+        rep = base.model_copy(update={"message_id": 301, "reply_to_message": Message(message_id=88, date=dt.datetime.now(), chat=GROUP, text="منشور")})
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=rep))
+        assert h.db.get_setting("gdlast:-4001") == "88"
+        assert await group_daily.post_due(h.bot, h.db, _noon_mecca_day()) == 1
+        c = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and "سؤال اليوم" in (getattr(c, "text", "") or "")][-1]
+        assert c.reply_parameters and c.reply_parameters.message_id == 88
+    run(go())
