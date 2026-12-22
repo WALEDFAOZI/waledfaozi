@@ -22,7 +22,7 @@ query($page:Int){Page(page:$page, perPage:50){
   }}}
 """
 
-SOURCE_TIMEOUT = 50      # أقصى وقت لكل مصدر (ثواني) — فشل سريع بدل الانتظار الطويل
+SOURCE_TIMEOUT = 85      # أقصى وقت لكل مصدر (ثواني) — فشل سريع بدل الانتظار الطويل
 
 Post = Callable[[str, dict], Awaitable[dict]]
 Get = Callable[[str], Awaitable[dict]]
@@ -65,11 +65,14 @@ def _ok(name: str, image: str | None) -> bool:
                 and "default" not in image and "questionmark" not in image)
 
 
-async def fetch_anilist(post: Post = default_post, pages: int = 10) -> list[Char]:
+async def fetch_anilist(post: Post = default_post, pages: int = 30) -> list[Char]:
     out: list[Char] = []
     for page in range(1, pages + 1):
         data = await post(ANILIST_URL, {"query": QUERY, "variables": {"page": page}})
-        for c in data["data"]["Page"]["characters"]:
+        page_chars = data["data"]["Page"]["characters"]
+        if not page_chars:                 # انتهت الصفحات
+            break
+        for c in page_chars:
             name, img = _clean(c["name"]["full"] or ""), (c.get("image") or {}).get("large")
             nodes = (c.get("media") or {}).get("nodes") or []
             media = None
@@ -82,10 +85,12 @@ async def fetch_anilist(post: Post = default_post, pages: int = 10) -> list[Char
     return out
 
 
-async def fetch_jikan(get: Get = default_get, pages: int = 16) -> list[Char]:
+async def fetch_jikan(get: Get = default_get, pages: int = 40) -> list[Char]:
     out: list[Char] = []
     for page in range(1, pages + 1):
         data = await get(JIKAN_URL.format(page=page))
+        if not data["data"]:               # انتهت الصفحات
+            break
         for c in data["data"]:
             name, img = _clean(c.get("name") or ""), ((c.get("images") or {}).get("jpg") or {}).get("image_url")
             if _ok(name, img):
@@ -106,7 +111,7 @@ def _dedupe(chars: list[Char]) -> list[Char]:
     return out
 
 
-def build_questions(chars: list[Char], source: str, limit: int = 800,
+def build_questions(chars: list[Char], source: str, limit: int = 1500,
                     rng: random.Random | None = None) -> list[dict]:
     rng = rng or random.Random(7)
     chars = _dedupe(chars)[:limit]
@@ -139,7 +144,7 @@ def build_questions(chars: list[Char], source: str, limit: int = 800,
     return out
 
 
-async def fetch_image_questions(limit: int = 800, post: Post = default_post,
+async def fetch_image_questions(limit: int = 1500, post: Post = default_post,
                                 get: Get = default_get) -> tuple[list[dict], str]:
     """يجرّب AniList ثم Jikan. يرفع Exception برسالة واضحة إن فشل الاثنان."""
     errors = []

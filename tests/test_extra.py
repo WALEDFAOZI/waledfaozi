@@ -86,7 +86,8 @@ def fake_anilist_post(n_pages=10):
         chars.append(page_chars)
 
     async def post(url, payload):
-        return {"data": {"Page": {"characters": chars[payload["variables"]["page"] - 1]}}}
+        i = payload["variables"]["page"] - 1
+        return {"data": {"Page": {"characters": chars[i] if i < len(chars) else []}}}
     return post
 
 
