@@ -56,6 +56,16 @@ def enabled_chats(db) -> list[int]:
 LASTPOST = "gdlast:{chat}"      # آخر نسخة منشور قناة في مجموعة التعليقات
 
 
+def _last_from_memory(db, chat: int) -> str | None:
+    """احتياطي: آخر نسخة منشور وصلت هذه المجموعة وبقيت في ذاكرة المافيا (يومًا واحدًا)."""
+    try:
+        from . import memory
+        ids = [int(v[1]) for v in memory.recall(db, memory.POST_ROOT_KEY).values() if v and int(v[0]) == chat]
+        return str(max(ids)) if ids else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] | None:
     q = pick(db, chat_id, day, L)
     if not q:
@@ -84,7 +94,7 @@ async def post_due(bot: Bot, db, now: float | None = None) -> int:
         if not msg:
             continue
         try:
-            last = db.get_setting(LASTPOST.format(chat=chat))
+            last = db.get_setting(LASTPOST.format(chat=chat)) or _last_from_memory(db, chat)
             rp = ReplyParameters(message_id=int(last), allow_sending_without_reply=True) if last else None
             await bot.send_message(chat, msg[0], parse_mode="HTML", reply_markup=msg[1], reply_parameters=rp)
             sent += 1

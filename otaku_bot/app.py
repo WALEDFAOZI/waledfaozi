@@ -81,6 +81,9 @@ class Guard(BaseMiddleware):
                 log.warning("late update: delivered %.1fs after it was sent (polling/network/Conflict delay, not handler speed): %s",
                             age, getattr(event, "text", None))
         try:
+            if self.ctx is not None and getattr(event, "is_automatic_forward", False) and getattr(event, "chat", None) is not None:
+                from .group_daily import LASTPOST            # نسخة منشور القناة في مجموعة التعليقات: نحفظها قبل أي موجّه (لا يبتلعها موجّه آخر)
+                self.ctx.db.set_setting(LASTPOST.format(chat=event.chat.id), str(event.message_id))
             u = getattr(event, "from_user", None)
             if u is not None and self.ctx is not None and not u.is_bot:
                 db_ = self.ctx.db
