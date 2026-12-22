@@ -110,6 +110,7 @@ class Game:
     last_call_sent: bool = False      # أُرسل تنبيه «باقي دقيقة» في التعليقات
     tally_plain: str | None = None    # الحصيلة بلا أسماء المصوّتين (لرسالة التعادل: كي لا يُكشف القاضي)
     tally_text: str | None = None     # حصيلة الأصوات تُدمج مع رسالة الحكم في تعليقات القناة
+    force_sent: bool = False          # رسالة «تحديد الأدوار» للمالك أُرسلت بعد رسالة الإعدادات
     panel: bool = False               # لوحة المضيف بعد البدء (طرد/إلغاء) أُرسلت في رسالة جديدة قبل بطاقات الأدوار
     forced: dict = field(default_factory=dict)      # المالك: uid -> دور يُعيَّن له قبل التوزيع
     role_pref: dict = field(default_factory=dict)   # لاعب مميّز -> رغبة الدور (فريق أو دور) قبل التوزيع
@@ -714,8 +715,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
             rows += [[btn("➖", f"mf:k:{g.gid}:-"), btn(t(L, "mf_killers_btn", k=g.killers), f"mf:k:{g.gid}:0"),
                       btn("➕", f"mf:k:{g.gid}:+")],
                      sp[:3], sp[3:6], sp[6:]]
-        if g.state == "lobby" and ctx.is_owner(g.host_id):          # حساب المالك: تحديد أدوار لاعبين بأعينهم
-            rows.append([btn(t(L, "mf_force_btn") + (f" ({len(g.forced)})" if g.forced else ""), f"mf:fr:{g.gid}")])
         rows += [
                 head("mf_cfg_head_general"),                        # ثم الإعدادات العامة
                 [btn("➖", f"mf:rp:{g.gid}:-"), btn(rep, f"mf:rp:{g.gid}:0"), btn("➕", f"mf:rp:{g.gid}:+")]]
@@ -746,6 +745,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         try:
             m = await bot.send_message(g.host_id, config_text(g), parse_mode="HTML", reply_markup=with_rows(config_markup(g), back))
             g.cfg_msg = m.message_id
+            if g.state == "lobby" and not g.force_sent and ctx.is_owner(g.host_id):
+                g.force_sent = True
+                await send_forced(bot, g)                         # حساب المالك: رسالة منفصلة بعد الإعدادات
         except TelegramAPIError:
             await show(bot, g, t(g.lang, "mf_host_dm_missing", me=g.me), None)
 
@@ -2478,8 +2480,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
         g = host_game(c, gid)
         return g if g and ctx.is_owner(c.from_user.id) else None
 
-    async def show_forced(c: CallbackQuery, g: Game, new: bool = False) -> None:
-        L = db.get_lang(c.from_user.id)
+    def forced_view(g: Game, L: str):
         roles = forced_roles_preview(g)
         rows = []
         for r in roles:
@@ -2487,11 +2488,23 @@ def build_mafia_router(ctx: Ctx) -> Router:
             label = f"{ICON.get(r, '')} {t(L, 'mf_r_' + r)}" + (f": {', '.join(who)}" if who else "")
             rows.append([btn(("✅ " if who else "") + label[:60], f"mf:fp:{g.gid}:{r}")])
         rows.append([btn(t(L, "mf_force_close"), f"mf:fb:{g.gid}")])
+        return t(L, "mf_force_title", n=len(g.players)), kb(*rows)
+
+    async def send_forced(bot: Bot, g: Game) -> None:
+        text, markup = forced_view(g, db.get_lang(g.host_id))
+        try:
+            await bot.send_message(g.host_id, text, parse_mode="HTML", reply_markup=markup)
+        except TelegramAPIError:
+            pass
+
+    async def show_forced(c: CallbackQuery, g: Game, new: bool = False) -> None:
+        L = db.get_lang(c.from_user.id)
+        text, markup = forced_view(g, L)
         try:
             if new:                                       # رسالة منفصلة عن رسالة الإعدادات
-                await c.message.answer(t(L, "mf_force_title", n=len(g.players)), parse_mode="HTML", reply_markup=kb(*rows))
+                await c.message.answer(text, parse_mode="HTML", reply_markup=markup)
             else:
-                await c.message.edit_text(t(L, "mf_force_title", n=len(g.players)), parse_mode="HTML", reply_markup=kb(*rows))
+                await c.message.edit_text(text, parse_mode="HTML", reply_markup=markup)
         except TelegramAPIError:
             pass
 

@@ -383,10 +383,10 @@ def test_owner_can_force_roles_and_non_owner_cannot(fast):
         for u in others:
             h.db.upsert_user(u.id, u.first_name)
             await h.say(u, f"/start mf_{g.gid}")
-        before = len([c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == 1])
-        await ptap(h, owner, f"mf:fr:{g.gid}")
         sent = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == 1]
-        assert len(sent) == before + 1 and "تحديد الأدوار" in sent[-1].text                   # رسالة منفصلة جديدة
+        fm = [c for c in sent if "تحديد الأدوار" in (c.text or "")]
+        assert len(fm) == 1 and "mf:fp:" in str(fm[0].reply_markup)                          # تصل لوحدها بعد رسالة الإعدادات
+        assert not any("mf:fr:" in str(getattr(c, "reply_markup", "")) for c in h.session.calls)
         await ptap(h, owner, f"mf:fs:{g.gid}:detective:5")
         await ptap(h, owner, f"mf:fs:{g.gid}:doctor:6")
         assert g.forced == {5: "detective", 6: "doctor"}
