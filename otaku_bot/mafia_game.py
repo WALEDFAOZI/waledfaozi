@@ -723,9 +723,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
             rows += times_rows(g)
         rows.append([btn(t(L, "mf_showvotes_btn") + (" ✅" if g.show_votes else " ❌"), f"mf:sv:{g.gid}")])
         rows.append([btn(t(L, "mf_hostquiet_btn_off" if g.host_quiet else "mf_hostquiet_btn_on"), f"mf:hq:{g.gid}")])
-        if g.state != "lobby" or g.panel:                       # أثناء اللعب: تغيير مكان النقاش وطرد لاعب والإلغاء فقط
+        if g.state != "lobby" or g.panel:                       # أثناء اللعب: تغيير مكان النقاش وطرد لاعب فقط (بلا إلغاء)
             kick = [[btn(t(L, "mf_kick_btn"), f"mf:kk:{g.gid}")]]
-            return kb(*disc, *kick, [btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
+            return kb(*disc, *kick)
         rows += disc                                            # فوق سطر البدء مباشرة
         rows.append([btn(t(L, "mf_start"), f"mf:s:{g.gid}", style="success"), btn(t(L, "mf_cancel"), f"mf:x:{g.gid}", style="danger")])
         return kb(*rows)

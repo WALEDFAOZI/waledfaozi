@@ -190,7 +190,7 @@ def test_leaving_mid_game_counts_as_elimination_and_cancel_works():
         assert await wait_until(lambda: g.state == "night")
         await gtap(h, users[2], f"mf:l:{g.gid}")                          # يحاول الانسحاب أثناء اللعب: مرفوض
         assert g.players[3].alive
-        await h.tap(users[0], f"mf:x:{g.gid}")                            # المضيف يلغي من خاصه
+        await h.tap(users[0], f"mf:x:{g.gid}")                            # زر قديم: ما يزال يعمل
         assert await wait_until(lambda: GROUP.id not in MG.games, 5)
         assert any("أُلغيت" in x for x in group_texts(h))
     run(go())
