@@ -246,3 +246,34 @@ def test_saved_photo_id_is_dropped_when_the_image_file_changes(tmp_path, monkeyp
     assert P.get("x.jpg") is None                         # المعرّف القديم يُهمل فتُرفع الصورة الجديدة
     P._FID.clear()
     P._db[0] = None
+
+
+def test_auto_fetch_images_runs_once_per_rev(monkeypatch):
+    from otaku_bot import app as APP
+    h = Harness()
+    told = []
+
+    async def nosleep0(_):
+        return None
+    monkeypatch.setattr(anilist.asyncio, "sleep", nosleep0)
+    chars = run(anilist.fetch_anilist(fake_anilist_post(), 10))
+    qs0 = anilist.build_questions(chars, "anilist", 100)
+
+    async def fake_fetch(**kw):
+        return qs0, "AniList"
+
+    async def nosleep(_):
+        return None
+
+    async def tell(bot, ctx, text):
+        told.append(text)
+    monkeypatch.setattr(anilist.asyncio, "sleep", nosleep)
+    monkeypatch.setattr(APP.asyncio, "sleep", nosleep)
+    monkeypatch.setattr(anilist, "fetch_image_questions", lambda **kw: fake_fetch())
+    monkeypatch.setattr(APP, "_tell_owners", tell)
+    ctx = type("C", (), {"db": h.db})()
+    run(APP.auto_fetch_images(None, ctx))
+    assert h.db.get_setting("img_fetch_rev") == APP.IMG_FETCH_REV and any("جلبت تلقائيًا" in x for x in told)
+    told.clear()
+    run(APP.auto_fetch_images(None, ctx))                      # نفس النسخة: لا جلب ثانٍ
+    assert not told

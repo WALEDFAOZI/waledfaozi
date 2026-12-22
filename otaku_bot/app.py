@@ -168,6 +168,28 @@ def build_dispatcher(ctx: Ctx) -> Dispatcher:
     return dp
 
 
+IMG_FETCH_REV = "2"          # يُرفع عند تغيير حجم الجلب فيُعاد الجلب تلقائيًا بعد التحديث
+
+
+async def auto_fetch_images(bot: Bot, ctx: Ctx, delay: float = 60) -> None:
+    """بعد رفع تحديث جديد: يجلب شخصيات أسئلة الصور تلقائيًا مرة واحدة لكل نسخة جلب (وإن فشل يعيد المحاولة عند التشغيل التالي)."""
+    from . import anilist
+    db = ctx.db
+    if db.get_setting("img_fetch_rev") == IMG_FETCH_REV:
+        return
+    await asyncio.sleep(delay)                          # بعد استقرار البوت
+    try:
+        qs, src = await anilist.fetch_image_questions()
+        n = db.upsert_questions(qs)
+        db.set_setting("img_fetch_rev", IMG_FETCH_REV)
+        await _tell_owners(bot, ctx, f"🖼 جلبت تلقائيًا {n} سؤال صورة من {src} بعد التحديث.")
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        log.warning("auto image fetch failed: %s", e)
+        await _tell_owners(bot, ctx, f"⚠️ فشل الجلب التلقائي لأسئلة الصور: {str(e)[:300] or 'انتهت المهلة'}\nسأعيد المحاولة عند التشغيل القادم، أو اجلبها يدويًا من لوحة المالك.")
+
+
 async def start_chess_web(bot: Bot, ctx: Ctx) -> None:
     """يشغّل خادم صفحة الشطرنج بجانب البوت. المنفذ من WEB_PORT (الافتراضي 8080)."""
     import os
@@ -291,6 +313,7 @@ async def run(settings: Settings) -> None:
     ctx.tasks.append(asyncio.create_task(reminder_loop(bot, ctx)))   # تذكير يومي اختياري
     from .weekly import weekly_loop
     ctx.tasks.append(asyncio.create_task(weekly_loop(bot, ctx)))   # أسبوعيات المجموعات (كل أحد)
+    ctx.tasks.append(asyncio.create_task(auto_fetch_images(bot, ctx)))   # جلب أسئلة الصور تلقائيًا بعد التحديث
     ctx.tasks.append(asyncio.create_task(backup_loop(bot, ctx)))   # نسخة احتياطية أسبوعية تلقائية
     dp = build_dispatcher(ctx)
     await dp.start_polling(
