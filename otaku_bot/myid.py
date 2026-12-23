@@ -18,7 +18,7 @@ from .ctx import Ctx
 from .html_util import esc
 from .quiz import title_for
 
-COOLDOWN = 30 * 60
+COOLDOWN = 10 * 60
 _BG: set = set()
 CHALLENGE_SECS = 60                # زر «تحدّني» يعمل دقيقة واحدة فقط
 WORDS = {"ايديي", "أيديي", "ايدي", "أيدي", "ايديه", "my id", "myid"}
