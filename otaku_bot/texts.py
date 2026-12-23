@@ -2679,3 +2679,7 @@ T["en"]["mf_help_long"] = (
 "<i>Roles are secret, don't reveal yours!</i>")
 T["ar"]["mf_seer_team"] = "📢 <b>إعلان لجميع المافيا</b>\n🧿 العرّاف كشف <b>{name}</b> وكان دوره: <b>{role}</b>"
 T["en"]["mf_seer_team"] = "📢 <b>Announcement to all mafia</b>\n🧿 The Seer revealed <b>{name}</b> and their role was: <b>{role}</b>"
+T["ar"]["mf_team_kill"] = "🔪 القاتل <b>{name}</b> اختار أن يقتل <b>{target}</b>."
+T["en"]["mf_team_kill"] = "🔪 The killer <b>{name}</b> chose to kill <b>{target}</b>."
+T["ar"]["mf_team_silence"] = "🤐 المُسكِت <b>{name}</b> اختار أن يسكّت <b>{target}</b>."
+T["en"]["mf_team_silence"] = "🤐 The Silencer <b>{name}</b> chose to silence <b>{target}</b>."

@@ -575,7 +575,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def announce_killer_pick(bot: Bot, g: Game, picker, target: int) -> None:
         """أول قاتل اختار: الباقون يعرفون الضحية، وتختفي أزرار اختيارهم."""
         for q in alive_players(g):
-            if not can_kill(g, q) or q.uid == picker.uid:
+            if q.uid == picker.uid or not M.is_mafia(q.role):
+                continue
+            if not can_kill(g, q):                                 # مافيا لا يقتل الآن (مُسكِت/عرّاف/زعيم): يعرف فقط
+                await dm(bot, q.uid, t(db.get_lang(q.uid), "mf_team_kill", name=esc(picker.name), target=esc(g.players[target].name)))
                 continue
             saved = g.killer_msgs.get(q.uid)
             if saved:
@@ -3100,7 +3103,12 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if target and (not tp or not tp.alive):
                 await c.answer(t(L, "mf_bad_target"), show_alert=True)
                 return
+            changed = g.night_actions.get("silence") != target
             g.night_actions["silence"] = target
+            if target and changed:                            # بقية المافيا يعرفون فورًا
+                for q in alive_players(g):
+                    if q.uid != p.uid and M.is_mafia(q.role):
+                        await dm(c.bot, q.uid, t(db.get_lang(q.uid), "mf_team_silence", name=esc(p.name), target=esc(tp.name)))
             await c.answer(t(L, "mf_jr_hold") if not target else t(L, "mf_pick_saved", name=esc(tp.name)[:20]), show_alert=True)
             return
         if role == "sniper":                                  # 0 = لا أطلق هذه الليلة
