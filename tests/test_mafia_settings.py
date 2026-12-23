@@ -384,6 +384,10 @@ def test_owner_can_force_roles_and_non_owner_cannot(fast):
             h.db.upsert_user(u.id, u.first_name)
             await h.say(u, f"/start mf_{g.gid}")
         sent = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == 1]
+        from test_mafia_game import wait_until
+        def upd():
+            return [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and c.chat_id == 1 and "المنضمون الآن: <b>8" in (c.text or "")]
+        assert await wait_until(lambda: bool(upd()), 8)                                       # العدد يتحدّث مع الانضمام
         fm = [c for c in sent if "تحديد الأدوار" in (c.text or "")]
         assert len(fm) == 1 and "mf:fp:" in str(fm[0].reply_markup)                          # تصل لوحدها بعد رسالة الإعدادات
         assert not any("mf:fr:" in str(getattr(c, "reply_markup", "")) for c in h.session.calls)

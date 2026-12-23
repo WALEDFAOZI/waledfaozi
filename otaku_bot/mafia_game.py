@@ -110,6 +110,8 @@ class Game:
     last_call_sent: bool = False      # أُرسل تنبيه «باقي دقيقة» في التعليقات
     tally_plain: str | None = None    # الحصيلة بلا أسماء المصوّتين (لرسالة التعادل: كي لا يُكشف القاضي)
     tally_text: str | None = None     # حصيلة الأصوات تُدمج مع رسالة الحكم في تعليقات القناة
+    force_msg: int = 0                # رقم رسالة «تحديد الأدوار» عند المالك (لتحديث عدد المنضمين)
+    force_n: int = 0
     force_sent: bool = False          # رسالة «تحديد الأدوار» للمالك أُرسلت بعد رسالة الإعدادات
     panel: bool = False               # لوحة المضيف بعد البدء (طرد/إلغاء) أُرسلت في رسالة جديدة قبل بطاقات الأدوار
     forced: dict = field(default_factory=dict)      # المالك: uid -> دور يُعيَّن له قبل التوزيع
@@ -787,6 +789,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 g.dirty = False
                 last = now
                 await lobby_edit(bot, g, lobby_text(g, math.ceil(left)), lobby_markup(g))
+                await refresh_forced(bot, g)
             await asyncio.sleep(0.5)
 
     # ── الليل ─────────────────────────────────────────────
@@ -2493,7 +2496,19 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def send_forced(bot: Bot, g: Game) -> None:
         text, markup = forced_view(g, db.get_lang(g.host_id))
         try:
-            await bot.send_message(g.host_id, text, parse_mode="HTML", reply_markup=markup)
+            m = await bot.send_message(g.host_id, text, parse_mode="HTML", reply_markup=markup)
+            g.force_msg, g.force_n = m.message_id, len(g.players)
+        except TelegramAPIError:
+            pass
+
+    async def refresh_forced(bot: Bot, g: Game) -> None:
+        """انضم أو خرج لاعب: تُعدَّل رسالة تحديد الأدوار (العدد والأدوار المتاحة) في مكانها."""
+        if not g.force_msg or g.force_n == len(g.players):
+            return
+        g.force_n = len(g.players)
+        text, markup = forced_view(g, db.get_lang(g.host_id))
+        try:
+            await bot.edit_message_text(text, chat_id=g.host_id, message_id=g.force_msg, parse_mode="HTML", reply_markup=markup)
         except TelegramAPIError:
             pass
 
@@ -2563,6 +2578,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
     async def cb_force_back(c: CallbackQuery):
         g = owner_game(c, int(c.data.split(":")[2]))
         await c.answer()
+        if g:
+            g.force_msg = 0
         try:
             await c.message.delete()
         except TelegramAPIError:
