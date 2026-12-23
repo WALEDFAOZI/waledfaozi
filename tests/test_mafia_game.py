@@ -206,7 +206,7 @@ def test_help_deep_link_sends_full_explanation_in_private():
         msgs = dms_to(h, user.id)
         assert msgs, "شرح اللعبة لازم يوصل في الخاص"
         text = msgs[-1].text
-        assert "طريقة اللعب" in text and "الهدف" in text and "الليل" in text
+        assert "شرح بسيط" in text and "الفكرة" in text and "الليل" in text
         assert len(text) <= 4096
     run(go())
 
