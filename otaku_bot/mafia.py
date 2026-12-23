@@ -176,7 +176,7 @@ def resolve_night(roles: dict[int, str], alive: set[int], night: Night) -> Resul
         det = (night.check, seen_team(roles[night.check]))
     shot = None
     sniper_dead: list[int] = []
-    if night.snipe is not None and night.sniper is not None and night.snipe in alive:
+    if night.snipe is not None and night.sniper is not None and night.snipe in alive and night.sniper not in victims:   # قُتل القناص هذه الليلة: لا رصاصة
         tgt = night.snipe
         if tgt in protected:                                  # الطبيب يحمي من الرصاصة أيضًا: الرصاصة تضيع
             shot = (night.sniper, tgt, "saved")
