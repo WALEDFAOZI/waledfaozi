@@ -995,7 +995,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             if any(p.role == "judge" for p in g.players.values()):       # كان في اللعبة قاضٍ وقد مات
                 g.judge_note = "mf_no_judge"
             return None
-        text = t(L, "mf_judge_back")                                      # الخبر لا يذكر اسم القاضي
+        tied_names = " ⚖️ ".join(f"<b>{esc(g.players[u].name)}</b>" for u in tied)
+        text = t(L, "mf_judge_back", names=tied_names)                    # الخبر يذكر المتعادلين ولا يذكر اسم القاضي
         tally = g.tally_text                                              # للقاضي (خاص): بأسماء المصوّتين إن كانت ظاهرة
         pub_tally = g.tally_plain                                         # للعلن: أعداد فقط، فلا يُربط صوت بالقاضي
         if not g.show_votes:

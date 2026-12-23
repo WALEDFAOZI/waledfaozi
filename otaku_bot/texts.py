@@ -2493,7 +2493,7 @@ for _k, _ar, _en in (
 for _k, _ar, _en in (
     ("mf_r_judge", "القاضي", "Judge"),
     ("mf_desc_judge", "⚖️ أنت القاضي، من المواطنين. لا قدرة لك ليلًا. إذا تعادل لاعبان أو أكثر على الأعلى أصواتًا (أو لاعب مع «تخطّي»)، يرجع الحكم إليك: تصلك رسالة خاصة تختار فيها من يُطرد، أو تتجاهل فلا يُطرد أحد. إن مت قبل التعادل فلا حكم بعدك.", "⚖️ You're the Judge, on the citizens' side. No night power. If two or more players tie for the most votes (or a player ties with «Skip»), the verdict comes back to you: you get a private message to choose who is expelled, or ignore it and nobody is expelled. If you die first, nobody breaks ties."),
-    ("mf_judge_back", "⚖️ <b>「 تعادل الأصوات! 」</b>\nتعادلت الأصوات على الأعلى، فرجع الحكم إلى <b>القاضي</b>… يقدر أن يحكم أو يتجاهل.", "⚖️ <b>「 Tied vote! 」</b>\nThe votes tied at the top, so the verdict goes back to the <b>Judge</b>… who may rule or ignore it."),
+    ("mf_judge_back", "⚖️ <b>「 تعادل الأصوات! 」</b>\nتعادلت الأصوات على الأعلى بين:\n{names}\n\nفرجع الحكم إلى <b>القاضي</b>… عليه أن يحكم بين هؤلاء، أو يتجاهل فلا يُطرد أحد.", "⚖️ <b>「 Tied vote! 」</b>\nThe votes tied at the top between:\n{names}\n\nSo the verdict goes back to the <b>Judge</b>… who must rule between them, or ignore it and nobody is expelled."),
     ("mf_judge_dm", "⚖️ <b>「 رجع الحكم إليك 」</b>\nتعادل هؤلاء على الأعلى أصواتًا. اختر من يُطرد، أو تجاهل فلا يُطرد أحد. إن لم تختر يُعتبر تجاهلًا:", "⚖️ <b>「 The verdict is yours 」</b>\nThese players tied for the most votes. Choose who is expelled, or ignore and nobody is. No choice counts as ignoring:"),
     ("mf_judge_skip", "تجاهل الحكم", "Ignore"),
     ("mf_judge_saved", "تم تسجيل حكمك", "Your verdict is recorded"),
