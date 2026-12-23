@@ -6,7 +6,7 @@ import logging
 import time
 
 from aiogram import F, Router
-from aiogram.types import Message
+from aiogram.types import BufferedInputFile, Message
 
 from urllib.parse import quote
 
@@ -183,19 +183,19 @@ def build_myid_router(ctx: Ctx) -> Router:
         markup = kb([x for x in (challenge, share_btn) if x]) if (challenge or share_btn) else None   # مختصرة وجنب بعض
         sent = None
         try:
-            fid = None
-            try:                                                 # الصورة المثبّتة فعلًا (الحالية في الحساب)، لا أول صورة في السجل
+            try:                                                 # الصورة الحالية للحساب: معرّف صورة الملف الشخصي لا يصلح للإرسال مباشرة، فننزّلها ونرفعها
                 chat = await m.bot.get_chat(target.id)
                 if chat.photo:
-                    fid = chat.photo.big_file_id
+                    buf = await m.bot.download(chat.photo.big_file_id)
+                    if buf is not None:
+                        sent = await m.reply_photo(BufferedInputFile(buf.read(), "photo.jpg"), caption=text,
+                                                   parse_mode="HTML", reply_markup=markup)
             except Exception:  # noqa: BLE001  (لم يبدأ البوت أو الخصوصية): نرجع لسجل الصور
-                fid = None
-            if fid is None:
+                sent = None
+            if sent is None:
                 photos = await m.bot.get_user_profile_photos(target.id, limit=1)
                 if photos.total_count:
-                    fid = photos.photos[0][-1].file_id
-            if fid:
-                sent = await m.reply_photo(fid, caption=text, parse_mode="HTML", reply_markup=markup)
+                    sent = await m.reply_photo(photos.photos[0][-1].file_id, caption=text, parse_mode="HTML", reply_markup=markup)
         except Exception:  # noqa: BLE001  (لا صورة ظاهرة/خصوصية: نرسل النص)
             sent = None
         if sent is None:
