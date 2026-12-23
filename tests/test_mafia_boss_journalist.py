@@ -216,6 +216,12 @@ def test_silencer_blocks_target_from_voting_and_can_silence_self():
         assert any("المُسكِت" in (c.text or "") for c in dms_to(h, sil))
         await h.tap(by[killer], f"mf:n:{g.gid}:killer:{victim}")
         await h.tap(by[sil], f"mf:n:{g.gid}:silence:{target}")
+        boss = next(u for u, r in roles.items() if r == "boss") if "boss" in roles.values() else None
+        assert any("اختار أن يقتل" in (c.text or "") and g.players[victim].name in c.text for c in dms_to(h, sil))     # المُسكِت يعرف ضحية القاتل فورًا
+        mates = [u for u, r in roles.items() if r in ("killer", "boss") and u != killer]
+        if mates:
+            assert any("اختار أن يسكّت" in (c.text or "") and g.players[target].name in c.text for c in dms_to(h, mates[0]))   # والقاتل يعرف من سُكِّت
+        assert not any("اختار أن" in (c.text or "") for c in dms_to(h, victim))
         assert await wait_until(lambda: g.voting), g.state
         assert g.silenced == target
         assert any("تم تسكيتك" in ((c.text or "") + (getattr(c, "caption", None) or "")) for c in dms_to(h, target))
