@@ -44,3 +44,12 @@ def test_auto_config_always_has_a_doctor_from_eight_players():
     for n in range(8, 16):
         _, specials = M.auto_config(n)
         assert "doctor" in specials
+
+
+def test_sniper_killed_by_mafia_the_same_night_does_not_shoot():
+    roles = {1: "killer", 2: "sniper", 3: "citizen", 4: "citizen", 5: "doctor"}
+    alive = set(roles)
+    r = M.resolve_night(roles, alive, M.Night(kills=[2], snipe=3, sniper=2))
+    assert r.victims == [2] and r.sniper is None and r.sniper_dead == []          # لا رصاصة طائشة ولا موت المواطن
+    r = M.resolve_night(roles, alive, M.Night(kills=[2], protect={"doctor": 2}, snipe=3, sniper=2))
+    assert r.sniper == (2, 3, "citizen")                                          # إن حماه الطبيب يطلق كالمعتاد
