@@ -1812,6 +1812,10 @@ def build_mafia_router(ctx: Ctx) -> Router:
                                 Lp = db.get_lang(p.uid)
                                 await dm(bot, p.uid, t(Lp, "mf_seer_res", name=esc(g.players[sid].name), role=t(Lp, "mf_r_" + srole)),
                                          photo="seer_result.jpg")
+                        for q in alive_players(g):                 # إعلان لباقي فريق المافيا في الخاص
+                            if M.is_mafia(q.role) and q.role != "seer" and (g.gid, q.uid) not in MUTED:
+                                Lq = db.get_lang(q.uid)
+                                await dm(bot, q.uid, t(Lq, "mf_seer_team", name=esc(g.players[sid].name), role=t(Lq, "mf_r_" + srole)))
                     if res.journal_beaten and journalist_ready(g):   # المافيا سبقته على هدفه: لا إعلان وتبقى قدرته لليلة قادمة
                         for p in alive_players(g):
                             if p.role == "journalist":

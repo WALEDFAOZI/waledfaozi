@@ -51,6 +51,9 @@ def test_seer_sees_a_citizen_role_and_shaman_brings_back_the_night_victim():
         assert await wait_until(lambda: g.round == 2 and g.state == "night", 40)
         assert any("الرؤيا" in x and seen.name in x and "مواطن" in x for x in [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls if getattr(c, "chat_id", None) == seer.uid])
         assert victim.uid in g.night_dead and not victim.alive
+        dmtxt = lambda uid: [(getattr(c, "text", None) or getattr(c, "caption", None) or "") for c in h.session.calls if getattr(c, "chat_id", None) == uid]
+        assert any("إعلان لجميع المافيا" in x and seen.name in x for x in dmtxt(killer.uid))     # رفاق العرّاف يعلمون
+        assert not any("إعلان لجميع المافيا" in x for x in dmtxt(doctor.uid))                    # والمواطنون لا
         # الليلة 2: الشامان يعيد القتيل (بتأكيد)، والمافيا تضرب مواطنًا آخر
         await h.tap(by[killer.uid], f"mf:n:{g.gid}:killer:{citizens[2].uid}")
         await h.tap(by[shaman.uid], f"mf:n:{g.gid}:shaman:{victim.uid}")

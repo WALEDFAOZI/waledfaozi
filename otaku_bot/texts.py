@@ -2677,3 +2677,5 @@ T["en"]["mf_help_long"] = (
 "⚙️ The host can change roles and timings in settings.\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles are secret, don't reveal yours!</i>")
+T["ar"]["mf_seer_team"] = "📢 <b>إعلان لجميع المافيا</b>\n🧿 العرّاف كشف <b>{name}</b> وكان دوره: <b>{role}</b>"
+T["en"]["mf_seer_team"] = "📢 <b>Announcement to all mafia</b>\n🧿 The Seer revealed <b>{name}</b> and their role was: <b>{role}</b>"
