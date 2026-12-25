@@ -29,12 +29,16 @@ TXT = {
            "first_right": "✅ صح وأنت الأسرع! +{pts} نقطة", "wrong": "❌ إجابتك غلط. حاول غدًا!", "again": "أجبت على سؤال اليوم من قبل",
            "old": "⏳ هذا السؤال انتهى", "on": "✅ عاد سؤال اليوم: ينزل كل يوم بعد الساعة 1 ظهرًا (توقيت مكة).",
            "off": "⏹ أُوقف سؤال اليوم.", "admin_only": "هذا الأمر للمشرفين فقط.", "groups_only": "هذا الأمر للمجموعات فقط.",
+           "post_ok": "📌 سجّلتُ منشور القناة، وسيكون سؤال اليوم ردًّا عليه.",
+           "post_none": "⚠️ لم يصلني أي منشور من القناة في هذه المجموعة، فسينزل السؤال بدون ردّ. حلّان: اجعلوا البوت مشرفًا في المجموعة، أو ردّوا على نسخة المنشور في التعليقات بالأمر /gpost.",
            "gpost_ok": "✅ تم. سؤال اليوم القادم سيكون ردًّا على هذا المنشور.",
            "gpost_help": "↩️ ردّ بهذا الأمر على نسخة منشور القناة في التعليقات، ليكون سؤال اليوم ردًّا عليه."},
     "en": {"title": "❓ <b>Question of the day</b>", "first": "🏆 Fastest: {name} (+{pts})", "right": "✅ Correct! +{pts} points",
            "first_right": "✅ Correct and fastest! +{pts} points", "wrong": "❌ Wrong. Try again tomorrow!", "again": "You already answered today's question",
            "old": "⏳ This question has ended", "on": "✅ Daily question is back: posted every day after 1 PM (Mecca time).",
            "off": "⏹ Daily question disabled.", "admin_only": "Admins only.", "groups_only": "Groups only.",
+           "post_ok": "📌 Channel post recorded; the daily question will reply to it.",
+           "post_none": "⚠️ I haven't received any channel post in this group, so the question will post without a reply. Fix: make the bot an admin of the group, or reply to the post copy in the comments with /gpost.",
            "gpost_ok": "✅ Done. The next daily question will reply to this post.",
            "gpost_help": "↩️ Reply with this command to the channel post copy in the comments, so the daily question replies to it."},
 }
@@ -99,6 +103,8 @@ async def post_due(bot: Bot, db, now: float | None = None) -> int:
             continue
         try:
             last = db.get_setting(LASTPOST.format(chat=chat)) or _last_from_memory(db, chat)
+            if not last:
+                log.warning("group daily: no channel post recorded for chat %s (bot must be admin, or use /gpost)", chat)
             rp = ReplyParameters(message_id=int(last), allow_sending_without_reply=True) if last else None
             await bot.send_message(chat, msg[0], parse_mode="HTML", reply_markup=msg[1], reply_parameters=rp)
             sent += 1
@@ -154,7 +160,11 @@ def build_group_daily_router(ctx: Ctx) -> Router:
         key = KEY.format(chat=m.chat.id)
         on = not is_on(db, m.chat.id)
         db.set_setting(key, "1" if on else "0")
-        await m.reply(T_["on" if on else "off"])
+        note = ""
+        if on:
+            has = db.get_setting(LASTPOST.format(chat=m.chat.id)) or _last_from_memory(db, m.chat.id)
+            note = "\n" + T_["post_ok" if has else "post_none"]
+        await m.reply(T_["on" if on else "off"] + note)
 
     @r.message(Command("gpost"))
     async def cmd_gpost(m: Message):
