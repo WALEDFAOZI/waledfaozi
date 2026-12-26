@@ -175,6 +175,7 @@ AUTO_REPEAT_SECS = 15
 _BG: set = set()                      # مهام التكرار التلقائي (نحتفظ بمراجعها)
 games: dict[int, Game] = {}
 cooldown: dict[int, float] = {}
+MAFIA_RELAY: dict[tuple[int, int], tuple[int, list]] = {}   # (المرسل، رقم رسالته) -> (اللعبة، [(المستلم، رقم النسخة)])
 counter = [int(time.time())]               # يبدأ من الوقت: أرقام الألعاب لا تتكرر بعد إعادة التشغيل، فأزرار الرسائل القديمة لا تفتح لعبة غيرها
 
 
@@ -3434,16 +3435,40 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         MAFIA_LAST[uid] = now
         me = g.players[uid]
+        sent_to: list[tuple[int, int]] = []
         for q in mates:
             try:
-                await m.bot.send_message(q.uid, t(db.get_lang(q.uid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(db.get_lang(q.uid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)),
-                                         parse_mode="HTML", protect_content=True)
+                sm = await m.bot.send_message(q.uid, t(db.get_lang(q.uid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(db.get_lang(q.uid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)),
+                                              parse_mode="HTML", protect_content=True)
+                sent_to.append((q.uid, sm.message_id))
             except TelegramAPIError:
                 pass
+        if sent_to:                                          # لو عدّل رسالته لاحقًا نعدّل نسخها عند زملائه
+            MAFIA_RELAY[(uid, m.message_id)] = (g.gid, sent_to)
+            while len(MAFIA_RELAY) > 2000:
+                MAFIA_RELAY.pop(next(iter(MAFIA_RELAY)))
         try:
             await m.react([ReactionTypeEmoji(emoji="👍")])
         except Exception:  # noqa: BLE001
             pass
+
+    @pm.edited_message(F.chat.type == "private", F.text)
+    async def on_mafia_edit(m: Message):
+        """عدّل لاعب المافيا رسالته في الخاص: تتعدّل نسخها عند بقية المافيا."""
+        uid = m.from_user.id if m.from_user else 0
+        rec = MAFIA_RELAY.get((uid, m.message_id))
+        text = (m.text or "").strip()
+        g = next((x for x in games.values() if rec and x.gid == rec[0] and not x.gone and uid in x.players), None)
+        if not rec or not g or not text or len(text) > 300:
+            return
+        me = g.players[uid]
+        for quid, mid in rec[1]:
+            L = db.get_lang(quid)
+            try:
+                await m.bot.edit_message_text(t(L, "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(L, "mf_r_" + me.role), name=esc(me.name), text=esc(text)) + " ✏️",
+                                              chat_id=quid, message_id=mid, parse_mode="HTML")
+            except TelegramAPIError:
+                pass
 
     root.include_router(msgs)
     root.include_router(cbs)
