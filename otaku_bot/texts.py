@@ -2683,3 +2683,9 @@ T["ar"]["mf_team_kill"] = "🔪 القاتل <b>{name}</b> اختار أن يق�
 T["en"]["mf_team_kill"] = "🔪 The killer <b>{name}</b> chose to kill <b>{target}</b>."
 T["ar"]["mf_team_silence"] = "🤐 المُسكِت <b>{name}</b> اختار أن يسكّت <b>{target}</b>."
 T["en"]["mf_team_silence"] = "🤐 The Silencer <b>{name}</b> chose to silence <b>{target}</b>."
+T["ar"].update({"gm_tf": "✅❌ صح أم غلط", "gm_ord": "📅 رتّب بالسنة", "gm_char": "🕵️ خمّن الشخصية", "gm_quote": "💬 خمّن بالاقتباس",
+                "gm_rps": "✊ حجرة ورقة مقص", "gm_h_duo": "─── ⚔️ ألعاب ثنائية ───", "gm_h_grp": "─── 👥 ألعاب القروبات ───",
+                "gpk_mafia_s": "🔪 المافيا"})
+T["en"].update({"gm_tf": "✅❌ True or false", "gm_ord": "📅 Order by year", "gm_char": "🕵️ Guess the character", "gm_quote": "💬 Guess by quote",
+                "gm_rps": "✊ Rock Paper Scissors", "gm_h_duo": "─── ⚔️ Two players ───", "gm_h_grp": "─── 👥 Group games ───",
+                "gpk_mafia_s": "🔪 Mafia"})

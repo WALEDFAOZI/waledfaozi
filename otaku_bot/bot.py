@@ -140,15 +140,22 @@ def menu_kb(L: str, top: list[list[InlineKeyboardButton]] | None = None,
 
 
 def games_kb(L: str, images: bool = False) -> InlineKeyboardMarkup:
-    rows = [[btn(t(L, "btn_sudden"), "sd")]]
+    """قائمة الألعاب: ثلاثة أقسام بعناوين، وزران في كل سطر، وأسماء قصيرة."""
+    def head(key: str):
+        return [btn(t(L, key), "noop")]
+    rows = [[btn(t(L, "btn_sudden"), "sd")],
+            [btn(t(L, "gm_tf"), "g:tf"), btn(t(L, "gm_ord"), "g:ord")],
+            [btn(t(L, "gm_char"), "g:char"), btn(t(L, "gm_quote"), "g:quote")]]
+    last = [btn(t(L, "btn_persona"), "ps:s")]
     if images:
-        rows.append([btn(t(L, "btn_images"), "ct:images")])
-    rows += [[btn(t(L, "g_tf"), "g:tf")], [btn(t(L, "g_ord"), "g:ord")],
-             [btn(t(L, "g_char"), "g:char")], [btn(t(L, "g_quote"), "g:quote")], [btn(t(L, "btn_persona"), "ps:s")],
-             [btn(t(L, "ar_title_xo"), "ar:k:xo"), btn(t(L, "ar_title_rps"), "ar:k:rps")],
+        last.append(btn(t(L, "btn_images"), "ct:images"))
+    rows.append(last)
+    rows += [head("gm_h_duo"),
+             [btn(t(L, "ar_title_xo"), "ar:k:xo"), btn(t(L, "gm_rps"), "ar:k:rps")],
              [btn(t(L, "ar_title_c4"), "ar:k:c4")],
-             [btn(t(L, "gpk_mafia") + " 👥", "g:grp:mafia")],           # ألعاب القروبات: تظهر هنا ويوضح الزر أنها تحتاج قروب
-             [btn(t(L, "gpk_spy") + " 👥", "g:grp:spy"), btn(t(L, "gpk_heist") + " 👥", "g:grp:heist")],
+             head("gm_h_grp"),
+             [btn(t(L, "gpk_mafia_s"), "g:grp:mafia"), btn(t(L, "gpk_spy"), "g:grp:spy")],
+             [btn(t(L, "gpk_heist"), "g:grp:heist")],
              [btn(t(L, "btn_menu"), "menu")]]
     return kb(*rows)
 
