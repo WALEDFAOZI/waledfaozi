@@ -277,3 +277,20 @@ def test_auto_fetch_images_runs_once_per_rev(monkeypatch):
     told.clear()
     run(APP.auto_fetch_images(None, ctx))                      # نفس النسخة: لا جلب ثانٍ
     assert not told
+
+
+def test_anilist_partial_results_are_kept_when_rate_limited_midway(monkeypatch):
+    async def nosleep(_):
+        return None
+    monkeypatch.setattr(anilist.asyncio, "sleep", nosleep)
+    base = fake_anilist_post(n_pages=10)
+
+    class Limited(Exception):
+        status = 429
+
+    async def post(url, payload):
+        if payload["variables"]["page"] > 5:
+            raise Limited("429")
+        return await base(url, payload)
+    qs, src = run(anilist.fetch_image_questions(limit=1000, post=post))
+    assert src == "AniList" and len(qs) >= 150                      # 250 شخصية جُلبت قبل الحظر: لا تُهدر
