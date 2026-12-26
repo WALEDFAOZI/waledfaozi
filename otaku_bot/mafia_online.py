@@ -177,7 +177,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             start_watch(c.bot)
             spawn(online_notify.announce(
                 c.bot, db, uid, "btn_mafia_online", "mo:j",
-                lambda x: x in user_room or any(x == y for y, _ in queue)))
+                lambda x: x in user_room or any(x == y for y, _ in queue), game="mafia"))
         if len(queue) >= MAX_PLAYERS:
             take = queue[:MAX_PLAYERS]
             del queue[:MAX_PLAYERS]

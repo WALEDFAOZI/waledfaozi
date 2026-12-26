@@ -18,7 +18,7 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramFor
 from aiogram.filters import Command, CommandObject
 from aiogram.types import CallbackQuery, ChatMemberUpdated, Message, ReplyParameters
 
-from . import activegames, board, live, progress
+from . import activegames, board, live, online_notify, progress
 from .bot import btn, esc, kb
 from .ctx import Ctx
 from .games import load_games, order_rounds, quote_rounds, char_rounds, tf_rounds
@@ -944,6 +944,9 @@ def build_group_router(ctx: Ctx) -> Router:
             await c.answer((t(L, "ch_publish_fail") + "\n\n" + send_errors.get(chat_id, ""))[:200], show_alert=True)
             return
         activegames.mark(db, "quiz", g.chat_id, g.gid, g.live, g.host_id, g.lang)
+        _t = asyncio.create_task(online_notify.announce_channel(c.bot, db, ctx.channel(), chat_id, f"gpk_{kind}", g.live, starter.id))
+        _BG_TASKS.add(_t)                                     # إشعار مشتركي الإشعارات: بدأت لعبة في القناة الرئيسية
+        _t.add_done_callback(_BG_TASKS.discard)
         try:
             chat_info = await c.bot.get_chat(chat_id)
             if hasattr(chat_info, 'linked_chat_id') and chat_info.linked_chat_id:

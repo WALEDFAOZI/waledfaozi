@@ -21,7 +21,7 @@ from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import ReactionTypeEmoji, BufferedInputFile, CallbackQuery, ChatPermissions, Message, ReplyParameters
 
 from . import mafia as M
-from . import progress
+from . import online_notify, progress
 from . import ui
 from .bot import btn, chan_row, kb
 from .errors import report
@@ -2046,6 +2046,8 @@ def build_mafia_router(ctx: Ctx) -> Router:
             games.pop(g.chat_id, None)
             return False
         activegames.mark(db, "mafia", g.chat_id, g.gid, g.live, g.host_id, g.lang)     # تُغلق بإعلان لو أُعيد تشغيل البوت
+        if g.scope == "channel" and not g.from_rematch:
+            spawn(online_notify.announce_channel(bot, db, ctx.channel(), g.chat_id, "gpk_mafia", g.live, g.host_id))   # القناة الرئيسية: ينبّه المشتركين
         await push_config(bot, g)
         g.task = asyncio.create_task(run(bot, g))
         return True

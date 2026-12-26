@@ -2691,3 +2691,13 @@ T["en"].update({"gm_tf": "✅❌ True or false", "gm_ord": "📅 Order by year",
                 "gpk_mafia_s": "🔪 Mafia"})
 T["ar"]["chan_hint"] = "📢 جديد الأنمي في قناتنا @{ch}"
 T["en"]["chan_hint"] = "📢 Latest anime news on our channel @{ch}"
+T["ar"].update({
+    "on_set_title": "🔔 <b>إشعارات الألعاب</b>\nاختر ما تريد أن يصلك: بدء طابور لعبة أونلاين، أو بدء لعبة في قناتنا الرئيسية.",
+    "on_set_master": "الإشعارات: ", "on_set_on": "✅ شغّالة", "on_set_off": "🔕 مقفلة",
+    "on_set_games": "─── 🎮 الألعاب التي تنبّهني ───", "on_set_channel": "ألعاب القناة الرئيسية",
+    "on_ch_open": "📢 بدأت لعبة <b>{game}</b> في قناتنا الآن، تحب تنضم؟", "on_ch_join": "▶️ ادخل اللعبة"})
+T["en"].update({
+    "on_set_title": "🔔 <b>Game alerts</b>\nPick what you want to hear about: an online game queue opening, or a game starting in our main channel.",
+    "on_set_master": "Alerts: ", "on_set_on": "✅ on", "on_set_off": "🔕 off",
+    "on_set_games": "─── 🎮 Games I want alerts for ───", "on_set_channel": "Main channel games",
+    "on_ch_open": "📢 A <b>{game}</b> game just started in our channel. Want to join?", "on_ch_join": "▶️ Join the game"})
