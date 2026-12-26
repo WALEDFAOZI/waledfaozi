@@ -82,6 +82,9 @@ user_room: dict[int, int] = {}
 counter = [int(time.time())]               # يبدأ من الوقت: أرقام الألعاب لا تتكرر بعد إعادة التشغيل، فأزرار الرسائل القديمة لا تفتح لعبة غيرها
 
 
+RELAY: dict = {}      # (المرسل، رقم رسالته) -> (الغرفة، [(المستلم، رقم النسخة)])
+
+
 def build_mafia_online_router(ctx: Ctx) -> Router:
     db, rng = ctx.db, ctx.rng
     photoids.bind(db)
@@ -452,6 +455,23 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         while time.monotonic() < deadline:
             await asyncio.sleep(0.1)
 
+    @r.edited_message(F.text)
+    async def on_talk_edit(m: Message):
+        """عدّل لاعب مافيا رسالته: تتعدّل نسختها عند زملائه."""
+        uid = m.from_user.id
+        rec = RELAY.get((uid, m.message_id))
+        room = rooms.get(user_room.get(uid, -1))
+        text = m.text or ""
+        if not rec or not room or uid not in room.seats or not text or len(text) > MSG_MAX:
+            return
+        me = room.seats[uid]
+        for quid, mid in rec[1]:
+            try:
+                await m.bot.edit_message_text(t(L_(quid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(L_(quid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)) + " ✏️",
+                                              chat_id=quid, message_id=mid, parse_mode="HTML")
+            except TelegramAPIError:
+                pass
+
     @r.message(F.text)
     async def on_talk(m: Message):
         text = m.text or ""
@@ -465,8 +485,18 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             mates = [x for x in alive(room) if x.uid != uid and M.is_mafia(x.role)]
             if not me.alive or not M.is_mafia(me.role) or not mates or len(text) > MSG_MAX:
                 raise SkipHandler()
+            sent_to = []
             for x in mates:
-                await say(m.bot, x.uid, t(L_(x.uid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(L_(x.uid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)))
+                try:
+                    sm = await m.bot.send_message(x.uid, t(L_(x.uid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(L_(x.uid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)),
+                                                  parse_mode="HTML", protect_content=True)
+                    sent_to.append((x.uid, sm.message_id))
+                except TelegramAPIError:
+                    pass
+            if sent_to:
+                RELAY[(uid, m.message_id)] = (room.id if hasattr(room, "id") else id(room), sent_to)
+                while len(RELAY) > 2000:
+                    RELAY.pop(next(iter(RELAY)))
             return
         if not me.alive:
             await m.answer(t(L, "mo_dead_talk"))

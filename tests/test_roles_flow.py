@@ -371,4 +371,12 @@ def test_mafia_member_message_in_private_reaches_only_mafia_mates():
         assert not any("نصوت على سارة" in (c.text or "") for c in dms(h, cit.uid))
         await h.say(by[cit.uid], "مرحبا")
         assert not any("مرحبا" in (c.text or "") for c in dms(h, s_.uid))
+        # تعديل رسالة المافيا يُعدّل نسختها عند الزميل
+        edited = h._msg(by[k.uid], "نصوت على علي")
+        h.uid += 1
+        from aiogram.types import Update as _U
+        await h.dp.feed_update(h.bot, _U(update_id=h.uid, edited_message=edited))
+        eds = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and c.chat_id == s_.uid and "نصوت على علي" in (c.text or "")]
+        assert eds
+        assert not any("نصوت على علي" in (getattr(c, "text", "") or "") for c in h.session.calls if getattr(c, "chat_id", None) == cit.uid)
     run(go())
