@@ -65,10 +65,23 @@ def _ok(name: str, image: str | None) -> bool:
                 and "default" not in image and "questionmark" not in image)
 
 
-async def fetch_anilist(post: Post = default_post, pages: int = 60) -> list[Char]:
-    out: list[Char] = []
+async def _retry(call, tries: int = 4):
+    """طلب مع إعادة محاولة: عند 429 (كثرة الطلبات) ننتظر ثم نعيد، وعند غيره ننتظر قليلًا."""
+    for i in range(tries):
+        try:
+            return await call()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            if i == tries - 1:
+                raise
+            await asyncio.sleep(20 if getattr(e, "status", None) == 429 else 3)
+
+
+async def fetch_anilist(post: Post = default_post, pages: int = 60, sink: list | None = None) -> list[Char]:
+    out: list[Char] = sink if sink is not None else []
     for page in range(1, pages + 1):
-        data = await post(ANILIST_URL, {"query": QUERY, "variables": {"page": page}})
+        data = await _retry(lambda: post(ANILIST_URL, {"query": QUERY, "variables": {"page": page}}))
         page_chars = data["data"]["Page"]["characters"]
         if not page_chars:                 # انتهت الصفحات
             break
@@ -81,14 +94,14 @@ async def fetch_anilist(post: Post = default_post, pages: int = 60) -> list[Char
                 media = t.get("english") or t.get("romaji")
             if _ok(name, img):
                 out.append(Char(c["id"], name, img, media))
-        await asyncio.sleep(0.7)          # احترام حد الطلبات
+        await asyncio.sleep(1.3)          # احترام حد الطلبات (AniList: ~90 طلبًا في الدقيقة)
     return out
 
 
-async def fetch_jikan(get: Get = default_get, pages: int = 60) -> list[Char]:
-    out: list[Char] = []
+async def fetch_jikan(get: Get = default_get, pages: int = 60, sink: list | None = None) -> list[Char]:
+    out: list[Char] = sink if sink is not None else []
     for page in range(1, pages + 1):
-        data = await get(JIKAN_URL.format(page=page))
+        data = await _retry(lambda: get(JIKAN_URL.format(page=page)))
         if not data["data"]:               # انتهت الصفحات
             break
         for c in data["data"]:
@@ -148,16 +161,28 @@ async def fetch_image_questions(limit: int = 3000, post: Post = default_post,
                                 get: Get = default_get) -> tuple[list[dict], str]:
     """يجرّب AniList ثم Jikan. يرفع Exception برسالة واضحة إن فشل الاثنان."""
     errors = []
+    got: list[Char] = []
     try:
-        chars = await asyncio.wait_for(fetch_anilist(post), SOURCE_TIMEOUT)
+        try:
+            await asyncio.wait_for(fetch_anilist(post, sink=got), SOURCE_TIMEOUT)
+        except Exception:  # noqa: BLE001  (فشل في المنتصف: نكتفي بما جُلب إن كان كافيًا)
+            if len(got) < 150:
+                raise
+        chars = got
         qs = build_questions(chars, "anilist", limit)
         if len(qs) >= 20:
             return qs, "AniList"
         errors.append("AniList: عدد قليل من النتائج")
     except Exception as e:  # noqa: BLE001
         errors.append(f"AniList: {type(e).__name__} {e}".strip())
+    got2: list[Char] = []
     try:
-        chars = await asyncio.wait_for(fetch_jikan(get), SOURCE_TIMEOUT)
+        try:
+            await asyncio.wait_for(fetch_jikan(get, sink=got2), SOURCE_TIMEOUT)
+        except Exception:  # noqa: BLE001
+            if len(got2) < 150:
+                raise
+        chars = got2
         qs = build_questions(chars, "jikan", limit)
         if len(qs) >= 20:
             return qs, "Jikan"
