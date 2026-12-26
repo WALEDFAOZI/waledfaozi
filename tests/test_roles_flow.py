@@ -43,6 +43,7 @@ def test_detective_gets_the_result_and_cannot_repeat_the_same_person_in_the_next
         g = MG.games[GROUP.id]
         for u in users:
             await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["detective"]
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night" and g.round == 1, 20)
         by = {u.id: u for u in users}
@@ -169,6 +170,7 @@ def test_doctor_full_group_game_saves_the_victim_and_morning_says_so():
         g = MG.games[GROUP.id]
         for u in users:
             await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["detective", "doctor"]
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night" and g.round == 1, 20)
         by = {u.id: u for u in users}
@@ -232,6 +234,7 @@ def test_doctor_save_is_announced_with_a_photo():
         g = MG.games[GROUP.id]
         for u in users:
             await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["detective", "doctor"]
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night" and g.round == 1, 20)
         by = {u.id: u for u in users}
@@ -312,6 +315,7 @@ def test_role_cards_arrive_as_photos_for_roles_that_have_one():
         g = MG.games[GROUP.id]
         for u in users:
             await h.say(u, f"/start mf_{g.gid}")
+        g.auto, g.killers, g.specials = False, 1, ["detective", "doctor"]
         await h.tap(users[0], f"mf:s:{g.gid}")
         assert await wait_until(lambda: g.state == "night", 20)
         killer = next(p for p in g.players.values() if p.role == "killer")

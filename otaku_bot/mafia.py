@@ -41,7 +41,7 @@ MAFIA_ROLES = ("killer", "boss", "silencer", "seer")
 SILENCER_KILLERS = 2     # المُسكِت يظهر من مافيا اثنين فأكثر
 SEER_KILLERS = 4         # العرّاف يظهر من 4 مافيا فأكثر
 # متى يظهر كل دور خاص في الإعداد التلقائي (بهذا الترتيب). النتيجة: 5 مواطنين عاديين على الأقل من 6 لاعبين وما فوق
-ROLE_FROM = (("detective", 7), ("doctor", 8), ("mayor", 10), ("joker", 11), ("sniper", 12), ("journalist", 14),
+ROLE_FROM = (("detective", 9), ("doctor", 9), ("mayor", 10), ("joker", 11), ("sniper", 12), ("journalist", 14),
              ("cursed", 15), ("judge", 16), ("poisoner", 18), ("shaman", 19))
 SHAMAN_LAST_NIGHT = 4    # آخر ليلة يقدر فيها الشامان الإحياء
 BOSS_KILLERS = 3         # الزعيم يظهر فقط عند 3 قتلة، ويكون واحدًا منهم

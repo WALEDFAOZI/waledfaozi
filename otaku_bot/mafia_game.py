@@ -2501,7 +2501,6 @@ def build_mafia_router(ctx: Ctx) -> Router:
             who = [g.players[u].name for u, rr in g.forced.items() if rr == r and u in g.players]
             label = f"{ICON.get(r, '')} {t(L, 'mf_r_' + r)}" + (f": {', '.join(who)}" if who else "")
             rows.append([btn(("✅ " if who else "") + label[:60], f"mf:fp:{g.gid}:{r}")])
-        rows.append([btn(t(L, "mf_force_close"), f"mf:fb:{g.gid}")])
         return t(L, "mf_force_title", n=len(g.players)), kb(*rows)
 
     async def send_forced(bot: Bot, g: Game) -> None:
