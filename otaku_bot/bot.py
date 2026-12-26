@@ -816,6 +816,11 @@ def build_router(ctx: Ctx) -> Router:
                 except TelegramAPIError:
                     pass
 
+        ch_ = (ctx.channel() or "").lstrip("@")
+        today_ = db.today()
+        if ch_ and mode == "full" and db.get_setting(f"chan_hint:{tg_id}") != str(today_):      # مرة واحدة في اليوم لكل لاعب
+            db.set_setting(f"chan_hint:{tg_id}", str(today_))
+            parts += ["", t(L, "chan_hint", ch=ch_)]
         rows = [again]
         share = t(L, "share_text", score=f"{score:.1f}", title=title)
         link = (f"https://t.me/{username}?start=ch_{sid}" if mode == "full"

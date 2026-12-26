@@ -2689,3 +2689,5 @@ T["ar"].update({"gm_tf": "✅❌ صح أم غلط", "gm_ord": "📅 رتّب ب�
 T["en"].update({"gm_tf": "✅❌ True or false", "gm_ord": "📅 Order by year", "gm_char": "🕵️ Guess the character", "gm_quote": "💬 Guess by quote",
                 "gm_rps": "✊ Rock Paper Scissors", "gm_h_duo": "─── ⚔️ Two players ───", "gm_h_grp": "─── 👥 Group games ───",
                 "gpk_mafia_s": "🔪 Mafia"})
+T["ar"]["chan_hint"] = "📢 جديد الأنمي في قناتنا @{ch}"
+T["en"]["chan_hint"] = "📢 Latest anime news on our channel @{ch}"
