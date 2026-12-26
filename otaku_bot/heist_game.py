@@ -548,6 +548,10 @@ def build_heist_router(ctx: Ctx) -> Router:
             return False
         if announce:
             await announce_start(bot, g)
+            if g.scope == "channel":
+                from . import online_notify
+                from .bg import spawn
+                spawn(online_notify.announce_channel(bot, db, ctx.channel(), g.chat_id, "gpk_heist", g.live, g.host_id))
         await push_config(bot, g)
         g.task = asyncio.create_task(run(bot, g))
         return True

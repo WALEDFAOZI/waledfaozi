@@ -234,7 +234,7 @@ def build_online_router(ctx: Ctx) -> Router:
         if was_empty:                                       # طابور جديد فُتح: ينبّه المشتركين
             spawn(online_notify.announce(
                 bot, db, uid, f"on_kind_{kind}", f"on:j:{kind}",
-                lambda x: x in user_match or any(x == y for y, _ in queue[kind])))
+                lambda x: x in user_match or any(x == y for y, _ in queue[kind]), game=kind))
         return False
 
     def online_menu_markup(uid: int):
@@ -249,7 +249,7 @@ def build_online_router(ctx: Ctx) -> Router:
         rows.append([btn(t(L, "btn_mafia_online"), "mo:j"), btn(t(L, "mo_help_btn"), "mo:h")])
         on = online_notify.is_on(db, uid)
         rows.append([btn(t(L, "ar_menu_btn"), "ar:m"),
-                     btn(t(L, "btn_online_notify") + (" ✅" if on else " 🔕"), "on:nt")])
+                     btn(t(L, "btn_online_notify") + (" ✅" if on else " 🔕"), "on:ns")])
         return kb(*rows, [btn(t(L, "btn_menu"), "menu")])
 
     @r.message(CommandStart(deep_link=True, magic=F.args.startswith("on_")))
@@ -293,16 +293,53 @@ def build_online_router(ctx: Ctx) -> Router:
         user_match[uid] = user_match[host] = mt.mid
         mt.task = asyncio.create_task(play(m.bot, mt))
 
+    GAME_LABEL = {"mafia": "btn_mafia_online", "quiz": "on_kind_quiz", "tf": "on_kind_tf", "sudden": "on_kind_sudden", "images": "on_kind_images"}
+
+    def notify_markup(uid: int):
+        """شاشة الإشعارات: مفتاح عام، وكل لعبة على حدة، وإشعار القناة الرئيسية."""
+        L = L_(uid)
+        on = online_notify.is_on(db, uid)
+        rows = [[btn(t(L, "on_set_master") + (t(L, "on_set_on") if on else t(L, "on_set_off")), "on:nt")]]
+        if on:
+            games = [btn(("✅ " if online_notify.game_on(db, uid, g) else "🔕 ") + t(L, GAME_LABEL[g]), f"on:ng:{g}")
+                     for g in online_notify.GAMES]
+            rows += [[btn(t(L, "on_set_games"), "noop")]] + [games[i:i + 2] for i in range(0, len(games), 2)]
+            rows.append([btn(("✅ " if online_notify.channel_on(db, uid) else "🔕 ") + t(L, "on_set_channel"), "on:nc")])
+        rows.append([btn(t(L, "an_back"), "on:m")])
+        return kb(*rows)
+
+    async def show_notify(c: CallbackQuery) -> None:
+        L = L_(c.from_user.id)
+        try:
+            await c.message.edit_text(t(L, "on_set_title"), parse_mode="HTML", reply_markup=notify_markup(c.from_user.id))
+        except TelegramAPIError:
+            await c.message.answer(t(L, "on_set_title"), parse_mode="HTML", reply_markup=notify_markup(c.from_user.id))
+
+    @r.callback_query(F.data == "on:ns")
+    async def cb_notify_screen(c: CallbackQuery):
+        db.upsert_user(c.from_user.id, c.from_user.full_name)
+        await c.answer()
+        await show_notify(c)
+
     @r.callback_query(F.data == "on:nt")
     async def cb_notify(c: CallbackQuery):
         L = L_(c.from_user.id)
         db.upsert_user(c.from_user.id, c.from_user.full_name)
         on = online_notify.toggle(db, c.from_user.id)
         await c.answer(t(L, "on_notify_on" if on else "on_notify_off"), show_alert=True)
-        try:
-            await c.message.edit_reply_markup(reply_markup=online_menu_markup(c.from_user.id))
-        except TelegramAPIError:
-            pass
+        await show_notify(c)
+
+    @r.callback_query(F.data.regexp(r"^on:ng:(mafia|quiz|tf|sudden|images)$"))
+    async def cb_notify_game(c: CallbackQuery):
+        online_notify.toggle_game(db, c.from_user.id, c.data.split(":")[2])
+        await c.answer()
+        await show_notify(c)
+
+    @r.callback_query(F.data == "on:nc")
+    async def cb_notify_channel(c: CallbackQuery):
+        online_notify.toggle_channel(db, c.from_user.id)
+        await c.answer()
+        await show_notify(c)
 
     @r.callback_query(F.data == "on:m")
     async def cb_menu(c: CallbackQuery):
