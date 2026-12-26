@@ -81,6 +81,11 @@ def question_message(db, chat_id: int, day: int, L: str) -> tuple[str, object] |
     opts = q.opts(L)
     text = TXT[L]["title"] + "\n\n" + esc(q.text(L)) + "\n\n" + "\n".join(f"<b>{'ABCD'[i]})</b> {esc(o)}" for i, o in enumerate(opts))
     rows = [[btn("ABCD"[i], f"gdq:{day}:{i}") for i in range(len(opts))]]
+    try:
+        from .bot import chan_row                         # زر «قناتنا» أسفل السؤال (رابط فقط، لا يغيّر السؤال)
+        rows += chan_row(L)
+    except Exception:  # noqa: BLE001
+        pass
     return text, kb(*rows)
 
 

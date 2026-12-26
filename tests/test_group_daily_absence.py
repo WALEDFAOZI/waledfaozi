@@ -167,3 +167,17 @@ def test_anonymous_group_admin_can_use_gpost_and_gdaily():
         await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=rep2))
         assert h.db.get_setting(f"gdlast:{GROUP.id}") == "88"
     run(go())
+
+
+def test_daily_question_has_channel_link_button_below_options():
+    from otaku_bot import bot as B
+    h = Harness()                                                   # يضبط القناة الحالية، فنعدّلها بعده
+    B._CHAN["get"] = lambda: "@Anime1Galaxy"
+    try:
+        seed_question(h)
+        text, markup = group_daily.question_message(h.db, -4001, h.db.today(), "ar")
+        rows = markup.inline_keyboard
+        assert len(rows[0]) == 4 and all(b.callback_data for b in rows[0])           # A B C D كما هي
+        assert rows[-1][0].url == "https://t.me/Anime1Galaxy"                        # وصف القناة رابط فقط
+    finally:
+        B._CHAN["get"] = lambda: ""
