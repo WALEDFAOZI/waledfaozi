@@ -181,7 +181,7 @@ def cat_label(lang: str, cat: str) -> str:
 # نحافظ على نفس المتغيرات {name} {ans} ... وعلى الكلمات المفتاحية التي تعتمد عليها الاختبارات.
 T["ar"].update({
  "mode_quick": "اختبار سريع",
- "welcome": "يا هلا والله {name}! 🎌\n\nهذا <b>بوت اختبار الأوتاكو</b>: تحسب نفسك تعرف الأنمي؟ خلنا نشوف! أكثر من 1400 سؤال تبدأ سهلة وتشتد معك، وألعاب وتحديات، وفي الآخر تاخذ تقييم من 10 ولقب ومستوى تفتخر فيهم.\nوالسؤال الصعب يوزن أكثر، فلا تستخف فيه 😏\n\nوش تبي تلعب؟",
+ "welcome": "يا هلا والله {name}! 🎌\n\nهذا <b>بوت اختبار الأوتاكو</b>: تحسب نفسك تعرف الأنمي؟ خلنا نشوف! أكثر من 1400 سؤال تبدأ سهلة وتشتد معك، وألعاب وتحديات، وفي الآخر تاخذ تقييم من 10 ولقب ومستوى تفتخر فيهم.\nوالسؤال الصعب يوزن أكثر، فلا تستخف فيه 😏\n\n🎮 وفيه كمان <b>ألعاب أخرى</b>، و⚔️ <b>تحديات</b> مع أصحابك، و🏆 <b>مسابقات</b>، و📊 <b>ترتيب</b> لأفضل اللاعبين.\n\nوش تبي تلعب؟",
  "challenge_banner": "\n\n⚔️ <b>{name}</b> يتحداك! جاب <b>{score}/10</b> ولقبه «{title}».\nتجرؤ تواجهه بنفس الأسئلة؟",
  "toast_ok": ["✅ صح عليك!", "✅ كفو!", "✅ ناكاما! 💪", "✅ هذا هو!", "✅ ضربة معلم 🔥", "✅ ما شاء الله"],
  "toast_bad": ["❌ لا… الجواب: {ans}", "❌ قربت! الجواب: {ans}", "❌ أوه لا، الجواب: {ans}", "❌ مو هذا، الجواب: {ans}"],
@@ -214,7 +214,7 @@ T["ar"].update({
 })
 T["en"].update({
  "mode_quick": "Quick test",
- "welcome": "Hey {name}, welcome aboard! 🎌\n\nThink you know your anime? Let's find out! Four-choice questions that start easy and get nasty, and at the end you get a score out of 10 and a title worth bragging about.\nHard questions are worth more, so don't skip the boss fights 😏\n\nWhat are we playing?",
+ "welcome": "Hey {name}, welcome aboard! 🎌\n\nThink you know your anime? Let's find out! Four-choice questions that start easy and get nasty, and at the end you get a score out of 10 and a title worth bragging about.\nHard questions are worth more, so don't skip the boss fights 😏\n\n🎮 There are also <b>more games</b>, ⚔️ <b>challenges</b> with friends, 🏆 <b>contests</b> and a 📊 <b>leaderboard</b> of top players.\n\nWhat are we playing?",
  "challenge_banner": "\n\n⚔️ <b>{name}</b> challenges you! They scored <b>{score}/10</b> and hold the title “{title}”.\nDare to face them on the same questions?",
  "toast_ok": ["✅ Nice!", "✅ That's the one!", "✅ Nakama approved 💪", "✅ Boom!", "✅ Master move 🔥", "✅ Sugoi!"],
  "toast_bad": ["❌ Nope… answer: {ans}", "❌ So close! Answer: {ans}", "❌ Oh no, answer: {ans}", "❌ Not that one, answer: {ans}"],
