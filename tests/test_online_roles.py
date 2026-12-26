@@ -87,3 +87,9 @@ def test_first_killer_decides_online_and_second_is_refused():
                 and a.name in (c.text or "")]
         assert told
     run(go())
+
+
+def test_online_mafia_cannot_chat_privately_at_night():
+    import inspect
+    from otaku_bot import mafia_online
+    assert "mf_mafia_say" not in inspect.getsource(mafia_online)          # لا قناة سرية بين المافيا في الأونلاين
