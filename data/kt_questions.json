@@ -7208,5 +7208,505 @@
   "ar": "أي حلقة تنصح أحد يبدأ منها لو يبي يدخل عالم الأنمي؟",
   "en": "Which episode would you tell someone to start with to get into anime?",
   "id": 1460
+ },
+ {
+  "ar": "لو تقدر تغيّر شخصية بطل أنمي من طيب لشرير، من تختار؟",
+  "en": "If you could turn an anime hero into a villain, who would you pick?",
+  "id": 1461
+ },
+ {
+  "ar": "وش أكثر أنمي تعتبره «مريح» تشوفه بعد يوم طويل؟",
+  "en": "Which anime is your comfort watch after a long day?",
+  "id": 1462
+ },
+ {
+  "ar": "هل سبق وغيّرت رأيك في شخصية بعد ما كملت الأنمي؟",
+  "en": "Have you ever changed your mind about a character after finishing the anime?",
+  "id": 1463
+ },
+ {
+  "ar": "وش أكثر شخصية تحس إن حياتها صعبة أكثر من الباقي؟",
+  "en": "Which character has the hardest life in your opinion?",
+  "id": 1464
+ },
+ {
+  "ar": "مين الشخصية اللي تتمنى لو انتهت قصتها بشكل أحسن؟",
+  "en": "Which character do you wish had a better ending?",
+  "id": 1465
+ },
+ {
+  "ar": "وش أكثر أنمي تحس إن اسمه ما يشبه قصته؟",
+  "en": "Which anime has a title that doesn't match its story?",
+  "id": 1466
+ },
+ {
+  "ar": "لو تقدر تحضر عرض أول حلقة من أنمي، أي أنمي؟",
+  "en": "If you could attend the premiere of an anime's first episode, which one?",
+  "id": 1467
+ },
+ {
+  "ar": "وش أكثر مشهد انتظرته طول المانجا وطلع حلو في الأنمي؟",
+  "en": "Which scene did you wait for in the manga and loved in the anime?",
+  "id": 1468
+ },
+ {
+  "ar": "وش أكثر مشهد خيّب ظنك في الأنمي مقارنة بالمانجا؟",
+  "en": "Which scene disappointed you in the anime compared to the manga?",
+  "id": 1469
+ },
+ {
+  "ar": "أي أنمي تنصح به لمحب الغموض والتحقيق؟",
+  "en": "Which anime would you recommend to a mystery and detective lover?",
+  "id": 1470
+ },
+ {
+  "ar": "وش أنمي الخيال العلمي المفضل عندك؟",
+  "en": "What's your favorite sci-fi anime?",
+  "id": 1471
+ },
+ {
+  "ar": "هل تفضل الأنميات اللي نهايتها سعيدة ولا حزينة؟",
+  "en": "Do you prefer anime with happy or sad endings?",
+  "id": 1472
+ },
+ {
+  "ar": "وش الأنمي اللي تتمنى لو تنساه عشان تشوفه من جديد؟",
+  "en": "Which anime do you wish you could forget just to watch it again?",
+  "id": 1473
+ },
+ {
+  "ar": "مين أكثر شخصية تقدر تنام عندها وتحس بالأمان؟",
+  "en": "Which character would make you feel safest to sleep next to?",
+  "id": 1474
+ },
+ {
+  "ar": "وش أكثر شخصية ثانوية سرقت الأضواء من البطل؟",
+  "en": "Which side character stole the spotlight from the hero?",
+  "id": 1475
+ },
+ {
+  "ar": "لو تعطي جائزة «أفضل أنمي في حياتك» وش تعطيها؟",
+  "en": "If you gave an award for the best anime of your life, who gets it?",
+  "id": 1476
+ },
+ {
+  "ar": "مين الشخصية اللي أسلوب قتالها يعجبك أكثر؟",
+  "en": "Whose fighting style do you like the most?",
+  "id": 1477
+ },
+ {
+  "ar": "وش أنمي تتمنى تشوفه بالبعد الثلاثي ويكون حقيقي؟",
+  "en": "Which anime do you wish was a live-action 3D movie?",
+  "id": 1478
+ },
+ {
+  "ar": "أي أنمي لازم كل أحد يشوفه مرة في حياته؟",
+  "en": "Which anime should everyone watch once in their life?",
+  "id": 1479
+ },
+ {
+  "ar": "وش أكثر قصة حب في الأنمي أعجبتك؟",
+  "en": "Which love story in anime did you like the most?",
+  "id": 1480
+ },
+ {
+  "ar": "مين البطل اللي تتمنى تكون مثله بشجاعته؟",
+  "en": "Which hero's courage do you wish you had?",
+  "id": 1481
+ },
+ {
+  "ar": "وش الشخصية اللي لو تضحك تحس الدنيا حلوة؟",
+  "en": "Whose laugh makes the world feel better?",
+  "id": 1482
+ },
+ {
+  "ar": "هل عندك أنمي مفضل من الطفولة؟ وش هو؟",
+  "en": "Do you have a favorite childhood anime? What is it?",
+  "id": 1483
+ },
+ {
+  "ar": "وش أنمي الكرتون القديم اللي ما تنساه؟",
+  "en": "Which old cartoon anime will you never forget?",
+  "id": 1484
+ },
+ {
+  "ar": "أي أنمي يخليك تحس إنك تبي تسافر؟",
+  "en": "Which anime makes you want to travel?",
+  "id": 1485
+ },
+ {
+  "ar": "وش أكثر أنمي موسيقاه تخليك تقشعر؟",
+  "en": "Which anime's music gives you chills?",
+  "id": 1486
+ },
+ {
+  "ar": "هل جربت تتعلم يابانية بسبب الأنمي؟",
+  "en": "Have you tried learning Japanese because of anime?",
+  "id": 1487
+ },
+ {
+  "ar": "وش أكثر كلمة يابانية تعلمتها من الأنمي؟",
+  "en": "What's the Japanese word you learned the most from anime?",
+  "id": 1488
+ },
+ {
+  "ar": "وش أنمي تعتبره «جوهرة مخفية» ما أحد يعرفه؟",
+  "en": "Which anime do you consider a hidden gem nobody knows?",
+  "id": 1489
+ },
+ {
+  "ar": "لو تضيف حلقة خاصة لعيد ميلاد شخصية، أي شخصية؟",
+  "en": "If you added a birthday special for a character, who would it be?",
+  "id": 1490
+ },
+ {
+  "ar": "مين أفضل شخصية بدور المعلم الحكيم؟",
+  "en": "Who is the best wise mentor character?",
+  "id": 1491
+ },
+ {
+  "ar": "وش أكثر شخصية بريئة تحبها؟",
+  "en": "Which innocent character do you love the most?",
+  "id": 1492
+ },
+ {
+  "ar": "أي أنمي فيه أحلى شخصية قطة أو حيوان أليف؟",
+  "en": "Which anime has the best cat or pet character?",
+  "id": 1493
+ },
+ {
+  "ar": "وش أنمي الطبخ اللي خلّاك تجوع؟",
+  "en": "Which cooking anime made you hungry?",
+  "id": 1494
+ },
+ {
+  "ar": "أي أنمي يناسب المذاكرة أو الشغل كخلفية؟",
+  "en": "Which anime works as background while studying or working?",
+  "id": 1495
+ },
+ {
+  "ar": "مين الشخصية الأكثر وفاءً في الأنمي؟",
+  "en": "Who is the most loyal character in anime?",
+  "id": 1496
+ },
+ {
+  "ar": "وش الشخصية اللي تتمنى تعرف سرها؟",
+  "en": "Which character's secret do you wish you knew?",
+  "id": 1497
+ },
+ {
+  "ar": "هل تحب الأنميات اللي فيها لغز يتكشف أول بأول؟",
+  "en": "Do you like anime where the mystery unfolds gradually?",
+  "id": 1498
+ },
+ {
+  "ar": "وش رأيك في حلقات الملخص؟ تتخطاها؟",
+  "en": "What do you think of recap episodes? Do you skip them?",
+  "id": 1499
+ },
+ {
+  "ar": "مين الشخصية اللي تبي تشوفها في أنمي ثاني؟",
+  "en": "Which character do you want to see in another anime?",
+  "id": 1500
+ },
+ {
+  "ar": "وش أكثر لعبة فيديو مقتبسة من أنمي أعجبتك؟",
+  "en": "Which video game based on an anime did you like the most?",
+  "id": 1501
+ },
+ {
+  "ar": "مين أقوى شخصية ما استحقت قوتها؟",
+  "en": "Which strongest character didn't deserve their power?",
+  "id": 1502
+ },
+ {
+  "ar": "وش الأنمي اللي أبكاك أكثر من مرة؟",
+  "en": "Which anime made you cry more than once?",
+  "id": 1503
+ },
+ {
+  "ar": "مين الشخصية اللي تحس إنها أنت في يوم الامتحان؟",
+  "en": "Which character are you on exam day?",
+  "id": 1504
+ },
+ {
+  "ar": "وش الأنمي اللي بدأته بسبب صديق؟",
+  "en": "Which anime did you start because of a friend?",
+  "id": 1505
+ },
+ {
+  "ar": "أي شخصية تستاهل رسالة شكر منك؟",
+  "en": "Which character deserves a thank-you note from you?",
+  "id": 1506
+ },
+ {
+  "ar": "وش أكثر أنمي تتمنى يترجم أحسن للعربي؟",
+  "en": "Which anime do you wish had a better Arabic translation?",
+  "id": 1507
+ },
+ {
+  "ar": "مين الشخصية المفضلة عندك بين الأطفال في الأنمي؟",
+  "en": "Who is your favorite child character in anime?",
+  "id": 1508
+ },
+ {
+  "ar": "وش أنمي المغامرة البحرية اللي أعجبك؟",
+  "en": "Which sea-adventure anime did you like?",
+  "id": 1509
+ },
+ {
+  "ar": "أي أنمي يخليك تحب الرياضة؟",
+  "en": "Which anime makes you love sports?",
+  "id": 1510
+ },
+ {
+  "ar": "وش أكثر أنمي صار يضحكك بسبب ميمز عنه؟",
+  "en": "Which anime makes you laugh because of memes about it?",
+  "id": 1511
+ },
+ {
+  "ar": "هل تتابع الأنمي أسبوعيًا أو تنتظر يخلص الموسم؟",
+  "en": "Do you watch weekly or wait for the season to finish?",
+  "id": 1512
+ },
+ {
+  "ar": "وش أكثر حلقة تتمنى لو ما شفتها؟",
+  "en": "Which episode do you wish you hadn't watched?",
+  "id": 1513
+ },
+ {
+  "ar": "مين الشخصية اللي تحس إنها أذكى من البطل؟",
+  "en": "Which character is smarter than the hero?",
+  "id": 1514
+ },
+ {
+  "ar": "وش الأنمي اللي تخاف تعيد مشاهدته من كثر ما أثر فيك؟",
+  "en": "Which anime are you afraid to rewatch because it hurt so much?",
+  "id": 1515
+ },
+ {
+  "ar": "أي أنمي يعلّم الصبر والمثابرة؟",
+  "en": "Which anime teaches patience and perseverance?",
+  "id": 1516
+ },
+ {
+  "ar": "مين الشخصية اللي تتمنى تدخل فريقها؟",
+  "en": "Whose team do you wish you could join?",
+  "id": 1517
+ },
+ {
+  "ar": "وش أكثر هدية تبي تاخذها من عالم أنمي؟",
+  "en": "What gift would you like to take from an anime world?",
+  "id": 1518
+ },
+ {
+  "ar": "وش أول شي تسويه لو صرت أقوى واحد في أنمي؟",
+  "en": "What's the first thing you'd do if you became the strongest in an anime?",
+  "id": 1519
+ },
+ {
+  "ar": "هل فيه أنمي ما كملته وتبي تكمله؟",
+  "en": "Is there an anime you haven't finished but want to?",
+  "id": 1520
+ },
+ {
+  "ar": "وش الأنمي اللي يستاهل جوائز أكثر؟",
+  "en": "Which anime deserves more awards?",
+  "id": 1521
+ },
+ {
+  "ar": "مين الشخصية اللي تفضّل تكون خصمك في لعبة؟",
+  "en": "Which character would you prefer as your opponent in a game?",
+  "id": 1522
+ },
+ {
+  "ar": "أي أنمي فيه أحلى صداقة بين اثنين؟",
+  "en": "Which anime has the best friendship between two people?",
+  "id": 1523
+ },
+ {
+  "ar": "وش رأيك في الشخصيات اللي تتغير كثير مع الوقت؟",
+  "en": "What do you think of characters who change a lot over time?",
+  "id": 1524
+ },
+ {
+  "ar": "وش أكثر معركة تحس إنها أخذت وقت أطول من اللازم؟",
+  "en": "Which battle felt like it took longer than it should?",
+  "id": 1525
+ },
+ {
+  "ar": "هل تشتري مانجا ورقية ولا تقرأ أونلاين؟",
+  "en": "Do you buy paper manga or read online?",
+  "id": 1526
+ },
+ {
+  "ar": "وش أول مانجا اشتريتها؟",
+  "en": "What was the first manga you bought?",
+  "id": 1527
+ },
+ {
+  "ar": "أي أنمي تتمنى لو شفته مع أول عرض له؟",
+  "en": "Which anime do you wish you had watched at its original release?",
+  "id": 1528
+ },
+ {
+  "ar": "وش الأنمي اللي يحسسك بالدفء؟",
+  "en": "Which anime makes you feel warm?",
+  "id": 1529
+ },
+ {
+  "ar": "مين الشخصية اللي تتمنى تنقذها لو كنت في القصة؟",
+  "en": "Which character would you save if you were in the story?",
+  "id": 1530
+ },
+ {
+  "ar": "وش أكثر لحظة فخر لشخصية في أنمي؟",
+  "en": "What's a character's proudest moment in an anime?",
+  "id": 1531
+ },
+ {
+  "ar": "أي أنمي يستاهل إعادة إنتاج بجودة أعلى؟",
+  "en": "Which anime deserves a high-quality remake?",
+  "id": 1532
+ },
+ {
+  "ar": "مين أفضل ثنائي أخوان في الأنمي؟",
+  "en": "Who are the best pair of brothers in anime?",
+  "id": 1533
+ },
+ {
+  "ar": "وش أنمي فيه أروع عالم سحري؟",
+  "en": "Which anime has the coolest magical world?",
+  "id": 1534
+ },
+ {
+  "ar": "مين الشخصية اللي تقول عنها «هذي قدوتي»؟",
+  "en": "Which character would you call your role model?",
+  "id": 1535
+ },
+ {
+  "ar": "وش أكثر جملة حب في أنمي أثرت فيك؟",
+  "en": "Which love line in an anime affected you the most?",
+  "id": 1536
+ },
+ {
+  "ar": "لو تقدر تكون مؤلف أنمي، وش القصة؟",
+  "en": "If you could be an anime writer, what's the story?",
+  "id": 1537
+ },
+ {
+  "ar": "هل تحب الأنميات الجماعية اللي فيها فريق كبير؟",
+  "en": "Do you like ensemble anime with a big team?",
+  "id": 1538
+ },
+ {
+  "ar": "وش الأنمي اللي سبّب لك صدمة بنهايته؟",
+  "en": "Which anime shocked you with its ending?",
+  "id": 1539
+ },
+ {
+  "ar": "أي شخصية تتمنى لها حياة سعيدة بعد النهاية؟",
+  "en": "Which character do you wish a happy life after the ending?",
+  "id": 1540
+ },
+ {
+  "ar": "وش أنمي يستاهل رتبة «كلاسيكي» برأيك؟",
+  "en": "Which anime deserves to be called a classic?",
+  "id": 1541
+ },
+ {
+  "ar": "مين الشخصية اللي تحب أسلوب كلامها؟",
+  "en": "Whose way of talking do you love?",
+  "id": 1542
+ },
+ {
+  "ar": "وش أنمي العائلة المفضل عندك؟",
+  "en": "What's your favorite family anime?",
+  "id": 1543
+ },
+ {
+  "ar": "وش أكثر أنمي يشجعك تحقق حلمك؟",
+  "en": "Which anime encourages you most to chase your dream?",
+  "id": 1544
+ },
+ {
+  "ar": "لو لازم تعلّق ملصق شخصية على جدارك، مين؟",
+  "en": "If you had to hang one character poster on your wall, who?",
+  "id": 1545
+ },
+ {
+  "ar": "وش أحلى بداية قصة شفتها في أنمي؟",
+  "en": "What's the best story opening you've seen in an anime?",
+  "id": 1546
+ },
+ {
+  "ar": "هل تفضل البطل القوي من البداية أو الضعيف الي يتطور؟",
+  "en": "Do you prefer a strong hero from the start or a weak one who grows?",
+  "id": 1547
+ },
+ {
+  "ar": "مين الشخصية اللي تستاهل لقب «الأقوى بلا منازع»؟",
+  "en": "Which character deserves the title \"undisputed strongest\"?",
+  "id": 1548
+ },
+ {
+  "ar": "وش أنمي رياضة ما تحب الرياضة وصرت تتابعه؟",
+  "en": "Which sports anime did you follow despite not liking sports?",
+  "id": 1549
+ },
+ {
+  "ar": "أي أنمي يخلي السهر ممتع؟",
+  "en": "Which anime makes staying up late fun?",
+  "id": 1550
+ },
+ {
+  "ar": "وش أكثر أنمي تحس إن قصته أصلية وجديدة؟",
+  "en": "Which anime has the most original story?",
+  "id": 1551
+ },
+ {
+  "ar": "مين الشخصية اللي لو دخلت غرفة الكل يسكت؟",
+  "en": "Which character would silence the room by entering?",
+  "id": 1552
+ },
+ {
+  "ar": "وش أنمي تتمنى يحصل على لعبة ورق؟",
+  "en": "Which anime do you wish had a card game?",
+  "id": 1553
+ },
+ {
+  "ar": "أي أنمي تنصح به صديقك المبتدئ؟",
+  "en": "Which anime would you recommend to your beginner friend?",
+  "id": 1554
+ },
+ {
+  "ar": "وش الأنمي اللي يستاهل إعادة مشاهدة بعد سنوات؟",
+  "en": "Which anime is worth rewatching after years?",
+  "id": 1555
+ },
+ {
+  "ar": "مين الشخصية اللي تقدر تتفاهم معها بسهولة؟",
+  "en": "Which character could you get along with easily?",
+  "id": 1556
+ },
+ {
+  "ar": "وش أنمي يعطيك طاقة إيجابية؟",
+  "en": "Which anime gives you positive energy?",
+  "id": 1557
+ },
+ {
+  "ar": "وش رأيك في الأنميات اللي تعتمد على ألعاب الفيديو كعالم؟",
+  "en": "What do you think of anime set inside video games?",
+  "id": 1558
+ },
+ {
+  "ar": "وش أنمي تحب تشوفه في الشتاء؟",
+  "en": "Which anime do you like watching in winter?",
+  "id": 1559
+ },
+ {
+  "ar": "وش أنمي تحب تشوفه في الصيف؟",
+  "en": "Which anime do you like watching in summer?",
+  "id": 1560
  }
 ]

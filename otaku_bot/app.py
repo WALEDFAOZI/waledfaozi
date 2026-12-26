@@ -168,7 +168,7 @@ def build_dispatcher(ctx: Ctx) -> Dispatcher:
     return dp
 
 
-IMG_FETCH_REV = "2"          # يُرفع عند تغيير حجم الجلب فيُعاد الجلب تلقائيًا بعد التحديث
+IMG_FETCH_REV = "3"          # يُرفع عند تغيير حجم الجلب فيُعاد الجلب تلقائيًا بعد التحديث
 
 
 async def auto_fetch_images(bot: Bot, ctx: Ctx, delay: float = 60) -> None:
