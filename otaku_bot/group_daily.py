@@ -127,6 +127,12 @@ async def daily_loop(bot: Bot, ctx: Ctx) -> None:
         await asyncio.sleep(600)
 
 
+def is_anon_admin(m) -> bool:
+    """مشرف مخفي (يكتب باسم المجموعة): تيليجرام يرسل الرسالة باسم المجموعة نفسها، ولا يُرسلها إلا مشرف."""
+    sc = getattr(m, "sender_chat", None)
+    return bool(sc is not None and sc.id == m.chat.id)
+
+
 def build_group_daily_router(ctx: Ctx) -> Router:
     db = ctx.db
     r = Router(name="group_daily")
@@ -147,7 +153,7 @@ def build_group_daily_router(ctx: Ctx) -> Router:
             await m.reply(TXT["ar"]["groups_only"])
             return
         T_ = T(m.chat.id)
-        ok = bool(m.from_user and ctx.is_admin(m.from_user.id))
+        ok = bool(m.from_user and ctx.is_admin(m.from_user.id)) or is_anon_admin(m)
         if not ok and m.from_user:
             try:
                 ok = (await m.bot.get_chat_member(m.chat.id, m.from_user.id)).status in ("creator", "administrator")
@@ -173,7 +179,7 @@ def build_group_daily_router(ctx: Ctx) -> Router:
             await m.reply(TXT["ar"]["groups_only"])
             return
         T_ = T(m.chat.id)
-        ok = bool(m.from_user and ctx.is_admin(m.from_user.id))
+        ok = bool(m.from_user and ctx.is_admin(m.from_user.id)) or is_anon_admin(m)
         if not ok and m.from_user:
             try:
                 ok = (await m.bot.get_chat_member(m.chat.id, m.from_user.id)).status in ("creator", "administrator")

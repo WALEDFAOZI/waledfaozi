@@ -146,3 +146,24 @@ def test_gpost_command_sets_the_post_the_daily_question_replies_to():
         c = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and "سؤال اليوم" in (getattr(c, "text", "") or "")][-1]
         assert c.reply_parameters and c.reply_parameters.message_id == 88
     run(go())
+
+
+def test_anonymous_group_admin_can_use_gpost_and_gdaily():
+    async def go():
+        h = Harness()
+        seed_question(h)
+        anon = h.user(1087968824, "Group")
+        ent = [MessageEntity(type="bot_command", offset=0, length=6)]
+        rep = Message(message_id=301, date=dt.datetime.now(), chat=GROUP, from_user=anon, sender_chat=GROUP, text="/gpost",
+                      entities=ent, reply_to_message=Message(message_id=88, date=dt.datetime.now(), chat=GROUP, text="منشور"))
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=rep))
+        assert h.db.get_setting(f"gdlast:{GROUP.id}") == "88"                         # المشرف المخفي يُعرَف
+        # غير مشرف عادي (بدون sender_chat) يُرفض
+        other = h.user(55, "X")
+        rep2 = rep.model_copy(update={"message_id": 302, "from_user": other, "sender_chat": None,
+                                      "reply_to_message": Message(message_id=99, date=dt.datetime.now(), chat=GROUP, text="م")})
+        h.uid += 1
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=rep2))
+        assert h.db.get_setting(f"gdlast:{GROUP.id}") == "88"
+    run(go())
