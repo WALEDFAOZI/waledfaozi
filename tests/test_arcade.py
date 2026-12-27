@@ -305,7 +305,7 @@ def test_my_messages_and_my_photo_words():
             await h.say(u, "hello")
         await h.say(u, "رسائلي")
         texts = [getattr(c, "text", None) or "" for c in h.session.calls]
-        assert any("💬" in x and "Cnt" in x and "5" in x for x in texts), texts
+        assert any("💬" in x and "Cnt" in x and "5" in x and "هنا" not in x for x in texts), texts
         await h.say(u, "صورتي")
         texts = [getattr(c, "text", None) or "" for c in h.session.calls]
         assert any("ما لقيت صورة" in x for x in texts)

@@ -156,12 +156,9 @@ def build_myid_router(ctx: Ctx) -> Router:
             return
         tg = _target(m)
         L = db.get_lang(m.from_user.id)
-        tot, here = db.msg_counts(tg.id, m.chat.id)
+        _, here = db.msg_counts(tg.id, m.chat.id)           # العدد في هذه المحادثة فقط
         name = esc(tg.full_name)
-        ar = L != "en"
-        line = f"💬 <b>{name}</b>: {tot}" + (f" {'رسالة' if ar else 'messages'}" )
-        if m.chat.type in ("group", "supergroup"):
-            line += f"\n{'هنا' if ar else 'Here'}: {here}"
+        line = f"💬 <b>{name}</b>: {here} " + ("رسالة" if L != "en" else "messages")
         await m.reply(line, parse_mode="HTML")
 
     @r.message(F.text, F.text.func(lambda s: bool(s) and s.strip(" !؟?.") in {"صورتي", "صورة حسابي", "my photo"}))
