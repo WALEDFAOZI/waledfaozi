@@ -511,3 +511,31 @@ def test_host_can_kick_a_player_with_a_reason_announced_to_everyone(fast):
         assert any("تم طرد" in m.text for m in dms_to(h, 4))                                  # والمطرود نفسه
         g.task.cancel()
     run(go())
+
+
+def test_player_leaving_during_role_assignment_does_not_crash():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 8)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 97)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        orig = h.bot.send_chat_action
+        fired = []
+
+        async def leaky(chat_id, *a, **k):                    # لاعب ينسحب أثناء فحص الخاص (قبل توزيع الأدوار)
+            if chat_id == 7 and not fired:
+                fired.append(1)
+                g.players.pop(7, None)
+            return await orig(chat_id, *a, **k)
+        h.bot.send_chat_action = leaky
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night", 20)
+        assert fired and 7 not in g.players and len(g.players) == 6
+        assert all(p.role for p in g.players.values())
+        g.task.cancel()
+    run(go())

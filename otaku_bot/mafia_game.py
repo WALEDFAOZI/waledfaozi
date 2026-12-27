@@ -1735,6 +1735,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
                             else:
                                 note = t(Lp, "mf_pick_result_none")
                             await dm(bot, uid, note)
+                    if any(u not in g.players for u in roles):          # انسحب لاعب أثناء فحص الخاص/التوزيع: نعيد التوزيع بالأعداد الجديدة
+                        continue
+                    unreachable = [u for u in unreachable if u in g.players]
                     for uid, role in roles.items():
                         g.players[uid].role = role
                     for uid in unreachable:
