@@ -294,3 +294,19 @@ def test_myid_card_shows_message_count():
         texts = [getattr(c, "caption", None) or getattr(c, "text", None) or "" for c in h.session.calls]
         assert any("💬 الرسائل: 27" in x for x in texts), texts
     run(go())
+
+
+def test_my_messages_and_my_photo_words():
+    async def go():
+        h = Harness()
+        u = h.user(7, "Cnt")
+        h.db.upsert_user(7, "Cnt")
+        for _ in range(4):
+            await h.say(u, "hello")
+        await h.say(u, "رسائلي")
+        texts = [getattr(c, "text", None) or "" for c in h.session.calls]
+        assert any("💬" in x and "Cnt" in x and "5" in x for x in texts), texts
+        await h.say(u, "صورتي")
+        texts = [getattr(c, "text", None) or "" for c in h.session.calls]
+        assert any("ما لقيت صورة" in x for x in texts)
+    run(go())

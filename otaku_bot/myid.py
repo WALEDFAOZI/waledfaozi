@@ -142,6 +142,53 @@ def build_myid_router(ctx: Ctx) -> Router:
         text = "<blockquote expandable>" + "\n".join(rows) + "</blockquote>"
         return text, best, title
 
+    def _target(m: Message):
+        """صاحب الطلب، أو صاحب الرسالة التي رُدّ عليها."""
+        rt = m.reply_to_message
+        if rt and rt.from_user and not rt.from_user.is_bot and not getattr(rt, "is_automatic_forward", False) \
+                and rt.sender_chat is None and rt.from_user.id != 777000:
+            return rt.from_user
+        return m.from_user
+
+    @r.message(F.text, F.text.func(lambda s: bool(s) and s.strip(" !؟?.") in {"رسائلي", "عدد رسائلي", "رسايلي", "my messages"}))
+    async def cmd_my_msgs(m: Message):
+        if not m.from_user or m.from_user.is_bot or m.sender_chat is not None:
+            return
+        tg = _target(m)
+        L = db.get_lang(m.from_user.id)
+        tot, here = db.msg_counts(tg.id, m.chat.id)
+        name = esc(tg.full_name)
+        ar = L != "en"
+        line = f"💬 <b>{name}</b>: {tot}" + (f" {'رسالة' if ar else 'messages'}" )
+        if m.chat.type in ("group", "supergroup"):
+            line += f"\n{'هنا' if ar else 'Here'}: {here}"
+        await m.reply(line, parse_mode="HTML")
+
+    @r.message(F.text, F.text.func(lambda s: bool(s) and s.strip(" !؟?.") in {"صورتي", "صورة حسابي", "my photo"}))
+    async def cmd_my_photo(m: Message):
+        if not m.from_user or m.from_user.is_bot or m.sender_chat is not None:
+            return
+        tg = _target(m)
+        L = db.get_lang(m.from_user.id)
+        sent = None
+        try:
+            chat = await m.bot.get_chat(tg.id)
+            if chat.photo:
+                buf = await m.bot.download(chat.photo.big_file_id)
+                if buf is not None:
+                    sent = await m.reply_photo(BufferedInputFile(buf.read(), "photo.jpg"))
+        except Exception:  # noqa: BLE001
+            sent = None
+        if sent is None:
+            try:
+                photos = await m.bot.get_user_profile_photos(tg.id, limit=1)
+                if photos.total_count:
+                    sent = await m.reply_photo(photos.photos[0][-1].file_id)
+            except Exception:  # noqa: BLE001
+                sent = None
+        if sent is None:
+            await m.reply("ما لقيت صورة لهذا الحساب 🖼" if L != "en" else "No profile photo found 🖼")
+
     @r.message(F.text, F.text.func(lambda s: bool(s) and s.strip(" !؟?.").lower() in WORDS))
     async def cmd_myid(m: Message):
         if m.sender_chat is not None:                              # باسم قناة أو مجموعة (أو مشرف مخفي)
