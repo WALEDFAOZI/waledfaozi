@@ -279,3 +279,18 @@ def test_myid_card_shows_game_record_and_best_game():
         card = next(x for x in texts if "سجل الألعاب" in x)
         assert "3 فوز · 1 خسارة · 1 تعادل" in card and "أفضل لعبة" in card and "75%" in card
     run(go())
+
+
+def test_myid_card_shows_message_count():
+    async def go():
+        h = Harness()
+        u = h.user(6, "Msg")
+        h.db.upsert_user(6, "Msg")
+        for _ in range(25):                                   # يتجاوز حد الكتابة التلقائية (20) ويبقى الباقي في الذاكرة
+            h.db.count_msg(6, 6)
+        h.db.count_msg(6, -100500)
+        assert h.db.msg_counts(6, -100500) == (26, 1)
+        await h.say(u, "ايديي")
+        texts = [getattr(c, "caption", None) or getattr(c, "text", None) or "" for c in h.session.calls]
+        assert any("💬 الرسائل: 27" in x for x in texts), texts
+    run(go())

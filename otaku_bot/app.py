@@ -9,7 +9,7 @@ from pathlib import Path
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
 from aiogram import BaseMiddleware, Bot, Dispatcher
 from aiogram.utils.backoff import BackoffConfig
-from aiogram.types import BotCommand, CallbackQuery
+from aiogram.types import BotCommand, CallbackQuery, Message
 
 from .admin import build_admin_router
 from .backup import RESTORE_MESSAGES, backup_loop, db_user_count, restore_if_empty
@@ -95,6 +95,8 @@ class Guard(BaseMiddleware):
                     if len(self._known) > 50000:
                         self._known.clear()
                 db_.touch_seen(u.id)                         # آخر ظهور: لتنبيه الغائبين
+                if isinstance(event, Message) and getattr(event, "chat", None) is not None:
+                    db_.count_msg(u.id, event.chat.id)       # عدّاد رسائل الشخص (قروب أو خاص)
             return await handler(event, data)
         except Exception as e:  # noqa: BLE001
             log.exception("handler failed")

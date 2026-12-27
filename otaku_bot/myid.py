@@ -25,12 +25,12 @@ WORDS = {"ايديي", "أيديي", "ايدي", "أيدي", "ايديه", "my i
 TXT = {
     "ar": {"wait": "⏳ تقدر تكتب «ايديي» بعد {m} دقيقة.", "none": "لا شيء بعد", "tests": "اختبار", "ach": "إنجاز",
            "streak": "يوم متتالي", "acc": "دقة الإجابات", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
-           "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز", "loses": "خسارة", "draws": "تعادل", "record": "سجل الألعاب", "bestg": "أفضل لعبة",
+           "msgs": "الرسائل", "msgs_here": "هنا", "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز", "loses": "خسارة", "draws": "تعادل", "record": "سجل الألعاب", "bestg": "أفضل لعبة",
            "sec_quiz": "الاختبار", "sec_games": "الألعاب", "sec_profile": "الملف", "sec_here": "هنا", "streak_l": "أيام متتالية",
            "share": "📤 شارك", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء", "kind": "النوع", "desc": "الوصف", "top": "المتصدر هنا", "players": "اللاعبون"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "acc": "Answer accuracy", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
-           "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins", "loses": "losses", "draws": "draws", "record": "Game record", "bestg": "Best game",
+           "msgs": "Messages", "msgs_here": "here", "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins", "loses": "losses", "draws": "draws", "record": "Game record", "bestg": "Best game",
            "sec_quiz": "Quiz", "sec_games": "Games", "sec_profile": "Profile", "sec_here": "Here", "streak_l": "Day streak",
            "share": "📤 Share", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge", "channel": "Channel", "group": "Group", "members": "Members", "kind": "Type", "desc": "About", "top": "Top here", "players": "Players"},
 }
@@ -126,8 +126,11 @@ def build_myid_router(ctx: Ctx) -> Router:
                 f"<b>🎮 {T['sec_games']}</b>",
                 f"🕹 {T['game']}: {top_game(uid, T, L) or D}"]
         rows += record_rows(uid, T, L)
+        mt, mh = db.msg_counts(uid, m.chat.id)
+        msgs = f"💬 {T['msgs']}: {mt}" + (f" · {T['msgs_here']}: {mh}" if in_group else "")
         rows += ["",
                  f"<b>👤 {T['sec_profile']}</b>",
+                 msgs,
                  f"🧬 {T['type']}: {esc(code) if code else D}",
                  f"👥 {T['team']}: {esc(tm['name']) if tm else D}",
                  f"💎 {T['inv']}: {badge_label(ib, L) if ib else D}"]

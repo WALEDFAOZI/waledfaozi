@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS user_seen(
   PRIMARY KEY(tg_id, question_id)
 );
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS msg_counts(tg_id INTEGER NOT NULL, chat_id INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(tg_id, chat_id));
 CREATE TABLE IF NOT EXISTS admins(tg_id INTEGER PRIMARY KEY, is_owner INTEGER NOT NULL DEFAULT 0, added_at REAL);
 CREATE TABLE IF NOT EXISTS reports(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -216,6 +217,34 @@ class DB:
     # ── الإعدادات والمشرفون ──────────────────────────────────
     def get_setting(self, key: str, default: str | None = None) -> str | None:
         return self._settings.get(key, default)
+
+    def count_msg(self, tg_id: int, chat_id: int) -> None:
+        """عدّاد رسائل الشخص لكل محادثة (يُجمَّع في الذاكرة ويُكتب كل 20 رسالة أو عند القراءة)."""
+        buf = self.__dict__.setdefault("_msgbuf", {})
+        buf[(tg_id, chat_id)] = buf.get((tg_id, chat_id), 0) + 1
+        self.__dict__["_msgbuf_n"] = self.__dict__.get("_msgbuf_n", 0) + 1
+        if self.__dict__["_msgbuf_n"] >= 20:
+            self.flush_msgs()
+
+    def flush_msgs(self) -> None:
+        buf = self.__dict__.get("_msgbuf") or {}
+        if not buf:
+            return
+        self.__dict__["_msgbuf"], self.__dict__["_msgbuf_n"] = {}, 0
+        with self.conn:
+            self.conn.executemany(
+                "INSERT INTO msg_counts(tg_id,chat_id,n) VALUES(?,?,?) ON CONFLICT(tg_id,chat_id) DO UPDATE SET n=n+excluded.n",
+                [(u, c, n) for (u, c), n in buf.items()])
+
+    def msg_counts(self, tg_id: int, chat_id: int | None = None) -> tuple[int, int]:
+        """(إجمالي رسائله في كل المحادثات، رسائله في هذه المحادثة)."""
+        self.flush_msgs()
+        tot = self.conn.execute("SELECT COALESCE(SUM(n),0) FROM msg_counts WHERE tg_id=?", (tg_id,)).fetchone()[0]
+        here = 0
+        if chat_id is not None:
+            r = self.conn.execute("SELECT n FROM msg_counts WHERE tg_id=? AND chat_id=?", (tg_id, chat_id)).fetchone()
+            here = r[0] if r else 0
+        return tot, here
 
     def set_setting(self, key: str, value: str) -> None:
         with self.conn:
