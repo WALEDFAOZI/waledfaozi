@@ -17,7 +17,7 @@ from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
 
-from . import mafia as M
+from . import owner_view, mafia as M
 from . import online_notify
 from .bot import btn, kb
 from . import eventmedia, photoids
@@ -41,6 +41,7 @@ MSG_MAX = 300         # أقصى طول للرسالة
 MAX_ROUNDS = 15
 ONLINE_SPECIALS = ("detective", "doctor", "mayor", "joker", "sniper")   # أدوار الأونلاين (الباقي في القروب والقناة فقط)
 QUIET_LIMIT = 3          # جولات متتالية بلا قتل ولا طرد قبل أن يختار القدر لاعبًا يخرج
+OWNER_W: dict = {}                      # rid -> قائمة أدوار المالك الحيّة
 ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "🎖", "joker": "🃏", "sniper": "🎯", "boss": "👔", "silencer": "🤐"}
 
 
@@ -675,12 +676,18 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if not room:
             await c.answer(t(L, "mo_late"), show_alert=True)
             return
-        lines = [f"{ICON[s.role]} {t(L, 'mf_r_' + s.role)} — {esc(s.name)}" + ("" if s.alive else " ☠️") for s in room.seats.values()]
         await c.answer()
+        w = OWNER_W.get(room.rid)
+        if w is None:
+            w = OWNER_W[room.rid] = owner_view.Watch(
+                c.bot, lambda room=room: [(s.role, s.name, s.alive) for s in room.seats.values()],
+                lambda room=room: room.state == "done", f"mo:ar:{room.rid}")
+        text = owner_view.render(L, w.snapshot())
         try:
-            await c.message.edit_text(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML")
+            await c.message.edit_text(text, parse_mode="HTML", reply_markup=w.markup(L))
         except TelegramAPIError:
             pass
+        w.add(c.message.chat.id, c.message.message_id, L, text)
 
     @r.callback_query(F.data.regexp(r"^mo:jk:\d+:\d+$"))
     async def cb_joker_pick(c: CallbackQuery):

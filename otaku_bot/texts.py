@@ -2701,3 +2701,11 @@ T["en"].update({
     "on_set_master": "Alerts: ", "on_set_on": "✅ on", "on_set_off": "🔕 off",
     "on_set_games": "─── 🎮 Games I want alerts for ───", "on_set_channel": "Main channel games",
     "on_ch_open": "📢 A <b>{game}</b> game just started in our channel. Want to join?", "on_ch_join": "▶️ Join the game"})
+T["ar"].update({
+    "ov_title": "🕵️ <b>أدوار اللاعبين</b>\n👥 العدد: <b>{n}</b> · ✅ أحياء: <b>{a}</b> · ☠️ أموات: <b>{d}</b>",
+    "ov_town": "🏘 <b>فريق المواطنين</b> ({a}/{n} حيّ)", "ov_mafia": "🔪 <b>فريق المافيا</b> ({a}/{n} حيّ)",
+    "ov_refresh": "🔄 تحديث"})
+T["en"].update({
+    "ov_title": "🕵️ <b>Players' roles</b>\n👥 Total: <b>{n}</b> · ✅ alive: <b>{a}</b> · ☠️ dead: <b>{d}</b>",
+    "ov_town": "🏘 <b>Town team</b> ({a}/{n} alive)", "ov_mafia": "🔪 <b>Mafia team</b> ({a}/{n} alive)",
+    "ov_refresh": "🔄 Refresh"})

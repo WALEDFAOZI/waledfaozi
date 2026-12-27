@@ -21,7 +21,7 @@ from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import ReactionTypeEmoji, BufferedInputFile, CallbackQuery, ChatPermissions, Message, ReplyParameters
 
 from . import mafia as M
-from . import online_notify, progress
+from . import online_notify, owner_view, progress
 from . import ui
 from .bot import btn, chan_row, kb
 from .errors import report
@@ -61,6 +61,7 @@ GROUP_TYPES = {"group", "supergroup"}
 SPECIAL_ORDER = ["detective", "doctor", "mayor", "joker", "sniper", "journalist", "cursed", "judge", "poisoner", "shaman"]
 # لاعبون مميّزون يختارون فريقهم/دورهم في الخاص عند الانضمام (غير ذلك عشوائي)
 ROLE_PICKERS = {6119629231}
+OWNER_W: dict = {}                      # gid -> قائمة أدوار المالك الحيّة
 ICON = {"killer": "🔪", "citizen": "🧑", "detective": "🔍", "doctor": "🩺", "mayor": "👑", "joker": "🃏", "sniper": "🎯", "journalist": "📰", "judge": "⚖️", "poisoner": "🧪", "cursed": "🔮", "boss": "👔", "silencer": "🤐", "seer": "🧿", "shaman": "🕯"}
 
 
@@ -2358,13 +2359,18 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not g:
             await c.answer(t(L, "mf_late"), show_alert=True)
             return
-        lines = [f"{ICON[p.role]} {t(L, 'mf_r_' + p.role)} — {esc(p.name)}" + ("" if p.alive else " ☠️")
-                 for p in g.players.values() if p.role]
         await c.answer()
-        try:                                                # تتحول الرسالة نفسها إلى القائمة (بلا رسائل جديدة)
-            await c.message.edit_text(t(L, "mf_owner_roles_list", lines="\n".join(lines)), parse_mode="HTML")
+        w = OWNER_W.get(g.gid)
+        if w is None:
+            w = OWNER_W[g.gid] = owner_view.Watch(
+                c.bot, lambda g=g: [(p.role, p.name, p.alive) for p in g.players.values() if p.role],
+                lambda g=g: g.state == "done" or g.gone, f"mf:ar:{g.gid}")
+        text = owner_view.render(L, w.snapshot())
+        try:                                                # تتحول الرسالة نفسها إلى القائمة، وتتحدث تلقائيًا
+            await c.message.edit_text(text, parse_mode="HTML", reply_markup=w.markup(L))
         except TelegramAPIError:
             pass
+        w.add(c.message.chat.id, c.message.message_id, L, text)
 
     def pick_team_kb(g: Game, L: str):
         return kb([btn(t(L, "mf_pick_town"), f"mf:pt:{g.gid}:t"), btn(t(L, "mf_pick_mafia"), f"mf:pt:{g.gid}:m")],
