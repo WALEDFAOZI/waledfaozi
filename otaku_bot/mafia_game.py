@@ -2993,7 +2993,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
             await c.answer(msg)
         else:
             await c.answer(t(L, "mf_voted"))
+        prev_vote = g.votes.get(voter.uid, -1)
         g.votes[voter.uid] = target
+        if M.is_mafia(voter.role) and prev_vote != target:           # صوّت مافيا: يصل بقية فريقه الأحياء في الخاص
+            tname_of = lambda lg: esc(g.players[target].name) if target else t(lg, "mf_skip_name")   # noqa: E731
+            for q in alive_players(g):
+                if q.uid != voter.uid and M.is_mafia(q.role):
+                    Lq = db.get_lang(q.uid)
+                    key = "mf_team_vote_changed" if prev_vote != -1 else "mf_team_vote"
+                    spawn(dm(c.bot, q.uid, t(Lq, key, voter=esc(voter.name), target=tname_of(Lq))))
         if g.day_mid and g.day_text:
             alive = alive_players(g)
             rows = [f"{'✅' if p.uid in g.votes else '⏳'} {esc(short_name(p.name, len(alive)))}" for p in alive]   # الأحياء مع حالة التصويت

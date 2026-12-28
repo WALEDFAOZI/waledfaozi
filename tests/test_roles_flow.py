@@ -1,9 +1,11 @@
 """الأدوار في اللعبة الفعلية: المحقق (النتيجة + منع تكرار الشخص)."""
+import asyncio
 import datetime as dt
 
 from aiogram.types import Chat, Message, MessageEntity, Update
 
 from harness import Harness, run
+from otaku_bot import mafia as M
 from otaku_bot import mafia_game as MG
 from test_mafia_game import dms_to, fast, wait_until  # noqa: F401  (fixture + helper)
 
@@ -383,4 +385,52 @@ def test_mafia_member_message_in_private_reaches_only_mafia_mates():
         eds = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and c.chat_id == s_.uid and "نصوت على علي" in (c.text or "")]
         assert eds
         assert not any("نصوت على علي" in (getattr(c, "text", "") or "") for c in h.session.calls if getattr(c, "chat_id", None) == cit.uid)
+    run(go())
+
+
+async def gtap(h, user, data, mid=500):
+    from aiogram.types import CallbackQuery
+    h.uid += 1
+    m = Message(message_id=mid, date=dt.datetime.now(), chat=GROUP, text=".")
+    cb = CallbackQuery(id=str(h.uid), from_user=user, chat_instance="g", data=data, message=m)
+    await h.dp.feed_update(h.bot, Update(update_id=h.uid, callback_query=cb))
+
+
+def test_mafia_vote_is_shown_to_the_other_mafia_in_private():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 96)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
+        by = {u.id: u for u in users}
+        k = next(p for p in g.players.values() if p.role == "killer")
+        s_ = next(p for p in g.players.values() if p.role == "silencer")
+        assert await wait_until(lambda: g.state == "day" and g.voting, 25)        # يبدأ التصويت من تلقاء نفسه (الليلة بلا اختيار)
+        mafia = [p for p in g.players.values() if M.is_mafia(p.role) and p.alive and p.uid != g.silenced]
+        assert len(mafia) >= 1 and len([p for p in g.players.values() if M.is_mafia(p.role) and p.alive]) >= 2
+        k = mafia[0]
+        s_ = next(p for p in g.players.values() if M.is_mafia(p.role) and p.alive and p.uid != k.uid)
+        cits = [p for p in g.players.values() if p.role == "citizen" and p.alive]
+        cit, other = cits[0], cits[1]
+        await gtap(h, by[k.uid], f"mf:v:{g.gid}:{cit.uid}")
+        await asyncio.sleep(0.2)
+        got = [c.text for c in dms(h, s_.uid) if "صوّت على" in (c.text or "")]
+        assert got and k.name in got[-1] and cit.name in got[-1]
+        assert not any("صوّت على" in (c.text or "") for c in dms(h, cit.uid))      # المواطن لا يصله شيء
+        await gtap(h, by[k.uid], f"mf:v:{g.gid}:{other.uid}")                      # تغيير الصوت
+        await asyncio.sleep(0.2)
+        assert any("غيّر صوته" in (c.text or "") and other.name in (c.text or "") for c in dms(h, s_.uid))
+        n_before = len([c for c in dms(h, s_.uid) if "من المافيا" in (c.text or "")])
+        await gtap(h, by[cit.uid], f"mf:v:{g.gid}:{k.uid}")                        # تصويت مواطن: لا إشعار للمافيا
+        await asyncio.sleep(0.2)
+        assert len([c for c in dms(h, s_.uid) if "من المافيا" in (c.text or "")]) == n_before
+        g.task.cancel()
     run(go())

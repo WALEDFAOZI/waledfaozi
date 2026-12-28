@@ -2717,3 +2717,7 @@ T["ar"]["fn_gt_head"] = "🧬 <b>أنماط القروب</b> ({n} أجروا ا�
 T["en"]["fn_gt_head"] = "🧬 <b>Group types</b> ({n} took the test)"
 T["ar"]["fn_gt_top"] = "🏆 الأكثر انتشارًا: <b>{code}</b>"
 T["en"]["fn_gt_top"] = "🏆 Most common: <b>{code}</b>"
+T["ar"]["mf_team_vote"] = "🗳 <b>{voter}</b> (من المافيا) صوّت على: <b>{target}</b>"
+T["en"]["mf_team_vote"] = "🗳 <b>{voter}</b> (mafia) voted for: <b>{target}</b>"
+T["ar"]["mf_team_vote_changed"] = "🔄 <b>{voter}</b> (من المافيا) غيّر صوته إلى: <b>{target}</b>"
+T["en"]["mf_team_vote_changed"] = "🔄 <b>{voter}</b> (mafia) changed the vote to: <b>{target}</b>"

@@ -552,8 +552,15 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if tgt and (tgt not in room.seats or not room.seats[tgt].alive or tgt == uid):
             await c.answer(t(L, "mo_bad_target"), show_alert=True)
             return
+        prev_vote = room.votes.get(uid, -1)
         room.votes[uid] = tgt
         await c.answer(t(L, "mf_voted"))
+        if M.is_mafia(me.role) and prev_vote != tgt:                  # صوّت مافيا: يصل بقية فريقه الأحياء
+            for q in alive(room):
+                if q.uid != uid and M.is_mafia(q.role):
+                    Lq = L_(q.uid)
+                    spawn(say(c.bot, q.uid, t(Lq, "mf_team_vote_changed" if prev_vote != -1 else "mf_team_vote",
+                                              voter=esc(me.name), target=esc(room.seats[tgt].name) if tgt else t(Lq, "mf_skip_name"))))
 
     # ── سير اللعبة ───────────────────────────────────────
     async def run_room(bot: Bot, room: Room) -> None:
