@@ -33,8 +33,7 @@ def test_persona_with_a_saved_type_shows_type_percentages_and_characters_and_tes
         msg = _last_sent(h, u.id)
         assert "INTJ" in msg.text and "30%" in msg.text and "Sasuke" in msg.text or "ساسكي" in msg.text
         assert "أعد" in msg.reply_markup.inline_keyboard[0][0].text
-        head, _, rest = msg.text.partition("<blockquote expandable>")      # الرأس ظاهر والباقي اقتباس منطوي
-        assert "INTJ" in head and "30%" not in head and "30%" in rest and rest.endswith("</blockquote>")
+        assert msg.text.startswith("<blockquote expandable>") and msg.text.endswith("</blockquote>")      # كله اقتباس منطوي
         await h.say(u, "/start ps")                                           # رابط الاختبار يبدأ بأول سؤال مباشرة
         q = h.session.calls[-1]
         assert q.reply_markup.inline_keyboard[0][0].callback_data.startswith("pa:")

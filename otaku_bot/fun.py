@@ -44,10 +44,7 @@ def build_fun_router(ctx) -> Router:
             for item in names:
                 shown = loc(item[0], L) if L == "ar" else item[0]
                 lines.append(f"• {shown} <i>({item[1]})</i>")
-        body = "\n".join(lines[1:]).strip("\n")
-        if not body:
-            return lines[0]
-        return lines[0] + "\n<blockquote expandable>" + body + "</blockquote>"          # الرأس ظاهر، والباقي اقتباس منطوي (مثل ايديي)
+        return "<blockquote expandable>" + "\n".join(lines) + "</blockquote>"          # كله داخل اقتباس منطوي (مثل ايديي)
 
     @r.message(F.text.regexp(PERSONA_TRIGGER))
     async def on_persona(m: Message):
