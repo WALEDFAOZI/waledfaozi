@@ -290,9 +290,9 @@ def test_myid_card_shows_message_count():
             h.db.count_msg(6, 6)
         h.db.count_msg(6, -100500)
         assert h.db.msg_counts(6, -100500) == (26, 1)
-        await h.say(u, "ايديي")
+        await h.say(u, "ايديي")                               # في الخاص: عدد رسائل الخاص فقط (25 + هذه الرسالة)
         texts = [getattr(c, "caption", None) or getattr(c, "text", None) or "" for c in h.session.calls]
-        assert any("💬 الرسائل: 27" in x for x in texts), texts
+        assert any("💬 الرسائل: 26" in x for x in texts), texts
     run(go())
 
 

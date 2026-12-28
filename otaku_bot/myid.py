@@ -126,8 +126,7 @@ def build_myid_router(ctx: Ctx) -> Router:
                 f"<b>🎮 {T['sec_games']}</b>",
                 f"🕹 {T['game']}: {top_game(uid, T, L) or D}"]
         rows += record_rows(uid, T, L)
-        mt, mh = db.msg_counts(uid, m.chat.id)
-        msgs = f"💬 {T['msgs']}: {mt}" + (f" · {T['msgs_here']}: {mh}" if in_group else "")
+        msgs = f"💬 {T['msgs']}: {db.msg_counts(uid, m.chat.id)[1]}"          # عدد رسائله في هذا المكان فقط
         rows += ["",
                  f"<b>👤 {T['sec_profile']}</b>",
                  msgs,
