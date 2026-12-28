@@ -434,3 +434,39 @@ def test_mafia_vote_is_shown_to_the_other_mafia_in_private():
         assert len([c for c in dms(h, s_.uid) if "من المافيا" in (c.text or "")]) == n_before
         g.task.cancel()
     run(go())
+
+
+def test_mafia_private_reply_arrives_as_a_reply_to_the_original_message():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 97)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
+        by = {u.id: u for u in users}
+        k = next(p for p in g.players.values() if p.role == "killer")
+        s_ = next(p for p in g.players.values() if p.role == "silencer")
+
+        async def send(user, text, mid, reply_mid=None):
+            m = h._msg(user, text).model_copy(update={"message_id": mid})
+            if reply_mid:
+                m = m.model_copy(update={"reply_to_message": Message(message_id=reply_mid, date=dt.datetime.now(), chat=m.chat, from_user=h.user(999, "bot"), text="x")})
+            h.uid += 1
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+
+        await send(by[k.uid], "نبدأ بفلان", 1001)
+        copy_id = MG.MAFIA_RELAY[(k.uid, 1001)][1][0][1]                      # نسخة رسالة القاتل عند المُسكِت
+        await send(by[s_.uid], "موافق", 2001, reply_mid=copy_id)               # المُسكِت يرد على تلك النسخة
+        sends = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == k.uid and "موافق" in (c.text or "")]
+        assert sends and sends[-1].reply_parameters is not None and sends[-1].reply_parameters.message_id == 1001   # عند القاتل: رد على رسالته الأصلية
+        first = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and c.chat_id == s_.uid and "نبدأ بفلان" in (c.text or "")]
+        assert first and first[-1].reply_parameters is None                   # رسالة عادية: بلا رد
+        g.task.cancel()
+    run(go())

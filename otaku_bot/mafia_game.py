@@ -176,6 +176,7 @@ AUTO_REPEAT_SECS = 15
 _BG: set = set()                      # مهام التكرار التلقائي (نحتفظ بمراجعها)
 games: dict[int, Game] = {}
 cooldown: dict[int, float] = {}
+MAFIA_COPY: dict[tuple[int, int], tuple[int, int]] = {}      # (المستلم، رقم النسخة عنده) -> (المرسل الأصلي، رقم رسالته)
 MAFIA_RELAY: dict[tuple[int, int], tuple[int, list]] = {}   # (المرسل، رقم رسالته) -> (اللعبة، [(المستلم، رقم النسخة)])
 counter = [int(time.time())]               # يبدأ من الوقت: أرقام الألعاب لا تتكرر بعد إعادة التشغيل، فأزرار الرسائل القديمة لا تفتح لعبة غيرها
 
@@ -3453,18 +3454,30 @@ def build_mafia_router(ctx: Ctx) -> Router:
             return
         MAFIA_LAST[uid] = now
         me = g.players[uid]
+        origin = None                                        # رد على رسالة: نعرف الرسالة الأصلية لنرد عليها عند كل زميل
+        if m.reply_to_message:
+            key = (uid, m.reply_to_message.message_id)
+            origin = MAFIA_COPY.get(key) or ((uid, key[1]) if key in MAFIA_RELAY else None)
+        orig_copies = dict(MAFIA_RELAY[origin][1]) if origin and origin in MAFIA_RELAY else {}
         sent_to: list[tuple[int, int]] = []
         for q in mates:
+            reply_id = None
+            if origin:
+                reply_id = origin[1] if q.uid == origin[0] else orig_copies.get(q.uid)
             try:
                 sm = await m.bot.send_message(q.uid, t(db.get_lang(q.uid), "mf_mafia_say", icon=ICON.get(me.role, "🔪"), role=t(db.get_lang(q.uid), "mf_r_" + me.role), name=esc(me.name), text=esc(text)),
-                                              parse_mode="HTML", protect_content=True)
+                                              parse_mode="HTML", protect_content=True,
+                                              reply_parameters=ReplyParameters(message_id=reply_id, allow_sending_without_reply=True) if reply_id else None)
                 sent_to.append((q.uid, sm.message_id))
+                MAFIA_COPY[(q.uid, sm.message_id)] = (uid, m.message_id)
             except TelegramAPIError:
                 pass
         if sent_to:                                          # لو عدّل رسالته لاحقًا نعدّل نسخها عند زملائه
             MAFIA_RELAY[(uid, m.message_id)] = (g.gid, sent_to)
             while len(MAFIA_RELAY) > 2000:
                 MAFIA_RELAY.pop(next(iter(MAFIA_RELAY)))
+            while len(MAFIA_COPY) > 6000:
+                MAFIA_COPY.pop(next(iter(MAFIA_COPY)))
         try:
             await m.react([ReactionTypeEmoji(emoji="👍")])
         except Exception:  # noqa: BLE001
