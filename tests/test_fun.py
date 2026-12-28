@@ -107,3 +107,25 @@ def test_compat_is_symmetric_for_golden_pairs_and_hard_excludes_self():
         assert code not in c["easy"] + c["mid"] + c["hard"]
         assert P.GOLDEN[code] == c["easy"][0]
         assert len(c["easy"]) + len(c["mid"]) + len(c["hard"]) == 15
+
+
+def test_replying_to_someone_shows_their_type_and_channel_post_reply_shows_own():
+    async def go():
+        h = Harness()
+        a, b = h.user(94, "Asker"), h.user(95, "Target")
+        for u in (a, b):
+            h.db.upsert_user(u.id, u.first_name)
+        h.db.set_setting(P.PERSONA_KEY.format(uid=a.id), "INTJ")
+        h.db.set_setting(P.PERSONA_KEY.format(uid=b.id), "ENFP")
+        await h.say(a, "نمطي", reply_to=b)                                   # رد على رسالة شخص: يظهر نمطه هو
+        txt = _last_sent(h, a.id).text
+        assert "Target" in txt and "ENFP" in txt and "INTJ (" not in txt.split("💚")[0]
+        tg = h.user(777000, "Telegram")
+        h.db.set_setting(P.PERSONA_KEY.format(uid=b.id), "ENFP")
+        c = h.user(96, "Third")
+        h.db.upsert_user(c.id, c.first_name)
+        h.db.set_setting(P.PERSONA_KEY.format(uid=c.id), "ISFJ")
+        await h.say(c, "نمطي", reply_to=tg)                                  # رد على رسالة منشور قناة (777000): نمطه هو
+        txt2 = _last_sent(h, c.id).text
+        assert "Third" in txt2 and "ISFJ" in txt2
+    run(go())

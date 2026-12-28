@@ -89,8 +89,9 @@ def build_fun_router(ctx) -> Router:
         L = db.get_lang(m.from_user.id)
         target = m.from_user                                            # الرد على رسالة شخص: نمطه هو
         rt = m.reply_to_message
-        if rt and rt.from_user and not rt.from_user.is_bot and rt.sender_chat is None:
-            target = rt.from_user
+        if rt and rt.from_user and not rt.from_user.is_bot and rt.sender_chat is None \
+                and not getattr(rt, "is_automatic_forward", False) and rt.from_user.id != 777000:
+            target = rt.from_user                                       # الرد على منشور القناة/رسالة تيليجرام: يبقى نمطك أنت
         now = time.time()
         wait = COOLDOWN - (now - last_use.get(m.from_user.id, -1e9))
         if wait > 0:                                                    # نفس مهلة «ايديي»
