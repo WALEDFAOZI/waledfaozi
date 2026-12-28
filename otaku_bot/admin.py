@@ -19,7 +19,7 @@ from aiogram import BaseMiddleware
 from aiogram.filters import BaseFilter, Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, FSInputFile, Message
+from aiogram.types import CallbackQuery, FSInputFile, Message, MessageEntity
 
 from . import anilist
 from .backup import chat_status_text, enabled as backup_enabled, last_backup_text, make_zip, send_chat_backup
@@ -979,8 +979,9 @@ def build_admin_router(ctx: Ctx) -> Router:
             if len(text) > 1000 and photo or len(text) > 4000:
                 await m.answer("النص طويل جدًا (الحد 4000 حرف، أو 1000 مع صورة).")
                 return
-            await state.update_data(act="bcast_ready", bc_text=text, bc_photo=(photo[3:] if photo else None))
-            await send_one(m.bot, m.chat.id, text, photo[3:] if photo else None)         # معاينة
+            ents = bc_entities(m, (m.text or m.caption or ""), text)
+            await state.update_data(act="bcast_ready", bc_text=text, bc_photo=(photo[3:] if photo else None), bc_ents=ents)
+            await send_one(m.bot, m.chat.id, text, photo[3:] if photo else None, ents)         # معاينة (بنفس التنسيق)
             await state.update_data(bc_sel=[], bc_idle=0)
             await m.answer("👆 هذه معاينة رسالتك. اختر الوجهات بالضغط عليها (✅ = تُرسل)، ثم أرسل:",
                            reply_markup=await bc_keyboard([], m.bot))
@@ -1348,11 +1349,30 @@ def build_admin_router(ctx: Ctx) -> Router:
         await c.answer("❌ رُفض", show_alert=True)
 
     # ── رسالة جماعية ────────────────────────────────────────
-    async def send_one(bot: Bot, chat_id: int, text: str, photo: str | None) -> None:
+    def bc_entities(m: Message, raw: str, text: str) -> list[dict]:
+        """تنسيق رسالة المالك (عريض، مائل، اقتباس، رابط مخفي، كود، إخفاء…) كما كتبه: نحفظه ليُرسل كما هو.
+        النص يُقصّ من الأطراف، فنزيح مواضع التنسيق بمقدار ما قُصّ من البداية ونقصّ ما خرج عن النص."""
+        ents = (m.entities if m.text else m.caption_entities) or []
+        lead = len(raw) - len(raw.lstrip())
+        size = len(text.encode("utf-16-le")) // 2
+        out = []
+        for e in ents:
+            off = e.offset - lead
+            ln = e.length + min(0, off)
+            off = max(0, off)
+            ln = min(ln, size - off)
+            if ln > 0:
+                d = e.model_dump(mode="json", exclude_none=True)
+                d["offset"], d["length"] = off, ln
+                out.append(d)
+        return out
+
+    async def send_one(bot: Bot, chat_id: int, text: str, photo: str | None, entities: list[dict] | None = None) -> None:
+        ents = [MessageEntity(**d) for d in entities] if entities else None
         if photo:
-            await bot.send_photo(chat_id, photo, caption=text or None)
+            await bot.send_photo(chat_id, photo, caption=text or None, caption_entities=ents, parse_mode=None)
         else:
-            await bot.send_message(chat_id, text)
+            await bot.send_message(chat_id, text, entities=ents, parse_mode=None)
 
     @r.callback_query(F.data == "ad:bc")
     async def cb_broadcast(c: CallbackQuery, state: FSMContext):
@@ -1448,7 +1468,7 @@ def build_admin_router(ctx: Ctx) -> Router:
         if data.get("act") != "bcast_ready":
             await c.message.answer("انتهت الجلسة. ابدأ من «📣 رسالة جماعية».", reply_markup=kb(BACK))
             return
-        await send_one(c.bot, c.message.chat.id, data["bc_text"], data["bc_photo"])
+        await send_one(c.bot, c.message.chat.id, data["bc_text"], data["bc_photo"], data.get("bc_ents"))
         await c.message.answer("🧪 هذه تجربة وصلتك أنت فقط.")
 
     @r.callback_query(F.data == "ad:bgo")
@@ -1470,17 +1490,17 @@ def build_admin_router(ctx: Ctx) -> Router:
         await c.message.answer(f"⚠️ سيُرسَل هذا إلى <b>{n}</b> وجهة. متأكد؟", parse_mode="HTML", reply_markup=kb(
             [btn("✅ نعم، أرسل", "ad:bg")], [btn("❌ إلغاء", "ad:home")]))
 
-    async def run_broadcast(bot: Bot, admin_chat: int, targets: list, text: str, photo: str | None) -> dict:
+    async def run_broadcast(bot: Bot, admin_chat: int, targets: list, text: str, photo: str | None, ents: list[dict] | None = None) -> dict:
         totals: dict[str, dict[str, int]] = {}
         note = await bot.send_message(admin_chat, f"📣 بدأ الإرسال إلى {len(targets)} وجهة…")
         for i, (tbot, chat_id, kind, d) in enumerate(targets, 1):
             row = totals.setdefault(kind, {"sent": 0, "blocked": 0, "failed": 0})
             try:
                 try:
-                    await send_one(tbot, chat_id, text, photo)
+                    await send_one(tbot, chat_id, text, photo, ents)
                 except TelegramRetryAfter as e:           # تليجرام يطلب التمهّل
                     await asyncio.sleep(e.retry_after)
-                    await send_one(tbot, chat_id, text, photo)
+                    await send_one(tbot, chat_id, text, photo, ents)
                 row["sent"] += 1
             except TelegramForbiddenError:                # حظر البوت أو خروجه: نتوقف عن مراسلته
                 if kind == "users":
@@ -1516,7 +1536,7 @@ def build_admin_router(ctx: Ctx) -> Router:
         await state.clear()
         await c.answer("بدأ الإرسال في الخلفية ✅")
         ctx.tasks.append(asyncio.create_task(
-            run_broadcast(c.bot, c.message.chat.id, targets, data["bc_text"], data["bc_photo"])))
+            run_broadcast(c.bot, c.message.chat.id, targets, data["bc_text"], data["bc_photo"], data.get("bc_ents"))))
 
     # ── النسخة الاحتياطية ───────────────────────────────────
     @r.callback_query(F.data == "ad:bak")

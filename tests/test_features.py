@@ -145,6 +145,30 @@ def test_broadcast_checkboxes_send_only_to_selected_targets_and_cooldown():
     run(go())
 
 
+def test_broadcast_keeps_owner_formatting_bold_quote_hidden_link():
+    from aiogram.types import MessageEntity, Update
+    async def go():
+        h, o = mk()
+        h.db.upsert_user(11, "u11")
+        await h.tap(o, "ad:bc")
+        h.uid += 1
+        m = h._msg(o, "  مرحبا بالجميع\nاقتباس هنا\nرابط")
+        ents = [MessageEntity(type="bold", offset=2, length=5),
+                MessageEntity(type="blockquote", offset=15, length=10),
+                MessageEntity(type="text_link", offset=26, length=4, url="https://example.com")]
+        m = m.model_copy(update={"entities": ents})
+        await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+        await h.tap(o, "ad:bt:users")
+        await h.tap(o, "ad:bg")
+        await asyncio.gather(*h.ctx.tasks)
+        c = next(c for c in h.session.calls if getattr(c, "chat_id", None) == 11 and getattr(c, "text", None))
+        assert c.text.startswith("مرحبا") and c.parse_mode is None
+        kinds = {e.type: (e.offset, e.length) for e in c.entities}
+        assert kinds["bold"] == (0, 5) and kinds["blockquote"] == (13, 10) and kinds["text_link"][0] == 24   # أُزيحت بمقدار المسافتين المقصوصتين
+        assert next(e for e in c.entities if e.type == "text_link").url == "https://example.com"
+    run(go())
+
+
 def test_broadcast_to_groups_and_channels_is_separate_from_private_users():
     async def go():
         h, o = mk()
