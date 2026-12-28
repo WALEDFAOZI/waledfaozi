@@ -195,8 +195,8 @@ def test_weekly_backup_due_send_and_toggle(tmp_path):
         docs = [c for c in h.session.calls if type(c).__name__ == "SendDocument"]
         assert sent == 1 and docs and docs[0].chat_id == 5
         assert not backup.due(ctx, time.time())                      # أُرسلت للتو
-        assert backup.due(ctx, time.time() + 7 * 86400 + 5)          # بعد أسبوع تستحق
-        assert not backup.due(ctx, time.time() + 6 * 86400)
+        assert backup.due(ctx, time.time() + 86400 + 5)              # بعد يوم تستحق
+        assert not backup.due(ctx, time.time() + 20 * 3600)
         # إيقاف من الإعدادات
         await h.tap(o, "ad:ab:0")
         assert not backup.enabled(ctx) and not backup.due(ctx, time.time() + 30 * 86400)

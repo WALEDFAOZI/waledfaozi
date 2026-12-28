@@ -129,3 +129,38 @@ def test_replying_to_someone_shows_their_type_and_channel_post_reply_shows_own()
         txt2 = _last_sent(h, c.id).text
         assert "Third" in txt2 and "ISFJ" in txt2
     run(go())
+
+
+def test_pair_compatibility_by_reply_and_group_activity_buttons():
+    async def go():
+        from test_mafia_game import gcmd, GROUP
+        from aiogram.types import CallbackQuery, Message as _M, Update as _U
+        import datetime as _dt
+        h = Harness()
+        a, b = h.user(97, "Aa"), h.user(98, "Bb")
+        for u in (a, b):
+            h.db.upsert_user(u.id, u.first_name)
+        h.db.set_setting(P.PERSONA_KEY.format(uid=a.id), "ENFP")
+        await h.say(a, "توافق", reply_to=b)                                   # الثاني بلا نمط
+        assert "ما أجرى اختبار النمط" in _last_sent(h, a.id).text
+        h.db.set_setting(P.PERSONA_KEY.format(uid=b.id), "INTJ")
+        await h.say(a, "توافق", reply_to=b)
+        txt = _last_sent(h, a.id).text
+        assert "95" in txt and "ENFP" in txt and "INTJ" in txt
+        assert P.pair_score("ENFP", "ISTJ") < P.pair_score("ENFP", "INFP")
+        # ترتيب التفاعل
+        for _ in range(3):
+            h.db.count_msg(a.id, GROUP.id)
+        h.db.count_msg(b.id, GROUP.id)
+        await gcmd(h, a, "التفاعل", 7)
+        outs = [c for c in h.session.calls if type(c).__name__ == "SendMessage" and "تفاعل القروب" in (getattr(c, "text", "") or "")]
+        assert outs and "Aa" in outs[-1].text and "<b>4</b>" in outs[-1].text and "<b>1</b>" in outs[-1].text
+        kb_ = outs[-1].reply_markup.inline_keyboard
+        assert [bn.callback_data for row in kb_ for bn in row] == ["ga:t", "ga:w", "ga:m", "ga:l"]
+        cb = CallbackQuery(id="9", from_user=a, chat_instance="g", data="ga:l",
+                           message=_M(message_id=8, date=_dt.datetime.now(), chat=GROUP, text="."))
+        h.uid += 1
+        await h.dp.feed_update(h.bot, _U(update_id=h.uid, callback_query=cb))
+        edits = [c for c in h.session.calls if type(c).__name__ == "EditMessageText" and "الشهر الماضي" in (c.text or "")]
+        assert edits and "ما فيه رسائل" in edits[-1].text                     # الشهر الماضي فارغ في الاختبار
+    run(go())

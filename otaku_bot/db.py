@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS user_seen(
   PRIMARY KEY(tg_id, question_id)
 );
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS msg_daily(tg_id INTEGER NOT NULL, chat_id INTEGER NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(tg_id, chat_id, day));
+CREATE INDEX IF NOT EXISTS msg_daily_chat_day ON msg_daily(chat_id, day);
 CREATE TABLE IF NOT EXISTS msg_counts(tg_id INTEGER NOT NULL, chat_id INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(tg_id, chat_id));
 CREATE TABLE IF NOT EXISTS admins(tg_id INTEGER PRIMARY KEY, is_owner INTEGER NOT NULL DEFAULT 0, added_at REAL);
 CREATE TABLE IF NOT EXISTS reports(
@@ -220,8 +222,10 @@ class DB:
 
     def count_msg(self, tg_id: int, chat_id: int) -> None:
         """عدّاد رسائل الشخص لكل محادثة (يُجمَّع في الذاكرة ويُكتب كل 20 رسالة أو عند القراءة)."""
+        from .timeutil import local_day
         buf = self.__dict__.setdefault("_msgbuf", {})
-        buf[(tg_id, chat_id)] = buf.get((tg_id, chat_id), 0) + 1
+        k = (tg_id, chat_id, local_day())
+        buf[k] = buf.get(k, 0) + 1
         self.__dict__["_msgbuf_n"] = self.__dict__.get("_msgbuf_n", 0) + 1
         if self.__dict__["_msgbuf_n"] >= 20:
             self.flush_msgs()
@@ -231,10 +235,27 @@ class DB:
         if not buf:
             return
         self.__dict__["_msgbuf"], self.__dict__["_msgbuf_n"] = {}, 0
+        tot: dict[tuple[int, int], int] = {}
+        for (u, c, _d), n in buf.items():
+            tot[(u, c)] = tot.get((u, c), 0) + n
         with self.conn:
             self.conn.executemany(
                 "INSERT INTO msg_counts(tg_id,chat_id,n) VALUES(?,?,?) ON CONFLICT(tg_id,chat_id) DO UPDATE SET n=n+excluded.n",
-                [(u, c, n) for (u, c), n in buf.items()])
+                [(u, c, n) for (u, c), n in tot.items()])
+            self.conn.executemany(
+                "INSERT INTO msg_daily(tg_id,chat_id,day,n) VALUES(?,?,?,?) ON CONFLICT(tg_id,chat_id,day) DO UPDATE SET n=n+excluded.n",
+                [(u, c, d, n) for (u, c, d), n in buf.items()])
+
+    def msg_top(self, chat_id: int, since: str | None = None, until: str | None = None, limit: int = 10) -> list[tuple[int, int]]:
+        """أكثر الأعضاء كتابة في القروب. since/until: تاريخان YYYY-MM-DD شاملان (بدونهما: الكلي)."""
+        self.flush_msgs()
+        if since is None:
+            rows = self.conn.execute("SELECT tg_id, n FROM msg_counts WHERE chat_id=? ORDER BY n DESC, tg_id LIMIT ?", (chat_id, limit))
+        else:
+            rows = self.conn.execute(
+                "SELECT tg_id, SUM(n) n FROM msg_daily WHERE chat_id=? AND day>=? AND day<=? GROUP BY tg_id ORDER BY n DESC, tg_id LIMIT ?",
+                (chat_id, since, until or "9999-12-31", limit))
+        return [(r[0], r[1]) for r in rows]
 
     def msg_counts(self, tg_id: int, chat_id: int | None = None) -> tuple[int, int]:
         """(إجمالي رسائله في كل المحادثات، رسائله في هذه المحادثة)."""

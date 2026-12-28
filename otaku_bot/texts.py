@@ -2723,3 +2723,19 @@ T["ar"]["mf_team_vote_changed"] = "🔄 <b>{voter}</b> (من المافيا) غ�
 T["en"]["mf_team_vote_changed"] = "🔄 <b>{voter}</b> (mafia) changed the vote to: <b>{target}</b>"
 T["ar"]["mf_mafia_media"] = "{icon} <b>{role}</b> — <b>{name}</b> أرسل:"
 T["en"]["mf_mafia_media"] = "{icon} <b>{role}</b> — <b>{name}</b> sent:"
+T["ar"].update({
+    "ga_head": "💬 <b>تفاعل القروب</b> — {title}", "ga_none": "ما فيه رسائل مسجّلة لهذي الفترة بعد.",
+    "ga_t": "الكلي", "ga_w": "هذا الأسبوع", "ga_m": "هذا الشهر ({a})", "ga_l": "الشهر الماضي ({a})",
+    "ga_b_t": "الكلي", "ga_b_w": "الأسبوع", "ga_b_m": "الشهر", "ga_b_l": "الشهر الماضي"})
+T["en"].update({
+    "ga_head": "💬 <b>Group activity</b> — {title}", "ga_none": "No messages recorded for this period yet.",
+    "ga_t": "All time", "ga_w": "This week", "ga_m": "This month ({a})", "ga_l": "Last month ({a})",
+    "ga_b_t": "All time", "ga_b_w": "Week", "ga_b_m": "Month", "ga_b_l": "Last month"})
+T["ar"]["fn_pair_how"] = "💞 رد على رسالة شخص بكلمة «توافق» وأعرض لك نسبة توافق نمطيكما."
+T["en"]["fn_pair_how"] = "💞 Reply to someone's message with «match» to see how your types fit."
+T["ar"]["fn_pair_missing"] = "🧬 <b>{name}</b> ما أجرى اختبار النمط بعد، فما أقدر أحسب التوافق. اضغط الزر وسوّه بدقائق."
+T["en"]["fn_pair_missing"] = "🧬 <b>{name}</b> hasn't taken the personality test yet, so I can't compute the match."
+T["ar"]["fn_pair_wait"] = "⏳ انتظر دقيقة قبل ما تحسب توافقًا ثانيًا."
+T["en"]["fn_pair_wait"] = "⏳ Wait a minute before checking another match."
+T["ar"]["mf_del_done"] = "🗑 حُذفت رسالتك من عند زملائك."
+T["en"]["mf_del_done"] = "🗑 Your message was deleted for your teammates."

@@ -3445,6 +3445,21 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if not mates:
             raise SkipHandler()
         L = db.get_lang(uid)
+        if text in ("حذف", "احذف", "delete") and m.reply_to_message:        # «حذف» بالرد على رسالتك: تُحذف نسخها عند الزملاء (تيليجرام لا يخبر البوت بحذفك لها بنفسك)
+            rec = MAFIA_RELAY.get((uid, m.reply_to_message.message_id))
+            if rec and rec[0] == g.gid:
+                for quid, mid in rec[1]:
+                    try:
+                        await m.bot.delete_message(quid, mid)
+                    except TelegramAPIError:
+                        pass
+                MAFIA_RELAY.pop((uid, m.reply_to_message.message_id), None)
+                try:
+                    await m.bot.delete_message(m.chat.id, m.message_id)            # وأمر «حذف» نفسه
+                except TelegramAPIError:
+                    pass
+                await m.answer(t(L, "mf_del_done"))
+                return
         now = time.monotonic()
         if now - MAFIA_LAST.get(uid, 0) < 2:
             await m.answer(t(L, "mo_talk_rate"))

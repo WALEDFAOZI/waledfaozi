@@ -1049,13 +1049,13 @@ def build_admin_router(ctx: Ctx) -> Router:
                     f"👋 رسالة من يغادر القناة: <b>{onoff(db.get_setting('leave_nudge', '1') == '1')}</b>\n"
                     f"💤 تنبيه الغائبين: <b>{onoff(db.get_setting('absent_on', '0') == '1')}</b> · بعد <b>{absence.days(db)}</b> يوم\n"
                     f"🔔 سؤال اليوم في المجموعات: <b>{onoff(db.get_setting('gdaily_all', '1') == '1')}</b>\n"
-                    f"💾 النسخة الأسبوعية: <b>{onoff(backup_enabled(ctx))}</b> (آخر نسخة: {last_backup_text(ctx)})",
+                    f"💾 النسخة اليومية: <b>{onoff(backup_enabled(ctx))}</b> (آخر نسخة: {last_backup_text(ctx)})",
                     kb([btn("👋 رسالة المغادرة: " + onoff(db.get_setting("leave_nudge", "1") == "1"), "ad:ln")],
                        [btn("💤 تنبيه الغائبين: " + onoff(db.get_setting("absent_on", "0") == "1"), "ad:ag")],
                        [btn(("✅ " if absence.days(db) == v else "") + f"💤 {v} يوم", f"ad:agd:{v}") for v in (7, 15, 30, 60)],
                        [btn("✏️ تعديل رسالة الغياب", "ad:agm")],
                        [btn("🔔 سؤال اليوم للمجموعات: " + onoff(db.get_setting("gdaily_all", "1") == "1"), "ad:gda2")],
-                       [btn("💾 النسخ الأسبوعي: " + onoff(backup_enabled(ctx)), "ad:ab:" + ("0" if backup_enabled(ctx) else "1"))], back, BACK))
+                       [btn("💾 النسخ اليومي: " + onoff(backup_enabled(ctx)), "ad:ab:" + ("0" if backup_enabled(ctx) else "1"))], back, BACK))
         if page == "g":
             return ("👥 <b>إعدادات المجموعات</b>\n\n"
                     f"ألعاب المجموعات: <b>{onoff(db.get_setting('grp_enabled', '1') == '1')}</b>\n"
@@ -1067,7 +1067,7 @@ def build_admin_router(ctx: Ctx) -> Router:
             return ("📢 <b>القناة والنسخ</b>\n\n"
                     f"📢 قناة الاشتراك الإجباري: <b>{esc(ch)}</b>\n"
                     f"🔗 رابط دعوة القناة الخاص: {esc(gate_link.saved_url(db) or 'يُنشأ عند أول طلب اشتراك (أو من /diag)')}\n"
-                    f"💾 النسخة الأسبوعية: <b>{onoff(backup_enabled(ctx))}</b> (آخر نسخة: {last_backup_text(ctx)})\n{chat_status_text(ctx)}",
+                    f"💾 النسخة اليومية: <b>{onoff(backup_enabled(ctx))}</b> (آخر نسخة: {last_backup_text(ctx)})\n{chat_status_text(ctx)}",
                     kb([btn("📢 تغيير/تعطيل القناة", "ad:ch")], [btn("🛟 أرسل نسخة لقناة النسخ الآن", "ad:cb")],
                        [btn("💾 نسخة احتياطية الآن", "ad:bak")], back, BACK))
         text = ("⚙️ <b>الإعدادات</b>\n━━━━━━━━━━━━━━━━\n"
@@ -1075,7 +1075,7 @@ def build_admin_router(ctx: Ctx) -> Router:
                 f"🚩 عتبة البلاغات: <b>{ctx.report_threshold()}</b> · يوميًا: <b>{ctx.reports_per_day()}</b>\n"
                 f"👥 ألعاب المجموعات: {onoff(db.get_setting('grp_enabled', '1') == '1')} · 🔔 سؤال اليوم: {onoff(db.get_setting('gdaily_all', '1') == '1')}\n"
                 f"👋 رسالة المغادرة: {onoff(db.get_setting('leave_nudge', '1') == '1')} · 💤 الغائبون: {onoff(db.get_setting('absent_on', '0') == '1')}\n"
-                f"📢 القناة: <b>{esc(ch)}</b> · 💾 نسخة أسبوعية: {onoff(backup_enabled(ctx))}\n\nاختر بابًا:")
+                f"📢 القناة: <b>{esc(ch)}</b> · 💾 نسخة يومية: {onoff(backup_enabled(ctx))}\n\nاختر بابًا:")
         keys = list(SET_PAGES.items())
         return text, kb(*[[btn(label, f"ad:set:{k}") for k, label in keys[i:i + 2]] for i in range(0, len(keys), 2)], BACK)
 

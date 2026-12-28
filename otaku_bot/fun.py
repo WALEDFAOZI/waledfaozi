@@ -11,9 +11,12 @@ from aiogram.types import CallbackQuery, Message
 from . import imagine, personality as P
 from .bot import btn, esc, kb
 from .myid import COOLDOWN
+from . import timeutil as TU
 from .names import loc
 from .texts import t
 
+ACTIVITY_TRIGGER = re.compile(r"^\s*(التفاعل|تفاعل القروب|تفاعل المجموعة|ترتيب الرسائل|ترتيب التفاعل|top chatters)\s*$", re.IGNORECASE)
+PAIR_TRIGGER = re.compile(r"^\s*(توافق|توافقنا|توافقي|compatibility|match)\s*$", re.IGNORECASE)
 GROUP_TYPES_TRIGGER = re.compile(r"^\s*(أنماط القروب|انماط القروب|أنماط المجموعة|انماط المجموعة|group types)\s*$", re.IGNORECASE)
 PERSONA_TRIGGER = re.compile(r"^\s*(شخصيتي|نمطي|persona|my type)\s*$", re.IGNORECASE)
 IMAGINE_TRIGGER = re.compile(r"^\s*(تخيل|imagine)\s*$", re.IGNORECASE)
@@ -54,6 +57,84 @@ def build_fun_router(ctx) -> Router:
         return "<blockquote expandable>" + "\n".join(lines) + "</blockquote>"          # كله داخل اقتباس منطوي (مثل ايديي)
 
     gt_last: dict[int, float] = {}
+    pair_last: dict[int, float] = {}
+
+    @r.message(F.text.regexp(PAIR_TRIGGER))
+    async def on_pair(m: Message):
+        """«توافق» بالرد على شخص: نسبة توافق نمطيكما ونصائح."""
+        if not m.from_user or m.from_user.is_bot:
+            return
+        L = db.get_lang(m.from_user.id)
+        rt = m.reply_to_message
+        other = rt.from_user if (rt and rt.from_user and not rt.from_user.is_bot and rt.sender_chat is None
+                                 and not getattr(rt, "is_automatic_forward", False) and rt.from_user.id != 777000) else None
+        if other is None or other.id == m.from_user.id:
+            await m.reply(t(L, "fn_pair_how"))
+            return
+        now = time.time()
+        if now - pair_last.get(m.from_user.id, -1e9) < 60:
+            await m.reply(t(L, "fn_pair_wait"))
+            return
+        a, b = P.saved_type(db, m.from_user.id), P.saved_type(db, other.id)
+        if not a or not b:
+            who = m.from_user.full_name if not a else other.full_name
+            await m.reply(t(L, "fn_pair_missing", name=esc(who)), parse_mode="HTML",
+                          reply_markup=kb([btn(t(L, "fn_test_btn"), url=await test_url(m.bot))]))
+            return
+        pair_last[m.from_user.id] = now
+        lines = P.pair_lines(a, b, esc(m.from_user.full_name), esc(other.full_name), L)
+        await m.reply("<blockquote expandable>" + "\n".join(lines) + "</blockquote>", parse_mode="HTML")
+    act_last: dict[int, float] = {}
+    MEDALS = ["🥇", "🥈", "🥉"]
+
+    def activity_text(chat_id: int, period: str, L: str) -> str:
+        """أكثر الأعضاء كتابة: الكلي / هذا الأسبوع / هذا الشهر / الشهر الماضي (ميلادي، بتوقيت مكة)."""
+        if period == "t":
+            rows, title = db.msg_top(chat_id), t(L, "ga_t")
+        elif period == "w":
+            rows, title = db.msg_top(chat_id, TU.week_first_day()), t(L, "ga_w")
+        elif period == "m":
+            a, b = TU.month_range(0)
+            rows, title = db.msg_top(chat_id, a, b), t(L, "ga_m", a=a[:7])
+        else:
+            a, b = TU.month_range(1)
+            rows, title = db.msg_top(chat_id, a, b), t(L, "ga_l", a=a[:7])
+        head = t(L, "ga_head", title=title)
+        if not rows:
+            return head + "\n" + t(L, "ga_none")
+        lines = []
+        for i, (uid, n) in enumerate(rows, 1):
+            u = db.get_user(uid)
+            name = esc((u["name"] if u and u["name"] else str(uid))[:24])
+            lines.append(f"{MEDALS[i - 1] if i <= 3 else str(i) + '.'} {name} — <b>{n}</b>")
+        return head + "\n<blockquote expandable>" + "\n".join(lines) + "</blockquote>"
+
+    def activity_markup(period: str, L: str):
+        def b(p: str, key: str):
+            return btn(("• " if p == period else "") + t(L, key), f"ga:{p}")
+        return kb([b("t", "ga_b_t"), b("w", "ga_b_w")], [b("m", "ga_b_m"), b("l", "ga_b_l")])
+
+    @r.message(F.text.regexp(ACTIVITY_TRIGGER), F.chat.type.in_({"group", "supergroup"}))
+    async def on_activity(m: Message):
+        L = db.group_lang(m.chat.id)
+        now = time.time()
+        if now - act_last.get(m.chat.id, -1e9) < 20:
+            return
+        act_last[m.chat.id] = now
+        await m.reply(activity_text(m.chat.id, "w", L), parse_mode="HTML", reply_markup=activity_markup("w", L))
+
+    @r.callback_query(F.data.regexp(r"^ga:[twml]$"))
+    async def cb_activity(c: CallbackQuery):
+        if c.message is None or c.message.chat.type not in ("group", "supergroup"):
+            await c.answer()
+            return
+        L = db.group_lang(c.message.chat.id)
+        period = c.data.split(":")[1]
+        await c.answer()
+        try:
+            await c.message.edit_text(activity_text(c.message.chat.id, period, L), parse_mode="HTML", reply_markup=activity_markup(period, L))
+        except Exception:  # noqa: BLE001  (نفس الصفحة أو رسالة قديمة)
+            pass
 
     @r.message(F.text.regexp(GROUP_TYPES_TRIGGER), F.chat.type.in_({"group", "supergroup"}))
     async def on_group_types(m: Message):

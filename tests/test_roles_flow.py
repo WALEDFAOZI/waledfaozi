@@ -505,3 +505,39 @@ def test_mafia_voice_message_reaches_the_other_mafia_and_citizen_voice_does_not(
         assert not [c for c in h.session.calls if type(c).__name__ == "CopyMessage" and c.message_id == 3002]   # مواطن: لا يُنقل
         g.task.cancel()
     run(go())
+
+
+def test_mafia_reply_delete_removes_copies_at_teammates():
+    async def go():
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 99)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
+        by = {u.id: u for u in users}
+        k = next(p for p in g.players.values() if p.role == "killer")
+        s_ = next(p for p in g.players.values() if p.role == "silencer")
+
+        async def send(user, text, mid, reply_mid=None):
+            m = h._msg(user, text).model_copy(update={"message_id": mid})
+            if reply_mid:
+                m = m.model_copy(update={"reply_to_message": Message(message_id=reply_mid, date=dt.datetime.now(), chat=m.chat, from_user=user, text="x")})
+            h.uid += 1
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+
+        await send(by[k.uid], "رسالة بالغلط", 4001)
+        copy_id = MG.MAFIA_RELAY[(k.uid, 4001)][1][0][1]
+        await asyncio.sleep(2.1)                                              # حد السرعة بين رسالتين
+        await send(by[k.uid], "حذف", 4002, reply_mid=4001)
+        dels = [c for c in h.session.calls if type(c).__name__ == "DeleteMessage" and c.chat_id == s_.uid and c.message_id == copy_id]
+        assert dels                                                           # نسخة المُسكِت حُذفت
+        assert (k.uid, 4001) not in MG.MAFIA_RELAY
+        g.task.cancel()
+    run(go())

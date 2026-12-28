@@ -273,6 +273,48 @@ def compat(code: str) -> dict[str, list[str]]:
     return {"easy": easy, "mid": mid, "hard": hard}
 
 
+AXIS_TIPS = {
+    "ar": {0: "أحدكما يحب الناس والآخر يحتاج هدوءه: اتفقوا على وقت للاجتماع ووقت للراحة.",
+           1: "أحدكما يرى التفاصيل والآخر يرى الاحتمالات: استفيدوا من الفرق بدل ما تتجادلون عليه.",
+           2: "أحدكما يقرر بالمنطق والآخر بالمشاعر: اشرحوا سبب قراركم قبل ما يُفهم غلط.",
+           3: "أحدكما يحب الخطط والآخر المرونة: خطّطوا الأساسيات وتركوا مساحة للعفوية."},
+    "en": {0: "One of you loves company, the other needs quiet: agree on time together and time apart.",
+           1: "One sees details, the other possibilities: use the difference instead of arguing about it.",
+           2: "One decides by logic, the other by feelings: explain your reasons before they get misread.",
+           3: "One loves plans, the other flexibility: plan the basics and leave room for spontaneity."},
+}
+
+
+def pair_score(a: str, b: str) -> int:
+    """نسبة توافق تقريبية بين نمطين من 100 (قاعدة بسيطة وليست علمًا دقيقًا)."""
+    if a == b:
+        return 85
+    c = compat(a)
+    if b == GOLDEN.get(a):
+        return 95
+    if b in c["easy"]:
+        return 80
+    if b in c["hard"]:
+        return 30
+    return 50 + 5 * sum(1 for x, y in zip(a, b) if x == y)
+
+
+def pair_lines(a: str, b: str, na: str, nb: str, L: str) -> list[str]:
+    ar = L != "en"
+    sc = pair_score(a, b)
+    verdict = ("💚 توافق ممتاز" if sc >= 80 else "🙂 توافق جيد" if sc >= 60 else "⚖️ يحتاج تفاهمًا" if sc >= 45 else "🔥 اختلافات كبيرة") if ar else \
+              ("💚 Excellent match" if sc >= 80 else "🙂 Good match" if sc >= 60 else "⚖️ Needs effort" if sc >= 45 else "🔥 Big differences")
+    pct = "٪" if ar else "%"
+    out = [f"💞 <b>{na}</b> ({a}) + <b>{nb}</b> ({b})", f"{verdict}: <b>{sc}{pct}</b>", bar(sc)]
+    tips = [AXIS_TIPS["ar" if ar else "en"][i] for i in range(4) if a[i] != b[i]]
+    if a == b:
+        tips = ["نفس النمط: تفهمون بعض بسهولة، لكن انتبهوا أن تتشابه عيوبكم أيضًا." if ar else
+                "Same type: you understand each other easily, but you may share the same blind spots."]
+    if tips:
+        out += ["", ("💡 <b>نصائح للتعامل:</b>" if ar else "💡 <b>Tips:</b>")] + ["• " + x for x in tips]
+    return out
+
+
 def type_label(code: str, L: str) -> str:
     d = descriptions().get("ar" if L != "en" else "en", {}).get(code)
     return f"{code} ({d['title']})" if d else code

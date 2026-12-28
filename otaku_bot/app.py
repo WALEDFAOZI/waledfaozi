@@ -323,7 +323,7 @@ async def run(settings: Settings) -> None:
     from .weekly import weekly_loop
     ctx.tasks.append(asyncio.create_task(weekly_loop(bot, ctx)))   # أسبوعيات المجموعات (كل أحد)
     ctx.tasks.append(asyncio.create_task(auto_fetch_images(bot, ctx)))   # جلب أسئلة الصور تلقائيًا بعد التحديث
-    ctx.tasks.append(asyncio.create_task(backup_loop(bot, ctx)))   # نسخة احتياطية أسبوعية تلقائية
+    ctx.tasks.append(asyncio.create_task(backup_loop(bot, ctx)))   # نسخة احتياطية يومية تلقائية
     dp = build_dispatcher(ctx)
     await dp.start_polling(
         bot, allowed_updates=dp.resolve_used_update_types(),
