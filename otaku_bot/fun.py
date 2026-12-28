@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import time
 
 from aiogram import F, Router
 from aiogram.filters import CommandStart
@@ -9,6 +10,7 @@ from aiogram.types import CallbackQuery, Message
 
 from . import imagine, personality as P
 from .bot import btn, esc, kb
+from .myid import COOLDOWN
 from .names import loc
 from .texts import t
 
@@ -19,6 +21,7 @@ IMAGINE_TRIGGER = re.compile(r"^\s*(تخيل|imagine)\s*$", re.IGNORECASE)
 def build_fun_router(ctx) -> Router:
     db, rng = ctx.db, ctx.rng
     r = Router(name="fun")
+    last_use: dict[int, float] = {}                                     # آخر «نمطي» لكل شخص (مهلة مثل ايديي)
 
     async def test_url(bot) -> str:
         me = (await bot.get_me()).username
@@ -44,6 +47,9 @@ def build_fun_router(ctx) -> Router:
             for item in names:
                 shown = loc(item[0], L) if L == "ar" else item[0]
                 lines.append(f"• {shown} <i>({item[1]})</i>")
+        desc = P.desc_lines(code, L)
+        if desc:                                                        # وصف مفصّل للنمط: يحب/يكره/قوة/ضعف...
+            lines += ["", "\n\n".join(desc)]
         return "<blockquote expandable>" + "\n".join(lines) + "</blockquote>"          # كله داخل اقتباس منطوي (مثل ايديي)
 
     @r.message(F.text.regexp(PERSONA_TRIGGER))
@@ -53,6 +59,15 @@ def build_fun_router(ctx) -> Router:
         rt = m.reply_to_message
         if rt and rt.from_user and not rt.from_user.is_bot and rt.sender_chat is None:
             target = rt.from_user
+        now = time.time()
+        wait = COOLDOWN - (now - last_use.get(m.from_user.id, -1e9))
+        if wait > 0:                                                    # نفس مهلة «ايديي»
+            await m.reply(t(L, "fn_persona_wait", m=int(wait // 60) + 1))
+            return
+        last_use[m.from_user.id] = now
+        if len(last_use) > 5000:
+            for k in [k for k, v in last_use.items() if now - v > COOLDOWN]:
+                last_use.pop(k, None)
         code = P.saved_type(db, target.id)
         text = card(target.id, target.full_name, L, code)
         label = t(L, "fn_retest_btn" if code and target.id == m.from_user.id else "fn_test_btn")

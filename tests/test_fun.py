@@ -61,3 +61,19 @@ def test_scenarios_are_many_and_well_formed_in_both_languages():
     assert not any("{" in x or "}" in x for x in ar | en)                     # كل الخانات مملوءة
     assert len(imagine.HAND) >= 40 and len(imagine.FRAMES) >= 12
     assert all(a and e for a, e in imagine.HAND + imagine.FRAMES)
+
+
+def test_persona_card_has_detailed_description_and_cooldown():
+    async def go():
+        h = Harness()
+        u = h.user(83, "Dee")
+        h.db.upsert_user(u.id, u.first_name)
+        h.db.set_setting(P.PERSONA_KEY.format(uid=u.id), "ENFP")
+        await h.say(u, "نمطي")
+        msg = _last_sent(h, u.id)
+        for part in ("يحب غالبًا", "يكره غالبًا", "نقاط القوة", "نقاط الضعف", "في الحب", "في العمل", "نصيحة"):
+            assert part in msg.text, part
+        assert len(msg.text) < 4096
+        await h.say(u, "نمطي")                                               # مرة ثانية فورًا: مهلة
+        assert "بعد" in _last_sent(h, u.id).text and "دقيقة" in _last_sent(h, u.id).text
+    run(go())

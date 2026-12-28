@@ -2709,3 +2709,5 @@ T["en"].update({
     "ov_title": "🕵️ <b>Players' roles</b>\n👥 Total: <b>{n}</b> · ✅ alive: <b>{a}</b> · ☠️ dead: <b>{d}</b>",
     "ov_town": "🏘 <b>Town team</b> ({a}/{n} alive)", "ov_mafia": "🔪 <b>Mafia team</b> ({a}/{n} alive)",
     "ov_refresh": "🔄 Refresh"})
+T["ar"]["fn_persona_wait"] = "⏳ تقدر تكتب «نمطي» بعد {m} دقيقة."
+T["en"]["fn_persona_wait"] = "⏳ You can use «my type» again in {m} min."

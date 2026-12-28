@@ -210,6 +210,36 @@ def anime_by_type() -> dict:
         return {}
 
 
+@lru_cache(maxsize=1)
+def descriptions() -> dict:
+    try:
+        return json.loads((ROOT / "data" / "personality_desc.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+DESC_LABELS = {
+    "ar": (("intro", "📖"), ("loves", "❤️ يحب غالبًا"), ("hates", "💢 يكره غالبًا"), ("strengths", "💪 نقاط القوة"),
+           ("weaknesses", "⚠️ نقاط الضعف"), ("friends", "👥 في الصداقة"), ("love", "💞 في الحب"),
+           ("work", "💼 في العمل"), ("advice", "💡 نصيحة")),
+    "en": (("intro", "📖"), ("loves", "❤️ Usually loves"), ("hates", "💢 Usually hates"), ("strengths", "💪 Strengths"),
+           ("weaknesses", "⚠️ Weaknesses"), ("friends", "👥 As a friend"), ("love", "💞 In love"),
+           ("work", "💼 At work"), ("advice", "💡 Advice")),
+}
+
+
+def desc_lines(code: str, L: str) -> list[str]:
+    """وصف مفصّل للنمط: ماذا يحب وما يكره ونقاط القوة والضعف وغيرها."""
+    d = descriptions().get("ar" if L != "en" else "en", {}).get(code)
+    if not d:
+        return []
+    out = [f"<b>🎭 {d['title']}</b>"]
+    for key, label in DESC_LABELS["ar" if L != "en" else "en"]:
+        if d.get(key):
+            out.append(d[key] if key == "intro" else f"<b>{label}:</b> {d[key]}")
+    return out
+
+
 PERSONA_KEY = "persona:{uid}"
 PCT_KEY = "personapct:{uid}"
 
@@ -278,6 +308,9 @@ def result_text(seed: int, ans: str, uid_lang: str) -> str:
             lines.append(f"{i}. {shown} <i>({series})</i>")
     else:
         lines.append(t(L, "ps_anime_soon"))
+    desc = desc_lines(r["code"], L)
+    if desc:
+        lines += ["", "<blockquote expandable>" + "\n\n".join(desc) + "</blockquote>"]
     return "\n".join(lines)
 
 
