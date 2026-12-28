@@ -2721,3 +2721,5 @@ T["ar"]["mf_team_vote"] = "🗳 <b>{voter}</b> (من المافيا) صوّت ع
 T["en"]["mf_team_vote"] = "🗳 <b>{voter}</b> (mafia) voted for: <b>{target}</b>"
 T["ar"]["mf_team_vote_changed"] = "🔄 <b>{voter}</b> (من المافيا) غيّر صوته إلى: <b>{target}</b>"
 T["en"]["mf_team_vote_changed"] = "🔄 <b>{voter}</b> (mafia) changed the vote to: <b>{target}</b>"
+T["ar"]["mf_mafia_media"] = "{icon} <b>{role}</b> — <b>{name}</b> أرسل:"
+T["en"]["mf_mafia_media"] = "{icon} <b>{role}</b> — <b>{name}</b> sent:"

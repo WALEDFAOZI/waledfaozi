@@ -70,6 +70,10 @@ class FakeSession(BaseSession):
                           document=doc).as_(bot)
             self.messages[self.n] = msg
             return msg
+        if type(method).__name__ == "CopyMessage":
+            from aiogram.types import MessageId
+            self.n += 1
+            return MessageId(message_id=self.n)
         if isinstance(method, PinChatMessage):
             if self.pin_error:
                 raise TelegramBadRequest(method=method, message="Bad Request: not enough rights to pin a message")

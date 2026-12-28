@@ -3483,6 +3483,49 @@ def build_mafia_router(ctx: Ctx) -> Router:
         except Exception:  # noqa: BLE001
             pass
 
+    @pm.message(F.chat.type == "private", F.voice | F.audio | F.video_note | F.photo | F.sticker | F.video | F.animation, StateFilter(None))
+    async def on_mafia_media(m: Message):
+        """رسالة صوتية/صورة/ملصق من لاعب مافيا في الخاص: تصل لبقية المافيا الأحياء باسمه (يسبقها سطر يوضح المرسل)."""
+        uid = m.from_user.id if m.from_user else 0
+        g = next((x for x in games.values() if x.state in ("night", "day", "joker") and not x.gone
+                  and uid in x.players and x.players[uid].alive and M.is_mafia(x.players[uid].role)), None)
+        if not g:
+            raise SkipHandler()
+        mates = [q for q in g.players.values() if q.alive and q.uid != uid and M.is_mafia(q.role)]
+        if not mates:
+            raise SkipHandler()
+        L = db.get_lang(uid)
+        now = time.monotonic()
+        if now - MAFIA_LAST.get(uid, 0) < 2:
+            await m.answer(t(L, "mo_talk_rate"))
+            return
+        MAFIA_LAST[uid] = now
+        me = g.players[uid]
+        origin = None
+        if m.reply_to_message:
+            key = (uid, m.reply_to_message.message_id)
+            origin = MAFIA_COPY.get(key) or ((uid, key[1]) if key in MAFIA_RELAY else None)
+        orig_copies = dict(MAFIA_RELAY[origin][1]) if origin and origin in MAFIA_RELAY else {}
+        sent_to: list[tuple[int, int]] = []
+        for q in mates:
+            Lq = db.get_lang(q.uid)
+            reply_id = (origin[1] if q.uid == origin[0] else orig_copies.get(q.uid)) if origin else None
+            try:
+                await m.bot.send_message(q.uid, t(Lq, "mf_mafia_media", icon=ICON.get(me.role, "🔪"), role=t(Lq, "mf_r_" + me.role), name=esc(me.name)),
+                                         parse_mode="HTML", protect_content=True)
+                cm = await m.bot.copy_message(q.uid, m.chat.id, m.message_id, protect_content=True,
+                                              reply_parameters=ReplyParameters(message_id=reply_id, allow_sending_without_reply=True) if reply_id else None)
+                sent_to.append((q.uid, cm.message_id))
+                MAFIA_COPY[(q.uid, cm.message_id)] = (uid, m.message_id)
+            except TelegramAPIError:
+                pass
+        if sent_to:
+            MAFIA_RELAY[(uid, m.message_id)] = (g.gid, sent_to)
+        try:
+            await m.react([ReactionTypeEmoji(emoji="👍")])
+        except Exception:  # noqa: BLE001
+            pass
+
     @pm.edited_message(F.chat.type == "private", F.text)
     async def on_mafia_edit(m: Message):
         """عدّل لاعب المافيا رسالته في الخاص: تتعدّل نسخها عند بقية المافيا."""

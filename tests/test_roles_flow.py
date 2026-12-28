@@ -470,3 +470,38 @@ def test_mafia_private_reply_arrives_as_a_reply_to_the_original_message():
         assert first and first[-1].reply_parameters is None                   # رسالة عادية: بلا رد
         g.task.cancel()
     run(go())
+
+
+def test_mafia_voice_message_reaches_the_other_mafia_and_citizen_voice_does_not():
+    async def go():
+        from aiogram.types import Voice
+        MG.games.clear()
+        h = Harness()
+        h.db.fast_answer_ratio = lambda sid: 0.0
+        users = [h.user(i, f"P{i}") for i in range(1, 11)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        await gcmd(h, users[0], "/mafia", 98)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(users[0], f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night" and g.round == 1, 25)
+        by = {u.id: u for u in users}
+        k = next(p for p in g.players.values() if p.role == "killer")
+        s_ = next(p for p in g.players.values() if p.role == "silencer")
+        cit = next(p for p in g.players.values() if p.role == "citizen")
+
+        async def voice(user, mid):
+            m = h._msg(user, None).model_copy(update={"message_id": mid, "voice": Voice(file_id="V", file_unique_id="u", duration=3)})
+            h.uid += 1
+            await h.dp.feed_update(h.bot, Update(update_id=h.uid, message=m))
+
+        await voice(by[k.uid], 3001)
+        copies = [c for c in h.session.calls if type(c).__name__ == "CopyMessage" and c.chat_id == s_.uid and c.message_id == 3001]
+        assert copies and copies[0].from_chat_id == k.uid                      # الصوت نُسخ للمُسكِت
+        assert any("أرسل" in (c.text or "") and k.name in (c.text or "") for c in dms(h, s_.uid))   # وسطر يوضح المرسل
+        await voice(by[cit.uid], 3002)
+        assert not [c for c in h.session.calls if type(c).__name__ == "CopyMessage" and c.message_id == 3002]   # مواطن: لا يُنقل
+        g.task.cancel()
+    run(go())
