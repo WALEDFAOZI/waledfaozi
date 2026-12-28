@@ -294,3 +294,27 @@ def test_anilist_partial_results_are_kept_when_rate_limited_midway(monkeypatch):
         return await base(url, payload)
     qs, src = run(anilist.fetch_image_questions(limit=1000, post=post))
     assert src == "AniList" and len(qs) >= 150                      # 250 شخصية جُلبت قبل الحظر: لا تُهدر
+
+
+def test_guard_ignores_blocked_by_user_errors_without_reporting():
+    import asyncio
+    from aiogram.exceptions import TelegramForbiddenError
+    from aiogram.methods import SendMessage
+    from otaku_bot.app import Guard
+
+    class Ctx:
+        def owner_ids(self):
+            return [1]
+
+    reported = []
+
+    async def boom(event, data):
+        raise TelegramForbiddenError(method=SendMessage(chat_id=5, text="x"), message="Forbidden: bot was blocked by the user")
+
+    class Ev:
+        text = "/start src_contest"
+        bot = None
+        from_user = None
+    g = Guard(None)
+    asyncio.run(g(boom, Ev(), {}))                         # لا يرمي ولا يبلّغ
+    assert not reported

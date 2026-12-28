@@ -6,7 +6,7 @@ import secrets
 import time
 from pathlib import Path
 
-from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
 from aiogram import BaseMiddleware, Bot, Dispatcher
 from aiogram.utils.backoff import BackoffConfig
 from aiogram.types import BotCommand, CallbackQuery, Message
@@ -98,6 +98,13 @@ class Guard(BaseMiddleware):
                 if isinstance(event, Message) and getattr(event, "chat", None) is not None:
                     db_.count_msg(u.id, event.chat.id)       # عدّاد رسائل الشخص (قروب أو خاص)
             return await handler(event, data)
+        except TelegramForbiddenError as e:                    # المستخدم حظر البوت (أو أخرجه من القروب) أثناء الرد: ليس خطأ في البوت
+            log.info("forbidden (user blocked the bot / removed it): %s", e)
+            if isinstance(event, CallbackQuery):
+                try:
+                    await event.answer()
+                except Exception:  # noqa: BLE001
+                    pass
         except Exception as e:  # noqa: BLE001
             log.exception("handler failed")
             if self.ctx is not None and getattr(event, "bot", None) is not None:
