@@ -74,8 +74,8 @@ def test_persona_card_has_detailed_description_and_cooldown():
         for part in ("يحب غالبًا", "يكره غالبًا", "نقاط القوة", "نقاط الضعف", "في الحب", "في العمل", "نصيحة"):
             assert part in msg.text, part
         assert len(msg.text) < 4096
-        await h.say(u, "نمطي")                                               # مرة ثانية فورًا: مهلة
-        assert "بعد" in _last_sent(h, u.id).text and "دقيقة" in _last_sent(h, u.id).text
+        await h.say(u, "نمطي")                                               # في الخاص: بلا مهلة
+        assert "نقاط القوة" in _last_sent(h, u.id).text
     run(go())
 
 

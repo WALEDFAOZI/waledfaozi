@@ -72,7 +72,7 @@ def build_fun_router(ctx) -> Router:
             await m.reply(t(L, "fn_pair_how"))
             return
         now = time.time()
-        if now - pair_last.get(m.from_user.id, -1e9) < 60:
+        if m.chat.type != "private" and now - pair_last.get(m.from_user.id, -1e9) < 60:
             await m.reply(t(L, "fn_pair_wait"))
             return
         a, b = P.saved_type(db, m.from_user.id), P.saved_type(db, other.id)
@@ -174,14 +174,15 @@ def build_fun_router(ctx) -> Router:
                 and not getattr(rt, "is_automatic_forward", False) and rt.from_user.id != 777000:
             target = rt.from_user                                       # الرد على منشور القناة/رسالة تيليجرام: يبقى نمطك أنت
         now = time.time()
-        wait = COOLDOWN - (now - last_use.get(m.from_user.id, -1e9))
-        if wait > 0:                                                    # نفس مهلة «ايديي»
-            await m.reply(t(L, "fn_persona_wait", m=int(wait // 60) + 1))
-            return
-        last_use[m.from_user.id] = now
-        if len(last_use) > 5000:
-            for k in [k for k, v in last_use.items() if now - v > COOLDOWN]:
-                last_use.pop(k, None)
+        if m.chat.type != "private":                                    # نفس مهلة «ايديي» في القروبات فقط؛ في الخاص بلا مهلة
+            wait = COOLDOWN - (now - last_use.get(m.from_user.id, -1e9))
+            if wait > 0:
+                await m.reply(t(L, "fn_persona_wait", m=int(wait // 60) + 1))
+                return
+            last_use[m.from_user.id] = now
+            if len(last_use) > 5000:
+                for k in [k for k, v in last_use.items() if now - v > COOLDOWN]:
+                    last_use.pop(k, None)
         code = P.saved_type(db, target.id)
         text = card(target.id, target.full_name, L, code)
         label = t(L, "fn_retest_btn" if code and target.id == m.from_user.id else "fn_test_btn")

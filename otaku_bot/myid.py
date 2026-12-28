@@ -195,14 +195,15 @@ def build_myid_router(ctx: Ctx) -> Router:
         uid = m.from_user.id
         L = db.get_lang(uid)
         now = time.time()
-        wait = COOLDOWN - (now - last.get(uid, -1e9))
-        if wait > 0:
-            await m.reply(TXT[L if L in TXT else "ar"]["wait"].format(m=int(wait // 60) + 1))
-            return
-        last[uid] = now
-        if len(last) > 5000:
-            for k in [k for k, v in last.items() if now - v > COOLDOWN]:
-                last.pop(k, None)
+        if m.chat.type != "private":                                   # المهلة في القروبات فقط؛ في الخاص بلا مهلة
+            wait = COOLDOWN - (now - last.get(uid, -1e9))
+            if wait > 0:
+                await m.reply(TXT[L if L in TXT else "ar"]["wait"].format(m=int(wait // 60) + 1))
+                return
+            last[uid] = now
+            if len(last) > 5000:
+                for k in [k for k, v in last.items() if now - v > COOLDOWN]:
+                    last.pop(k, None)
         db.upsert_user(uid, m.from_user.full_name)
         target = m.from_user                                     # الرد على رسالة شخص: بطاقته هو
         rt = m.reply_to_message

@@ -423,8 +423,8 @@ def test_myid_word_sends_a_profile_card_and_is_limited_to_once_per_half_hour():
         first = h.session.texts()[-1]
         assert "77" in first and "Zed" in first and "🆔" in first and "<blockquote expandable>" in first and "👥" in first and "🧬" in first
         n = len(h.session.calls)
-        await h.say(u, "ايديي")
-        assert "دقيقة" in h.session.texts()[-1] and len(h.session.calls) == n + 1
+        await h.say(u, "ايديي")                                          # في الخاص: بلا مهلة
+        assert "دقيقة" not in h.session.texts()[-1] and len(h.session.calls) > n
         other = h.user(78, "Amy")
         await h.say(other, "ايديي")
         assert "78" in h.session.texts()[-1]
