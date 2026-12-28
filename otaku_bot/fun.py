@@ -14,6 +14,7 @@ from .myid import COOLDOWN
 from .names import loc
 from .texts import t
 
+GROUP_TYPES_TRIGGER = re.compile(r"^\s*(أنماط القروب|انماط القروب|أنماط المجموعة|انماط المجموعة|group types)\s*$", re.IGNORECASE)
 PERSONA_TRIGGER = re.compile(r"^\s*(شخصيتي|نمطي|persona|my type)\s*$", re.IGNORECASE)
 IMAGINE_TRIGGER = re.compile(r"^\s*(تخيل|imagine)\s*$", re.IGNORECASE)
 
@@ -51,6 +52,37 @@ def build_fun_router(ctx) -> Router:
         if desc:                                                        # وصف مفصّل للنمط: يحب/يكره/قوة/ضعف...
             lines += ["", "\n\n".join(desc)]
         return "<blockquote expandable>" + "\n".join(lines) + "</blockquote>"          # كله داخل اقتباس منطوي (مثل ايديي)
+
+    gt_last: dict[int, float] = {}
+
+    @r.message(F.text.regexp(GROUP_TYPES_TRIGGER), F.chat.type.in_({"group", "supergroup"}))
+    async def on_group_types(m: Message):
+        """توزيع أنماط الشخصية بين من كتبوا في هذا القروب وأجروا الاختبار."""
+        L = db.group_lang(m.chat.id)
+        now = time.time()
+        if now - gt_last.get(m.chat.id, -1e9) < 60:
+            return
+        gt_last[m.chat.id] = now
+        db.flush_msgs()
+        uids = [r_[0] for r_ in db.conn.execute("SELECT tg_id FROM msg_counts WHERE chat_id=?", (m.chat.id,))]
+        counts: dict[str, int] = {}
+        for u in uids:
+            code = P.saved_type(db, u)
+            if code:
+                counts[code] = counts.get(code, 0) + 1
+        total = sum(counts.values())
+        if not total:
+            await m.reply(t(L, "fn_gt_none"))
+            return
+        top = sorted(counts.items(), key=lambda x: (-x[1], x[0]))
+        rows = [t(L, "fn_gt_head", n=total)]
+        for code, n in top[:16]:
+            pct = round(100 * n / total)
+            rows.append(f"<b>{esc(P.type_label(code, L))}</b>: {n} · {pct}%  {P.bar(pct)}")
+        rows += ["", t(L, "fn_gt_top", code=P.type_label(top[0][0], L))]
+        me = (await m.bot.get_me()).username
+        markup = kb([btn(t(L, "fn_test_btn"), url=f"https://t.me/{me}?start=ps")])
+        await m.reply("<blockquote expandable>" + "\n".join(rows) + "</blockquote>", parse_mode="HTML", reply_markup=markup)
 
     @r.message(F.text.regexp(PERSONA_TRIGGER))
     async def on_persona(m: Message):

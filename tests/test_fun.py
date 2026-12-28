@@ -77,3 +77,33 @@ def test_persona_card_has_detailed_description_and_cooldown():
         await h.say(u, "نمطي")                                               # مرة ثانية فورًا: مهلة
         assert "بعد" in _last_sent(h, u.id).text and "دقيقة" in _last_sent(h, u.id).text
     run(go())
+
+
+def test_persona_card_has_compatibility_and_group_types_command():
+    async def go():
+        from test_mafia_game import gcmd, GROUP
+        h = Harness()
+        a, b, c = h.user(91, "A"), h.user(92, "B"), h.user(93, "C")
+        for u in (a, b, c):
+            h.db.upsert_user(u.id, u.first_name)
+        h.db.set_setting(P.PERSONA_KEY.format(uid=a.id), "ENFP")
+        h.db.set_setting(P.PERSONA_KEY.format(uid=b.id), "ENFP")
+        h.db.set_setting(P.PERSONA_KEY.format(uid=c.id), "INTJ")
+        await h.say(a, "نمطي")
+        txt = _last_sent(h, a.id).text
+        assert "تتوافق معها بسهولة" in txt and "INTJ" in txt and "أنماط صعبة" in txt and "ESTJ" in txt
+        for u in (a, b, c):
+            h.db.count_msg(u.id, GROUP.id)
+        await gcmd(h, a, "أنماط القروب", 5)
+        outs = [getattr(x, "text", "") or "" for x in h.session.calls if type(x).__name__ == "SendMessage"]
+        got = [x for x in outs if "أنماط القروب" in x]
+        assert got and "ENFP" in got[-1] and "67%" in got[-1] and "INTJ" in got[-1] and "33%" in got[-1]
+    run(go())
+
+
+def test_compat_is_symmetric_for_golden_pairs_and_hard_excludes_self():
+    for code in P.CODES:
+        c = P.compat(code)
+        assert code not in c["easy"] + c["mid"] + c["hard"]
+        assert P.GOLDEN[code] == c["easy"][0]
+        assert len(c["easy"]) + len(c["mid"]) + len(c["hard"]) == 15

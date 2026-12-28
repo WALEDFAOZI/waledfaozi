@@ -228,6 +228,20 @@ DESC_LABELS = {
 }
 
 
+def compat_lines(code: str, L: str) -> list[str]:
+    c = compat(code)
+    if not c["easy"]:
+        return []
+    ar = L != "en"
+    head = {"easy": "💚 أنماط تتوافق معها بسهولة" if ar else "💚 Types you click with easily",
+            "mid": "⚖️ أنماط متوسطة (تحتاج تفاهمًا)" if ar else "⚖️ Medium types (need some effort)",
+            "hard": "🔥 أنماط صعبة (اختلافات كبيرة)" if ar else "🔥 Hard types (big differences)"}
+    out = []
+    for k in ("easy", "mid", "hard"):
+        out.append(f"<b>{head[k]}:</b>\n" + "\n".join("• " + type_label(x, L) for x in c[k]))
+    return out
+
+
 def desc_lines(code: str, L: str) -> list[str]:
     """وصف مفصّل للنمط: ماذا يحب وما يكره ونقاط القوة والضعف وغيرها."""
     d = descriptions().get("ar" if L != "en" else "en", {}).get(code)
@@ -237,7 +251,31 @@ def desc_lines(code: str, L: str) -> list[str]:
     for key, label in DESC_LABELS["ar" if L != "en" else "en"]:
         if d.get(key):
             out.append(d[key] if key == "intro" else f"<b>{label}:</b> {d[key]}")
-    return out
+    return out + compat_lines(code, L)
+
+
+GOLDEN = {"INFP": "ENFJ", "INFJ": "ENTP", "INTJ": "ENFP", "INTP": "ENTJ",
+          "ISFP": "ESFJ", "ISFJ": "ESFP", "ISTP": "ESTJ", "ISTJ": "ESTP"}
+GOLDEN.update({v: k for k, v in list(GOLDEN.items())})
+CODES = tuple(sorted(GOLDEN))
+
+
+def compat(code: str) -> dict[str, list[str]]:
+    """توافق النمط مع الأنماط الأخرى: easy (الأسهل) / mid (متوسط) / hard (الأصعب).
+    الأسهل: النمط المكمّل ثم من يشاركونك طريقة الإدراك والحكم (الحرفان الأوسطان). الأصعب: عكسك في الحرفين الأوسطين وفي منظّم/مرن."""
+    if code not in GOLDEN:
+        return {"easy": [], "mid": [], "hard": []}
+    gold = GOLDEN[code]
+    easy = [gold] + [c for c in CODES if c != code and c != gold and c[1:3] == code[1:3]]
+    flip = {"S": "N", "N": "S", "T": "F", "F": "T", "J": "P", "P": "J"}
+    hard = [c for c in CODES if c[1] == flip[code[1]] and c[2] == flip[code[2]] and c[3] == flip[code[3]]]
+    mid = [c for c in CODES if c != code and c not in easy and c not in hard]
+    return {"easy": easy, "mid": mid, "hard": hard}
+
+
+def type_label(code: str, L: str) -> str:
+    d = descriptions().get("ar" if L != "en" else "en", {}).get(code)
+    return f"{code} ({d['title']})" if d else code
 
 
 PERSONA_KEY = "persona:{uid}"

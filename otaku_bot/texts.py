@@ -2711,3 +2711,9 @@ T["en"].update({
     "ov_refresh": "🔄 Refresh"})
 T["ar"]["fn_persona_wait"] = "⏳ تقدر تكتب «نمطي» بعد {m} دقيقة."
 T["en"]["fn_persona_wait"] = "⏳ You can use «my type» again in {m} min."
+T["ar"]["fn_gt_none"] = "ما فيه أحد من هذا القروب أجرى اختبار النمط بعد. اكتبوا «شخصيتي» أو افتحوا الاختبار من الزر."
+T["en"]["fn_gt_none"] = "Nobody here has taken the personality test yet."
+T["ar"]["fn_gt_head"] = "🧬 <b>أنماط القروب</b> ({n} أجروا الاختبار)"
+T["en"]["fn_gt_head"] = "🧬 <b>Group types</b> ({n} took the test)"
+T["ar"]["fn_gt_top"] = "🏆 الأكثر انتشارًا: <b>{code}</b>"
+T["en"]["fn_gt_top"] = "🏆 Most common: <b>{code}</b>"
