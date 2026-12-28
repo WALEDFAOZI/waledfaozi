@@ -31,7 +31,7 @@ def test_persona_with_a_saved_type_shows_type_percentages_and_characters_and_tes
         h.db.set_setting(P.PCT_KEY.format(uid=u.id), "30,40,70,65")
         await h.say(u, "شخصيتي")
         msg = _last_sent(h, u.id)
-        assert "INTJ" in msg.text and "30%" in msg.text and "Sasuke" in msg.text or "ساسكي" in msg.text
+        assert "INTJ" in msg.text and "30٪" in msg.text and "Sasuke" in msg.text or "ساسكي" in msg.text
         assert "أعد" in msg.reply_markup.inline_keyboard[0][0].text
         assert msg.text.startswith("<blockquote expandable>") and msg.text.endswith("</blockquote>")      # كله اقتباس منطوي
         await h.say(u, "/start ps")                                           # رابط الاختبار يبدأ بأول سؤال مباشرة
@@ -97,7 +97,7 @@ def test_persona_card_has_compatibility_and_group_types_command():
         await gcmd(h, a, "أنماط القروب", 5)
         outs = [getattr(x, "text", "") or "" for x in h.session.calls if type(x).__name__ == "SendMessage"]
         got = [x for x in outs if "أنماط القروب" in x]
-        assert got and "ENFP" in got[-1] and "67%" in got[-1] and "INTJ" in got[-1] and "33%" in got[-1]
+        assert got and "ENFP" in got[-1] and "67٪" in got[-1] and "INTJ" in got[-1] and "33٪" in got[-1]
     run(go())
 
 

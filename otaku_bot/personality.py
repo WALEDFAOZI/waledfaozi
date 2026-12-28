@@ -301,6 +301,12 @@ def profile_lines(db, uid: int, L: str, top: int = 5) -> list[str]:
     return out
 
 
+def axis_row(na: str, nb: str, pa: int, L: str) -> str:
+    """سطر المحور: الأسماء والنسبتان في سطر، والشريط في سطر مستقل (لا يلتف ولا يختل ترتيبه في الشاشات الضيقة)."""
+    pct = "٪" if L != "en" else "%"
+    return f"<b>{na}</b> {pa}{pct} | {100 - pa}{pct} <b>{nb}</b>\n{bar(pa)}"
+
+
 def bar(pct: int, n: int = 10) -> str:
     k = round(pct / 100 * n)
     return "▰" * k + "▱" * (n - k)
@@ -329,7 +335,7 @@ def result_text(seed: int, ans: str, uid_lang: str) -> str:
     for idx, ax in enumerate(r["axes"]):
         name_a = AXES[idx][2 if L == "ar" else 4]
         name_b = AXES[idx][3 if L == "ar" else 5]
-        lines.append(f"<b>{name_a}</b> {ax['pct_a']}%  {bar(ax['pct_a'])}  {ax['pct_b']}% <b>{name_b}</b>")
+        lines.append(axis_row(name_a, name_b, ax["pct_a"], L))
         dist = abs(ax["pct_a"] - 50)
         level = "ps_lv0" if dist < STRONG[0] else "ps_lv1" if dist < STRONG[1] else "ps_lv2" if dist < STRONG[2] else "ps_lv3"
         side = name_a if ax["letter"] == AXES[idx][0] else name_b

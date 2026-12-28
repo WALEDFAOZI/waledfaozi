@@ -41,7 +41,7 @@ def build_fun_router(ctx) -> Router:
             lines.append("")
             for (_a, _b, ar_a, ar_b, en_a, en_b), pa in zip(P.AXES, pcts):
                 na, nb = (ar_a, ar_b) if L == "ar" else (en_a, en_b)
-                lines.append(f"<b>{na}</b> {pa}%  {P.bar(pa)}  {100 - pa}% <b>{nb}</b>")
+                lines.append(P.axis_row(na, nb, pa, L))
         names = P.anime_by_type().get(code, [])[:5]
         if names:
             lines += ["", t(L, "pf_persona_same")]
@@ -78,7 +78,7 @@ def build_fun_router(ctx) -> Router:
         rows = [t(L, "fn_gt_head", n=total)]
         for code, n in top[:16]:
             pct = round(100 * n / total)
-            rows.append(f"<b>{esc(P.type_label(code, L))}</b>: {n} · {pct}%  {P.bar(pct)}")
+            rows.append(f"<b>{esc(P.type_label(code, L))}</b>: {n} · {pct}٪\n{P.bar(pct)}")
         rows += ["", t(L, "fn_gt_top", code=P.type_label(top[0][0], L))]
         me = (await m.bot.get_me()).username
         markup = kb([btn(t(L, "fn_test_btn"), url=f"https://t.me/{me}?start=ps")])
