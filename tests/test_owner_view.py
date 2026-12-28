@@ -35,3 +35,12 @@ def test_watch_edits_when_someone_dies():
         await asyncio.sleep(0.2)
         assert w.task.done()
     run(go())
+
+
+def test_team_reveal_splits_teams_and_shows_player_count():
+    ents = [("killer", "K", True), ("citizen", "A", False), ("boss", "B", True), ("joker", "J", False)]
+    txt = owner_view.team_reveal("ar", ents)
+    assert "عدد اللاعبين: <b>4</b>" in txt
+    town, mafia = txt.split("فريق المافيا")
+    assert "فريق المواطنين</b> (2)" in town and "A" in town and "J" in town and "K" not in town
+    assert "(2)" in mafia and "K" in mafia and "B" in mafia and "✅" in mafia and "❌" in town

@@ -2739,3 +2739,5 @@ T["ar"]["fn_pair_wait"] = "⏳ انتظر دقيقة قبل ما تحسب توا
 T["en"]["fn_pair_wait"] = "⏳ Wait a minute before checking another match."
 T["ar"]["mf_del_done"] = "🗑 حُذفت رسالتك من عند زملائك."
 T["en"]["mf_del_done"] = "🗑 Your message was deleted for your teammates."
+T["ar"].update({"rv_total": "👥 عدد اللاعبين: <b>{n}</b>", "rv_town": "🏘 <b>فريق المواطنين</b> ({n})", "rv_mafia": "🔪 <b>فريق المافيا</b> ({n})"})
+T["en"].update({"rv_total": "👥 Players: <b>{n}</b>", "rv_town": "🏘 <b>Town team</b> ({n})", "rv_mafia": "🔪 <b>Mafia team</b> ({n})"})

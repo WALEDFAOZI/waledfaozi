@@ -69,3 +69,17 @@ class Watch:
                 log.exception("owner view refresh failed")
             if done:
                 return
+
+
+def team_reveal(L: str, entries: list[tuple[str, str, bool | None]]) -> str:
+    """كشف الأدوار عند نهاية اللعبة: عدد اللاعبين، ثم فريق المواطنين وفريق المافيا كلٌّ على حدة.
+    entries: (الدور، الاسم، فاز؟ أو None لعدم عرض العلامة)."""
+    out = [t(L, "rv_total", n=len(entries))]
+    for team, key in ((M.TOWN, "rv_town"), (M.MAFIA, "rv_mafia")):
+        mem = [(r, n, w) for r, n, w in entries if M.ROLES[r][1] == team]
+        out.append("")
+        out.append(t(L, key, n=len(mem)))
+        for r, n, w in mem:
+            mark = "" if w is None else (" ✅" if w else " ❌")
+            out.append(f"{ICON.get(r, '❔')} {t(L, 'mf_r_' + r)} — {esc(n)}{mark}")
+    return "\n".join(out)

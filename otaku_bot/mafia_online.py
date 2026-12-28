@@ -722,15 +722,14 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         for s in room.seats.values():
             team = M.ROLES[s.role][1]
             db.record_outcome(s.uid, "mafia_online", "draw" if not w else ("win" if team == w else "lose"))
-        reveal = "\n".join(f"{ICON[s.role]} {t(L_(s.uid), 'mf_r_' + s.role)} — {esc(s.name)}"
-                           for s in room.seats.values())
         room.state = "done"
         card = {M.TOWN: "win_town.jpg", M.MAFIA: "win_mafia.jpg"}.get(w)      # صورة ثابتة (عربي) والنتيجة كاملة في الرسالة
         me = (await bot.get_me()).username
         for s in room.seats.values():
             L = L_(s.uid)
             key = "mf_end_draw" if w is None else "mo_end_town" if w == M.TOWN else "mo_end_mafia"
-            text = t(L, key) + "\n━━━━━━━━━━━━━━━━\n" + reveal
+            text = t(L, key) + "\n━━━━━━━━━━━━━━━━\n" + owner_view.team_reveal(
+                L, [(x.role, x.name, None if w is None else M.ROLES[x.role][1] == w) for x in room.seats.values()])
             again = kb([btn(t(L, "mo_again_btn"), "mo:j", style="success")],                    # «العب مرة أخرى»: زر بعد النهاية فقط
                        [btn(t(L, "mf_card_btn"), url=f"https://t.me/{me}?startgroup=mafia&admin=delete_messages+invite_users")])
             if card and L == "ar" and len(text) <= 1000:
