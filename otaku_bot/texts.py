@@ -1500,9 +1500,9 @@ T["en"]["mf_muted"] = "🔕 Private game notifications are off."
 T["ar"]["grp_welcome"] = "👋 <b>أهلاً! أنا بوت الأنمي.</b>\n▶️ <b>/play</b> تبدأ لعبة في المجموعة\n⏹ <b>/stop</b> توقف أي لعبة شغالة\n🏆 <b>/gtop</b> ترتيب المجموعة"
 T["en"]["grp_welcome"] = "👋 <b>Hi! I'm the Anime bot.</b>\n▶️ <b>/play</b> start a game in the group\n⏹ <b>/stop</b> stop any running game\n🏆 <b>/gtop</b> group ranking"
 T["ar"]["mf_executed_killer"] = ('🔪 <b>「 انكشف القاتل! 」</b>\n<b>{name}</b>\n'
-    'سقط بالتصويت… وكان من المافيا!\n<i>المافيا المتبقون: {left}</i>')
+    'سقط بالتصويت… وكان من المافيا وكان القاتل!\n<i>المافيا المتبقون: {left}</i>')
 T["en"]["mf_executed_killer"] = ('🔪 <b>The killer is exposed!</b>\n<b>{name}</b>\n'
-    'Voted out… and they were Mafia!\n<i>Mafia left: {left}</i>')
+    'Voted out… they were Mafia, and the Killer!\n<i>Mafia left: {left}</i>')
 T["ar"]["chess_off"] = "🔧 لعبة الشطرنج متوقفة مؤقتاً."
 T["en"]["chess_off"] = "🔧 Chess is paused for now."
 T["ar"]["chess_not_ready"] = "⏳ الشطرنج يحتاج تجهيز الرابط، جرّب بعد قليل."
