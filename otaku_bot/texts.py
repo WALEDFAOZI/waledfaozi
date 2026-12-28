@@ -825,7 +825,7 @@ T["en"]['mf_n_doctor'] = '🩺 Pick who to protect tonight:'
 T["en"]['mf_n_detective'] = '🔍 Pick whose team to check:'
 T["en"]["mf_night_live"] = '🌙 <b>Night {r}</b>\n⏳ {s}s\n👥 Alive ({n}): {names}\n🎩 Mafia left: <b>{k}</b>\n\n<i>Killers, doctor and detective act in private. Everyone else waits for morning.</i>'
 T["en"]["mf_day_live"] = '☀️ <b>Day {r}</b>\n⏳ {s}s\n👥 Alive: <b>{n}</b>\n🎩 Mafia left: <b>{k}</b>\n\n🗳 Tap the name of your suspect, or «Skip» if you have none. The player with the most votes is eliminated; a tie for first means nobody is.'
-T["en"]['mf_morning_dead'] = '🔪 <b>{name}</b> was killed by the mafia 💀'
+T["en"]['mf_morning_dead'] = '🎩 <b>{name}</b> was killed by the mafia 💀'
 T["en"]['mf_morning_saved'] = '🛡 The mafia tried to kill someone tonight, but the target was protected!'
 T["en"]['mf_morning_quiet'] = '☀️ A quiet night… nobody died.'
 T["en"]['mf_executed'] = '⚖️ <b>Voted out</b>\n<b>{name}</b>\nFell at the place of judgment.\n<i>Their role stays secret until the end.</i>'
@@ -1033,8 +1033,8 @@ T["en"]['mf_starting'] = '▶️ The game starts now.'
 T["ar"]["prof_recent"] = "🕘 آخر نتائجك: {recent}"
 T["en"]["prof_recent"] = "🕘 Recent scores: {recent}"
 
-T["ar"]["gpk_mafia"] = "🔪 المافيا"
-T["en"]["gpk_mafia"] = "🔪 Mafia (anime game)"
+T["ar"]["gpk_mafia"] = "🎩 المافيا"
+T["en"]["gpk_mafia"] = "🎩 Mafia (anime game)"
 T["ar"]["gpk_spy"] = "🎭 برا السالفة"
 T["en"]["gpk_spy"] = "🎭 Outside the Story"
 
@@ -1252,8 +1252,8 @@ T["ar"]["btn_go_discuss"] = "💬 مكان النقاش"
 T["en"]["btn_go_discuss"] = "💬 Discussion"
 T["ar"]["mf_discuss_wait"] = "التصويت يفتح بعد انتهاء وقت النقاش."
 T["en"]["mf_discuss_wait"] = "Voting opens after the discussion ends."
-T["ar"]["mf_tm_night"] = "🔪 قتل المافيا: {s}ث"
-T["en"]["mf_tm_night"] = "🔪 Mafia kill: {s}s"
+T["ar"]["mf_tm_night"] = "🎩 قتل المافيا: {s}ث"
+T["en"]["mf_tm_night"] = "🎩 Mafia kill: {s}s"
 T["ar"]["mf_tm_discuss"] = "💬 النقاش: {s}ث"
 T["en"]["mf_tm_discuss"] = "💬 Discussion: {s}s"
 T["ar"]["mf_tm_day"] = "🗳 التصويت: {s}ث"
@@ -1329,8 +1329,8 @@ T["ar"]["mf_ready_host"] = "✅ اكتمل الحد الأدنى ({n} لاعبي
 T["en"]["mf_ready_host"] = "✅ Minimum reached ({n} players). You can start now, or wait for more to join."
 
 # ── مافيا أونلاين (otaku_bot/mafia_online.py) ──
-T["ar"]["btn_mafia_online"] = "🔪 مافيا أونلاين"
-T["en"]["btn_mafia_online"] = "🔪 Mafia online"
+T["ar"]["btn_mafia_online"] = "🎩 مافيا أونلاين"
+T["en"]["btn_mafia_online"] = "🎩 Mafia online"
 T["ar"]["mo_queued"] = "⏳ انضممت لطابور المافيا أونلاين ({n} الآن).\nتبدأ عند اكتمال 8 لاعبين، أو بعد {s} ثانية إن وُجد {min} على الأقل."
 T["en"]["mo_queued"] = "⏳ You joined the Mafia online queue ({n} now).\nStarts at 8 players, or after {s}s if at least {min} are waiting."
 T["ar"]["mo_timeout"] = "⌛ لم يكتمل العدد ({min} لاعبين على الأقل). جرّب مرة أخرى."
@@ -1343,8 +1343,8 @@ T["ar"]["mo_cancel_btn"] = "❌ إلغاء الانتظار"
 T["en"]["mo_cancel_btn"] = "❌ Cancel waiting"
 T["ar"]["mo_cancelled"] = "تم إلغاء انتظارك."
 T["en"]["mo_cancelled"] = "Your wait was cancelled."
-T["ar"]["mo_started"] = "🔪 بدأت مافيا أونلاين مع {n} لاعبًا. أدوارك تصلك الآن في الخاص."
-T["en"]["mo_started"] = "🔪 Online Mafia started with {n} players. Your role arrives now."
+T["ar"]["mo_started"] = "🎩 بدأت مافيا أونلاين مع {n} لاعبًا. أدوارك تصلك الآن في الخاص."
+T["en"]["mo_started"] = "🎩 Online Mafia started with {n} players. Your role arrives now."
 T["ar"]["mo_killer_mates"] = "🔪 زملاؤك القتلة: {names}"
 T["en"]["mo_killer_mates"] = "🔪 Your fellow killers: {names}"
 T["ar"]["mo_night"] = "🌙 <b>「 الليلة {r} 」</b>\nالقتلة والطبيب والمحقق يختارون الآن (⏳ {s} ثانية). الباقون ينتظرون الفجر.\n👥 الأحياء: <b>{alive}</b>\n🎩 المافيا المتبقون: <b>{mafia}</b>"
@@ -1614,8 +1614,8 @@ T["ar"]["gs_row"] = "• {game}: {w} فوز · {l} خسارة · {d} تعادل"
 T["en"]["gs_row"] = "• {game}: {w} won · {l} lost · {d} drawn"
 T["ar"]["gs_mafia"] = "• {game}: {n} لعبة · {w} فوز"
 T["en"]["gs_mafia"] = "• {game}: {n} games · {w} won"
-T["ar"]["gs_mafia_group"] = "🔪 المافيا (مجموعات)"
-T["en"]["gs_mafia_group"] = "🔪 Mafia (groups)"
+T["ar"]["gs_mafia_group"] = "🎩 المافيا (مجموعات)"
+T["en"]["gs_mafia_group"] = "🎩 Mafia (groups)"
 
 T["ar"]["kt_title"] = "🎌 <b>كت</b> · سؤال عن الأنمي"
 T["en"]["kt_title"] = "🎌 <b>Kt</b> · An anime question"
@@ -1631,8 +1631,8 @@ T["en"]["gp_top_title_plain"] = "🏆 Group leaderboard"
 T["ar"]["btn_discover"] = "🧬 اكتشف نمطك"
 T["en"]["btn_discover"] = "🧬 Discover your type"
 
-T["ar"]["mo_inline_go"] = "🔪 <b>مافيا أونلاين</b>\nاضغط الزر وادخل الطابور، وتبدأ اللعبة عند اكتمال اللاعبين."
-T["en"]["mo_inline_go"] = "🔪 <b>Mafia online</b>\nTap the button to join the queue; the game starts once enough players arrive."
+T["ar"]["mo_inline_go"] = "🎩 <b>مافيا أونلاين</b>\nاضغط الزر وادخل الطابور، وتبدأ اللعبة عند اكتمال اللاعبين."
+T["en"]["mo_inline_go"] = "🎩 <b>Mafia online</b>\nTap the button to join the queue; the game starts once enough players arrive."
 T["ar"]["inl_on_go"] = "🎮 <b>{game}</b>\nاضغط الزر وادخل الطابور."
 T["en"]["inl_on_go"] = "🎮 <b>{game}</b>\nTap the button to join the queue."
 T["ar"]["inl_game_text"] = "🎮 <b>{game}</b>\nاضغط الزر وابدأ الآن!"
@@ -1737,8 +1737,8 @@ T["en"]["wk_foot"] = "<i>New week, fresh ranking! Start a game: /play</i>"
 
 T["ar"]["mf_invite_btn"] = "📨 ادعُ أصدقاءك"
 T["en"]["mf_invite_btn"] = "📨 Invite your friends"
-T["ar"]["mf_invite_text"] = "🔪 تعال العب معنا مافيا! اللوبي مفتوح، اضغط الرابط وانضم."
-T["en"]["mf_invite_text"] = "🔪 Come play Mafia with us! The lobby is open, tap the link to join."
+T["ar"]["mf_invite_text"] = "🎩 تعال العب معنا مافيا! اللوبي مفتوح، اضغط الرابط وانضم."
+T["en"]["mf_invite_text"] = "🎩 Come play Mafia with us! The lobby is open, tap the link to join."
 
 T["ar"]["mf_not_mafia"] = "💔 <b>لم يكن من المافيا.</b>"
 T["en"]["mf_not_mafia"] = "💔 <b>He was not Mafia.</b>"
@@ -1782,8 +1782,8 @@ T["en"]["mf_repeat_set"] = "🔁 Auto-repeat: {n} (a new game starts in the same
 T["ar"]["mf_repeat_note"] = "🔁 لعبة جديدة بعد 15 ثانية (باقي {n})"
 T["en"]["mf_repeat_note"] = "🔁 New game in 15s ({n} left)"
 
-T["ar"]["mf_joker_victim_mafia"] = "🔪 <b>وكان من المافيا!</b>"
-T["en"]["mf_joker_victim_mafia"] = "🔪 <b>They were Mafia!</b>"
+T["ar"]["mf_joker_victim_mafia"] = "🎩 <b>وكان من المافيا!</b>"
+T["en"]["mf_joker_victim_mafia"] = "🎩 <b>They were Mafia!</b>"
 T["ar"]["mf_joker_victim_secret"] = "💔 <b>لم يكن من المافيا.</b>\n<i>دوره يبقى سرًّا حتى النهاية.</i>"
 T["en"]["mf_joker_victim_secret"] = "💔 <b>They were not Mafia.</b>\n<i>Their role stays secret until the end.</i>"
 
@@ -1987,7 +1987,7 @@ _MF = {
     "mf_boss_note": ("(ممكن يكون زعيم مافيا متخفي)", "(could be a disguised Mafia Boss)"),
     "mf_executed_boss": ("👔 <b>「 انكشف زعيم المافيا! 」</b>\n<b>{name}</b>\nسقط بالتصويت… وكان من المافيا وكان زعيم المافيا!\n<i>المافيا المتبقون: {left}</i>",
                          "👔 <b>The Mafia Boss is exposed!</b>\n<b>{name}</b>\nVoted out… they were Mafia, and the Mafia Boss!\n<i>Mafia left: {left}</i>"),
-    "mf_joker_victim_boss": ("🔪 <b>وكان من المافيا وكان زعيم المافيا!</b>", "🔪 <b>They were Mafia, and the Mafia Boss!</b>"),
+    "mf_joker_victim_boss": ("🎩 <b>وكان من المافيا وكان زعيم المافيا!</b>", "🎩 <b>They were Mafia, and the Mafia Boss!</b>"),
 }
 for _k, (_ar, _en) in _MF.items():
     T["ar"][_k], T["en"][_k] = _ar, _en
@@ -2211,7 +2211,7 @@ for _k,_ar,_en in (
  ("mf_help_roles",
 """🎭 <b>الأدوار</b>
 ━━━━━━━━━━━━━━━━
-<b>🔪 المافيا</b>
+<b>🎩 المافيا</b>
 🔪 <b>القاتل:</b> كل ليلة يختار مع زملائه ضحية.
 🤐 <b>المُسكِت:</b> يسكّت لاعبًا كل ليلة (يجوز نفسه): لا كتابة ولا تصويت في النهار التالي (إن لم يختر يختار البوت عنه). لا يقتل إلا إذا مات رفاقه.
 👔 <b>زعيم المافيا:</b> لا يقتل ما دام عنده قتلة أحياء. يظهر للمحقق والصحفي كمواطن.
@@ -2238,7 +2238,7 @@ for _k,_ar,_en in (
 <i>(المضيف يقدر يغيّر الأدوار من إعداداته)</i>""",
 """🎭 <b>Roles</b>
 ━━━━━━━━━━━━━━━━
-<b>🔪 Mafia</b>
+<b>🎩 Mafia</b>
 🔪 <b>Killer:</b> each night picks a victim with teammates.
 🤐 <b>Silencer:</b> silences a player each night (self allowed): no chat or vote next day (the bot picks if he doesn't). Kills only once his mates are dead.
 👔 <b>Boss:</b> doesn't kill while other killers live. Looks like a citizen to Detective and Journalist.
@@ -2271,12 +2271,12 @@ T["en"]["mf_morning_sn_saved"] = "🛡 <b>The doctor shielded them from the snip
 for _k,_ar,_en in (
  ("mf_pick_team","🎭 <b>اختر فريقك</b>\nقبل ما ينتهي وقت الانتظار. إن لم تختر يكون دورك عشوائيًا.","🎭 <b>Pick your team</b>\nBefore the lobby ends. If you don't, your role is random."),
  ("mf_pick_town","👥 مواطن","👥 Citizen side"),
- ("mf_pick_mafia","🔪 مافيا","🔪 Mafia"),
+ ("mf_pick_mafia","🎩 مافيا","🎩 Mafia"),
  ("mf_pick_random","🎲 عشوائي","🎲 Random"),
  ("mf_pick_any","🎲 أي دور من الفريق","🎲 Any role of this team"),
  ("mf_pick_back","↩️ رجوع","↩️ Back"),
  ("mf_pick_role_town","👥 اختر دورك من المواطنين. إن لم يتوفر الدور في هذه اللعبة يُعطى أقرب دور متاح.","👥 Pick your citizen role. If unavailable this game, the nearest available one is used."),
- ("mf_pick_role_mafia","🔪 اختر نوعك من المافيا. إن لم يتوفر يُعطى أقرب نوع متاح.","🔪 Pick your mafia type. If unavailable, the nearest available one is used."),
+ ("mf_pick_role_mafia","🎩 اختر نوعك من المافيا. إن لم يتوفر يُعطى أقرب نوع متاح.","🎩 Pick your mafia type. If unavailable, the nearest available one is used."),
  ("mf_pick_done","✅ تم اختيارك: <b>{pick}</b>\nإن لم يتوفر هذا الدور بالعدد النهائي يُعطى أقرب دور في نفس الفريق. تقدر تغيّر قبل انتهاء الوقت.","✅ Chosen: <b>{pick}</b>\nIf unavailable at the final count you get the nearest role on that team. You can change it until the lobby ends."),
  ("mf_pick_done_random","🎲 دورك سيكون عشوائيًا. تقدر تغيّر قبل انتهاء الوقت.","🎲 Your role will be random. You can change it until the lobby ends."),
  ("mf_pick_any_town","أي دور مواطن","any citizen role"),
@@ -2325,7 +2325,7 @@ T["ar"]["mf_help_long"] = (
 "1️⃣ حماية الطبيب  2️⃣ رصاصة القناص  3️⃣ ضربة المافيا.\n"
 "من أصابه القناص تسقط فعلته تلك الليلة (قتل، تحقيق، تسكيت، كشف).\n"
 "☠️ <b>السم</b> (من المسمّم): يعلن الخبر اسم الضحية، وتموت صباح الليلة الثانية ويُكشف دورها، ولا يعالجه الطبيب ولا الشامان.\n\n"
-"🔪 <b>دردشة المافيا:</b> اكتب في خاص البوت أي رسالة فتصل لزملائك المافيا باسمك.\n\n"
+"🎩 <b>دردشة المافيا:</b> اكتب في خاص البوت أي رسالة فتصل لزملائك المافيا باسمك.\n\n"
 "⚠️ بعد 3 جولات بلا قتل ولا طرد يخرج لاعب عشوائي.\n"
 "⚙️ المضيف يقدر يغيّر الأدوار والأوقات من إعداداته.\n"
 "━━━━━━━━━━━━━━━━\n"
@@ -2352,14 +2352,14 @@ T["en"]["mf_help_long"] = (
 "1️⃣ Doctor's protection  2️⃣ Sniper's bullet  3️⃣ Mafia strike.\n"
 "Whoever the sniper hits loses their action that night (kill, check, silence, reveal).\n"
 "☠️ <b>Poison</b> (from the Poisoner): the news names the victim, who dies on the morning of the second night with their role revealed. Neither the Doctor nor the Shaman can cure it.\n\n"
-"🔪 <b>Mafia chat:</b> write any message to the bot in private and your mafia mates get it with your name.\n\n"
+"🎩 <b>Mafia chat:</b> write any message to the bot in private and your mafia mates get it with your name.\n\n"
 "⚠️ After 3 rounds with no death or vote, a random player leaves.\n"
 "⚙️ The host can change roles and timings in settings.\n"
 "━━━━━━━━━━━━━━━━\n"
 "<i>Roles stay secret to the end. Don't reveal yours!</i>")
 T["ar"]["mf_help_roles"] = (
 "🎭 <b>شرح الأدوار</b>\n━━━━━━━━━━━━━━━━\n"
-"🔪 <b>فريق المافيا</b>\n"
+"🎩 <b>فريق المافيا</b>\n"
 "<i>ترتيب من يقتل: القاتل، فإذا مات ينتقل القتل للزعيم، ثم المُسكِت، ثم العرّاف.</i>\n"
 "🔪 <b>القاتل:</b> كل ليلة يختار ضحية.\n"
 "🤐 <b>المُسكِت (من 9 لاعبين):</b> كل ليلة يسكّت لاعبًا (يجوز نفسه، ولا نفس اللاعب ليلتين متتاليتين): لا كتابة ولا تصويت طوال النهار التالي. إن لم يختر يختار البوت عنه. لا يقتل إلا إذا مات القاتل والزعيم.\n"
@@ -2381,7 +2381,7 @@ T["ar"]["mf_help_roles"] = (
 "<i>الأدوار سرّية، وتظهر كلها في نهاية اللعبة.</i>")
 T["en"]["mf_help_roles"] = (
 "🎭 <b>Roles guide</b>\n━━━━━━━━━━━━━━━━\n"
-"🔪 <b>Mafia team</b>\n"
+"🎩 <b>Mafia team</b>\n"
 "<i>Kill order: the killer; if they die, killing passes to the boss, then the silencer, then the seer.</i>\n"
 "🔪 <b>Killer:</b> picks a victim each night.\n"
 "🤐 <b>Silencer (from 9 players):</b> silences a player each night (self allowed, never the same player two nights in a row): no writing, no voting all next day. If they don't pick, the bot does. Kills only once the killer and the boss are dead.\n"
@@ -2417,7 +2417,7 @@ T["ar"]["mo_help_long"] = (
 "• يُطرد صاحب الأصوات الأكثر، والتعادل على الأعلى = لا أحد.\n"
 "• من لا يصوّت يُحسب صوته على نفسه. ومن سُكِّت لا يصوّت.\n\n"
 "🌙 <b>أولوية الليل:</b> 1️⃣ الطبيب  2️⃣ رصاصة القناص  3️⃣ ضربة المافيا. من أصابه القناص تسقط فعلته تلك الليلة.\n\n"
-"🔪 <b>المافيا:</b> اكتب في الليل أو أثناء التصويت فتصل رسالتك لزملائك فقط باسمك.\n\n"
+"🎩 <b>المافيا:</b> اكتب في الليل أو أثناء التصويت فتصل رسالتك لزملائك فقط باسمك.\n\n"
 "🎭 <b>الأدوار</b>\n"
 "🔪 <b>القاتل:</b> كل ليلة يختار ضحية.\n"
 "🤐 <b>المُسكِت:</b> كل ليلة يسكّت لاعبًا (يجوز نفسه، ولا نفس اللاعب مرتين): لا كتابة ولا تصويت طوال النهار. إن لم يختر يختار البوت. لا يقتل إلا إذا مات رفاقه. (من 9 لاعبين)\n"
@@ -2448,7 +2448,7 @@ T["en"]["mo_help_long"] = (
 "• Most votes is out; a tie for first = nobody.\n"
 "• Not voting counts as a vote for yourself. A silenced player can't vote.\n\n"
 "🌙 <b>Night priority:</b> 1️⃣ Doctor  2️⃣ Sniper's bullet  3️⃣ Mafia strike. Whoever the sniper hits loses their action that night.\n\n"
-"🔪 <b>Mafia:</b> write during the night or the vote and only your mates get it, with your name.\n\n"
+"🎩 <b>Mafia:</b> write during the night or the vote and only your mates get it, with your name.\n\n"
 "🎭 <b>Roles</b>\n"
 "🔪 <b>Killer:</b> picks a victim each night.\n"
 "🤐 <b>Silencer:</b> silences a player each night (self allowed, not the same player twice): no writing, no voting all day. The bot picks if they don't. Kills only once their mates are dead. (from 9 players)\n"
@@ -2550,8 +2550,8 @@ T["ar"]["mf_judge_ruled"] = "🔨 <b>「 حكم القاضي 」</b>\nقال ا�
 T["en"]["mf_judge_ruled"] = "🔨 <b>「 The Judge has ruled 」</b>\nThe Judge has spoken: the verdict falls on <b>{name}</b>, and it is carried out."
 T["ar"]["mf_night_comment"] = "🌙 <b>بدأت الليلة {r}…</b>\n👥 الأحياء: <b>{n}</b>\n{names}\n🎩 المافيا المتبقون: <b>{k}</b>"
 T["en"]["mf_night_comment"] = "🌙 <b>Night {r} has begun…</b>\n👥 Alive: <b>{n}</b>\n{names}\n🎩 Mafia left: <b>{k}</b>"
-T["ar"]["mf_journal_mafia"] = "(من المافيا 🔪)"
-T["en"]["mf_journal_mafia"] = "(Mafia 🔪)"
+T["ar"]["mf_journal_mafia"] = "(من المافيا 🎩)"
+T["en"]["mf_journal_mafia"] = "(Mafia 🎩)"
 T["ar"]["mf_sub_ok"] = "🔔 تمام! بنرسل لك هنا مرة وحدة لما تنتهي هذه اللعبة."
 T["en"]["mf_sub_ok"] = "🔔 Done! I'll message you here once when this game ends."
 T["ar"]["mf_sub_end"] = "🏁 انتهت لعبة المافيا. تقدر تنضم للجولة القادمة!"
@@ -2685,10 +2685,10 @@ T["ar"]["mf_team_silence"] = "🤐 المُسكِت <b>{name}</b> اختار أ�
 T["en"]["mf_team_silence"] = "🤐 The Silencer <b>{name}</b> chose to silence <b>{target}</b>."
 T["ar"].update({"gm_tf": "✅❌ صح أم غلط", "gm_ord": "📅 رتّب بالسنة", "gm_char": "🕵️ خمّن الشخصية", "gm_quote": "💬 خمّن بالاقتباس",
                 "gm_rps": "✊ حجرة ورقة مقص", "gm_h_duo": "─── ⚔️ ألعاب ثنائية ───", "gm_h_grp": "─── 👥 ألعاب القروبات ───",
-                "gpk_mafia_s": "🔪 المافيا"})
+                "gpk_mafia_s": "🎩 المافيا"})
 T["en"].update({"gm_tf": "✅❌ True or false", "gm_ord": "📅 Order by year", "gm_char": "🕵️ Guess the character", "gm_quote": "💬 Guess by quote",
                 "gm_rps": "✊ Rock Paper Scissors", "gm_h_duo": "─── ⚔️ Two players ───", "gm_h_grp": "─── 👥 Group games ───",
-                "gpk_mafia_s": "🔪 Mafia"})
+                "gpk_mafia_s": "🎩 Mafia"})
 T["ar"]["chan_hint"] = "📢 جديد الأنمي في قناتنا @{ch}"
 T["en"]["chan_hint"] = "📢 Latest anime news on our channel @{ch}"
 T["ar"].update({

@@ -27,12 +27,12 @@ TXT = {
            "streak": "يوم متتالي", "acc": "دقة الإجابات", "week": "الأسبوع", "best": "أقوى في", "team": "العشيرة", "type": "نمطه", "inv": "الدعوات",
            "msgs": "الرسائل", "msgs_here": "هنا", "grp": "ترتيبه هنا", "owner": "مالك المجموعة", "admin": "مشرف", "game": "الأكثر لعبًا", "wins": "فوز", "loses": "خسارة", "draws": "تعادل", "record": "سجل الألعاب", "bestg": "أفضل لعبة",
            "sec_quiz": "الاختبار", "sec_games": "الألعاب", "sec_profile": "الملف", "sec_here": "هنا", "streak_l": "أيام متتالية",
-           "share": "📤 شارك", "mafia": "🔪 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء", "kind": "النوع", "desc": "الوصف", "top": "المتصدر هنا", "players": "اللاعبون"},
+           "share": "📤 شارك", "mafia": "🎩 المافيا", "role": "رتبته", "member": "عضو", "challenge": "⚔️ تحدّني", "channel": "قناة", "group": "مجموعة", "members": "الأعضاء", "kind": "النوع", "desc": "الوصف", "top": "المتصدر هنا", "players": "اللاعبون"},
     "en": {"wait": "⏳ You can use this again in {m} min.", "none": "none yet", "tests": "tests", "ach": "achievements",
            "streak": "day streak", "acc": "Answer accuracy", "week": "Week", "best": "Best at", "team": "Team", "type": "Type", "inv": "Invites",
            "msgs": "Messages", "msgs_here": "here", "grp": "Rank here", "owner": "Group owner", "admin": "Admin", "game": "Most played", "wins": "wins", "loses": "losses", "draws": "draws", "record": "Game record", "bestg": "Best game",
            "sec_quiz": "Quiz", "sec_games": "Games", "sec_profile": "Profile", "sec_here": "Here", "streak_l": "Day streak",
-           "share": "📤 Share", "mafia": "🔪 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge", "channel": "Channel", "group": "Group", "members": "Members", "kind": "Type", "desc": "About", "top": "Top here", "players": "Players"},
+           "share": "📤 Share", "mafia": "🎩 Mafia", "role": "Role", "member": "Member", "challenge": "⚔️ Challenge", "channel": "Channel", "group": "Group", "members": "Members", "kind": "Type", "desc": "About", "top": "Top here", "players": "Players"},
 }
 
 
