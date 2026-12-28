@@ -71,15 +71,17 @@ class Watch:
                 return
 
 
-def team_reveal(L: str, entries: list[tuple[str, str, bool | None]]) -> str:
-    """كشف الأدوار عند نهاية اللعبة: عدد اللاعبين، ثم فريق المواطنين وفريق المافيا كلٌّ على حدة.
-    entries: (الدور، الاسم، فاز؟ أو None لعدم عرض العلامة)."""
-    out = [t(L, "rv_total", n=len(entries))]
+def team_reveal(L: str, entries: list[tuple[str, str, bool]], winner: str | None = None) -> str:
+    """كشف الأدوار عند نهاية اللعبة: العدد (أحياء/أموات)، ثم فريق المواطنين وفريق المافيا كلٌّ على حدة،
+    الأحياء أولًا، وعلامة 🏆 على الفريق الفائز (وعلى المجنون إن فاز وحده). entries: (الدور، الاسم، حيّ؟)."""
+    alive = sum(1 for _, _, a in entries if a)
+    out = [t(L, "rv_total", n=len(entries), a=alive, d=len(entries) - alive)]
     for team, key in ((M.TOWN, "rv_town"), (M.MAFIA, "rv_mafia")):
-        mem = [(r, n, w) for r, n, w in entries if M.ROLES[r][1] == team]
+        mem = sorted([(r, n, a) for r, n, a in entries if M.ROLES[r][1] == team], key=lambda x: not x[2])
+        ma = sum(1 for _, _, a in mem if a)
         out.append("")
-        out.append(t(L, key, n=len(mem)))
-        for r, n, w in mem:
-            mark = "" if w is None else (" ✅" if w else " ❌")
-            out.append(f"{ICON.get(r, '❔')} {t(L, 'mf_r_' + r)} — {esc(n)}{mark}")
+        out.append(("🏆 " if winner == team else "") + t(L, key, n=len(mem), a=ma, d=len(mem) - ma))
+        for r, n, a in mem:
+            trophy = " 🏆" if winner == M.SOLO and r == "joker" else ""
+            out.append(f"{'💚' if a else '☠️'} {ICON.get(r, '❔')} {t(L, 'mf_r_' + r)} — {esc(n)}{trophy}")
     return "\n".join(out)

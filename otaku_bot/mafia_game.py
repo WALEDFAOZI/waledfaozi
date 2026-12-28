@@ -1545,7 +1545,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                 head += "\n" + t(L, "mf_vote_killer", name=esc(voted.name))
             else:
                 head += "\n" + t(L, "mf_vote_other", name=esc(voted.name), role=t(L, "mf_r_" + voted.role))
-        reveal = owner_view.team_reveal(L, [(p.role, p.name, p.uid in won) for p in g.players.values()])
+        reveal = owner_view.team_reveal(L, [(p.role, p.name, p.alive and not p.absent) for p in g.players.values()], w)
         for p in list(g.players.values()):
             if db.is_admin(p.uid) or p.absent:
                 continue

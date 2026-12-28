@@ -426,12 +426,13 @@ def test_joker_gets_check_mark_when_citizens_win():
                 await h.tap(u, f"mf:n:{g.gid}:{roles[u.id]}:{u.id}")
         assert await wait_until(lambda: g.voting), g.state
         jk = next(u for u, r in roles.items() if r == "citizen" and u != victim and g.players[u].alive)
-        g.players[jk].role = "joker"                          # المجنون مع المواطنين: يظهر ✅ عند فوزهم
+        g.players[jk].role = "joker"                          # المجنون مع المواطنين: يظهر ضمن الفائزين
         for u in [u for u in users if g.players[u.id].alive and u.id != killer]:
             await gtap(h, u, f"mf:v:{g.gid}:{killer}")
         assert await wait_until(lambda: any("فاز المواطنون" in x for x in group_texts(h)), 10)
         res = [x for x in group_texts(h) if "فاز المواطنون" in x][-1]
-        assert any("🃏" in ln and "✅" in ln for ln in res.splitlines()), res
+        assert any("🃏" in ln and "💚" in ln for ln in res.splitlines()), res            # المجنون حيّ ضمن فريق المواطنين
+        assert any("🏆" in ln and "فريق المواطنين" in ln for ln in res.splitlines()), res   # والكأس على فريق المواطنين الفائز
     run(go())
 
 

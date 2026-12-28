@@ -729,7 +729,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
             L = L_(s.uid)
             key = "mf_end_draw" if w is None else "mo_end_town" if w == M.TOWN else "mo_end_mafia"
             text = t(L, key) + "\n━━━━━━━━━━━━━━━━\n" + owner_view.team_reveal(
-                L, [(x.role, x.name, None if w is None else M.ROLES[x.role][1] == w) for x in room.seats.values()])
+                L, [(x.role, x.name, x.alive) for x in room.seats.values()], w)
             again = kb([btn(t(L, "mo_again_btn"), "mo:j", style="success")],                    # «العب مرة أخرى»: زر بعد النهاية فقط
                        [btn(t(L, "mf_card_btn"), url=f"https://t.me/{me}?startgroup=mafia&admin=delete_messages+invite_users")])
             if card and L == "ar" and len(text) <= 1000:

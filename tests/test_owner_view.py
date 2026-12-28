@@ -37,10 +37,19 @@ def test_watch_edits_when_someone_dies():
     run(go())
 
 
-def test_team_reveal_splits_teams_and_shows_player_count():
-    ents = [("killer", "K", True), ("citizen", "A", False), ("boss", "B", True), ("joker", "J", False)]
-    txt = owner_view.team_reveal("ar", ents)
-    assert "عدد اللاعبين: <b>4</b>" in txt
-    town, mafia = txt.split("فريق المافيا")
-    assert "فريق المواطنين</b> (2)" in town and "A" in town and "J" in town and "K" not in town
-    assert "(2)" in mafia and "K" in mafia and "B" in mafia and "✅" in mafia and "❌" in town
+def test_team_reveal_splits_teams_marks_alive_dead_and_winner():
+    ents = [("killer", "K", True), ("citizen", "A", False), ("boss", "B", True), ("joker", "J", True), ("doctor", "D", False)]
+    txt = owner_view.team_reveal("ar", ents, "mafia")
+    lines = txt.splitlines()
+    assert "عدد اللاعبين: <b>5</b>" in lines[0] and "أحياء: <b>3</b>" in lines[0] and "أموات: <b>2</b>" in lines[0]
+    town_i = next(i for i, x in enumerate(lines) if "فريق المواطنين" in x)
+    mafia_i = next(i for i, x in enumerate(lines) if "فريق المافيا" in x)
+    assert "(3) — 💚 1 · ☠️ 2" in lines[town_i] and "🏆" not in lines[town_i]
+    assert lines[mafia_i].startswith("🏆 ") and "(2) — 💚 2 · ☠️ 0" in lines[mafia_i]
+    town = lines[town_i + 1:mafia_i]
+    assert town[0].startswith("💚") and "J" in town[0] and all(x.startswith("☠️") for x in town[1:3])   # الأحياء أولًا
+    assert all(x.startswith("💚") for x in lines[mafia_i + 1:])
+    solo = owner_view.team_reveal("ar", ents, "solo")
+    assert solo.count("🏆") == 1 and "🃏 المجنون — \u2068J\u2069 🏆" in solo
+    draw = owner_view.team_reveal("ar", ents, None)
+    assert "🏆" not in draw
