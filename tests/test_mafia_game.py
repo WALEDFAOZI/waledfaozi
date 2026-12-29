@@ -118,8 +118,8 @@ def test_full_game_roles_night_day_and_result():
         assert any("سقط" in x and "P" in x for x in group_texts(h))
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "ظلام القرية" in (c.caption or "")
                    for c in h.session.calls)                              # بداية الليل بصورة
-        assert any(type(c).__name__ == "EditMessageMedia" and c.chat_id == GROUP.id and "حكم الجماعة" in (c.media.caption or "")
-                   for c in h.session.calls)                              # وقت الحكم (التصويت): تتحول الرسالة لصورة الحكم
+        assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "حكم الجماعة" in (c.caption or "")
+                   for c in h.session.calls)                              # وقت الحكم (التصويت): رسالة جديدة بصورة الحكم
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "وقت النقاش" in (c.caption or "")
                    for c in h.session.calls)                              # رسالة النقاش بصورة
         assert any(type(c).__name__ == "SendPhoto" and c.chat_id == GROUP.id and "سقط" in (c.caption or "")
@@ -400,6 +400,39 @@ def test_finish_step_failure_still_posts_plain_result_and_no_crash_message():
             assert not any("توقفت اللعبة" in x for x in group_texts(h))
         finally:
             MG.REMATCH = old
+    run(go())
+
+
+def test_voting_starts_in_a_new_message_not_by_editing_the_discussion_one():
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 7)]
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        host = users[0]
+        await gcmd(h, host, "/mafia", 77)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(host, f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        killer = next(u for u, p in g.players.items() if p.role == "killer")
+        victim = next(u for u, p in g.players.items() if p.role == "citizen")
+        await h.tap(next(x for x in users if x.id == killer), f"mf:n:{g.gid}:killer:{victim}")
+        for u in users:
+            if g.players[u.id].role in ("doctor", "detective"):
+                await h.tap(u, f"mf:n:{g.gid}:{g.players[u.id].role}:{u.id}")
+        assert await wait_until(lambda: g.state == "day"), g.state
+        disc = g.day_mid
+        before = len(h.session.calls)
+        assert await wait_until(lambda: g.voting), g.state
+        new = h.session.calls[before:]
+        sent = [c for c in new if type(c).__name__ in ("SendMessage", "SendPhoto") and getattr(c, "chat_id", None) == GROUP.id
+                and "mf:v:" in str(getattr(c, "reply_markup", ""))]
+        assert sent, [type(c).__name__ for c in new]                       # رسالة جديدة بأزرار التصويت
+        assert g.day_mid and g.day_mid != disc                             # والتحديثات تجري عليها
+        assert not any(type(c).__name__ in ("EditMessageText", "EditMessageMedia", "EditMessageCaption")
+                       and getattr(c, "message_id", None) == disc and "mf:v:" in str(getattr(c, "reply_markup", "")) for c in new)
     run(go())
 
 
