@@ -436,6 +436,28 @@ def test_voting_starts_in_a_new_message_not_by_editing_the_discussion_one():
     run(go())
 
 
+def test_bot_choosing_for_a_mafia_member_is_told_to_the_rest_of_the_team():
+    async def go():
+        h = Harness()
+        users = [h.user(i, f"P{i}") for i in range(1, 10)]          # 9 لاعبين: قاتل + مُسكِت
+        for u in users:
+            h.db.upsert_user(u.id, u.first_name)
+        host = users[0]
+        await gcmd(h, host, "/mafia", 77)
+        g = MG.games[GROUP.id]
+        for u in users:
+            await h.say(u, f"/start mf_{g.gid}")
+        await h.tap(host, f"mf:s:{g.gid}")
+        assert await wait_until(lambda: g.state == "night"), g.state
+        killer = next(u for u, p in g.players.items() if p.role == "killer")
+        silencer = next(u for u, p in g.players.items() if p.role == "silencer")
+        assert await wait_until(lambda: g.state == "day", 15), g.state     # لا أحد يختار: البوت يختار عنهم
+        assert await wait_until(lambda: any("بالنيابة عنه" in (m.text or "") and "المُسكِت" in (m.text or "") for m in dms_to(h, killer)), 5)
+        assert any("بالنيابة" in (m.text or "") and "قتل" in (m.text or "") for m in dms_to(h, silencer))
+        assert not any("بالنيابة" in (m.text or "") for m in dms_to(h, next(u for u, p in g.players.items() if p.role == "citizen")))
+    run(go())
+
+
 def test_joker_gets_check_mark_when_citizens_win():
     async def go():
         h = Harness()

@@ -2745,3 +2745,13 @@ T["ar"].update({"rv_total": "👥 عدد اللاعبين: <b>{n}</b> · 💚 أ
     "rv_town": "🏘 <b>فريق المواطنين</b> ({n}) — 💚 {a} · ☠️ {d}", "rv_mafia": "🎩 <b>فريق المافيا</b> ({n}) — 💚 {a} · ☠️ {d}"})
 T["en"].update({"rv_total": "👥 Players: <b>{n}</b> · 💚 alive: <b>{a}</b> · ☠️ dead: <b>{d}</b>",
     "rv_town": "🏘 <b>Town team</b> ({n}) — 💚 {a} · ☠️ {d}", "rv_mafia": "🎩 <b>Mafia team</b> ({n}) — 💚 {a} · ☠️ {d}"})
+T["ar"].update({
+    "mf_auto_kill": "🤖 <b>{name}</b> لم يختر، فاختار البوت بالنيابة عنه قتل <b>{target}</b>.",
+    "mf_auto_silence": "🤖 المُسكِت <b>{name}</b> لم يختر، فاختار البوت بالنيابة عنه تسكيت <b>{target}</b>.",
+    "mf_auto_seer": "🤖 العرّاف <b>{name}</b> لم يختر، فاختار البوت بالنيابة عنه كشف <b>{target}</b>.",
+    "mf_auto_vote": "🤖 <b>{name}</b> لم يصوّت، فسجّل البوت صوته على نفسه بالنيابة."})
+T["en"].update({
+    "mf_auto_kill": "🤖 <b>{name}</b> did not pick, so the bot picked <b>{target}</b> to kill on their behalf.",
+    "mf_auto_silence": "🤖 The Silencer <b>{name}</b> did not pick, so the bot silenced <b>{target}</b> on their behalf.",
+    "mf_auto_seer": "🤖 The Seer <b>{name}</b> did not pick, so the bot checked <b>{target}</b> on their behalf.",
+    "mf_auto_vote": "🤖 <b>{name}</b> did not vote, so the bot counted their vote on themselves."})

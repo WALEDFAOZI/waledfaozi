@@ -133,6 +133,7 @@ class Game:
     discuss_line: str = ""            # سطر «النقاش في التعليقات» (القناة)
     discuss_url: str = ""             # رابط تعليقات المنشور: يظهر كزر في رسالة القناة
     mayor_revealed: bool = False      # العمدة كشف نفسه: صوته يُحسب مرتين من تلك اللحظة
+    auto_notes: list = field(default_factory=list)   # اختيارات البوت بالنيابة عن المافيا: (النوع، صاحب الدور، الهدف) تُرسل لبقية الفريق
     gone: bool = False                # الرسالة الحيّة حُذفت: تتوقف اللعبة
     joker_pick: int | None = None     # من سحب المجنون معه بعد طرده
     joker_uid: int | None = None      # المجنون الذي طُرد (هو الوحيد الذي يختار من يسحبه)
@@ -575,6 +576,17 @@ def build_mafia_router(ctx: Ctx) -> Router:
         MUTED.add((gid, c.from_user.id))
         await c.answer(t(L, "mf_muted"), show_alert=True)
 
+    async def flush_auto(bot: Bot, g: Game) -> None:
+        """يخبر بقية المافيا الأحياء بأن البوت اختار بالنيابة عن زميلهم (ضربة/تسكيت/كشف/تصويت)."""
+        notes, g.auto_notes = g.auto_notes, []
+        for kind, actor, tgt in notes:
+            a, tp = g.players.get(actor), g.players.get(tgt)
+            if not a or not tp:
+                continue
+            for q in alive_players(g):
+                if q.uid != actor and M.is_mafia(q.role):
+                    await dm(bot, q.uid, t(db.get_lang(q.uid), "mf_auto_" + kind, name=esc(a.name), target=esc(tp.name)))
+
     async def announce_killer_pick(bot: Bot, g: Game, picker, target: int) -> None:
         """أول قاتل اختار: الباقون يعرفون الضحية، وتختفي أزرار اختيارهم."""
         for q in alive_players(g):
@@ -890,11 +902,15 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     pool = [q.uid for q in alive_players(g) if not M.is_mafia(q.role)]
                     if pool:
                         g.night_picks[p.uid] = rng.choice(pool)
+                        g.auto_notes.append(("kill", p.uid, g.night_picks[p.uid]))
                     break
         if seer_alive(g) and not isinstance(g.night_actions.get("seer"), int):          # لم يختر العرّاف: يختار البوت عنه
             opts = [q.uid for q in seer_options(g)]
             if opts:
                 g.night_actions["seer"] = rng.choice(sorted(opts))
+                seer_p = next((q for q in alive_players(g) if q.role == "seer"), None)
+                if seer_p:
+                    g.auto_notes.append(("seer", seer_p.uid, g.night_actions["seer"]))
         if poison_forced(g) and "poisoner" not in g.night_actions:                  # 7 أحياء فأقل: يؤكد البوت ما ضغطه المسمّم، وإلا يختار عنه
             opts = [q.uid for q in poison_options(g)]
             if opts:
@@ -968,10 +984,14 @@ def build_mafia_router(ctx: Ctx) -> Router:
         gone = set(res.victims) | set(res.sniper_dead if res.sniper and res.sniper[2] in ("mafia", "citizen") else [])
         gone.discard(res.sniper[0] if res.sniper else None)
         sil = g.night_actions.get("silence")
+        auto_sil = False
         if silencer_alive(g) and not (isinstance(sil, int) and sil in alive):   # ما اختار المُسكِت: يختار البوت بالنيابة
             cands = sorted(u for u in alive if u != g.last_silenced) or sorted(alive)
-            sil = rng.choice(cands)                          # المُسكِت (الحيّ وقت الليل) يسكّت من اختاره، ما لم تُسقطه رصاصة أو ضربة
+            sil = rng.choice(cands)
+            auto_sil = True                          # المُسكِت (الحيّ وقت الليل) يسكّت من اختاره، ما لم تُسقطه رصاصة أو ضربة
         sil_uid = next((p.uid for p in alive_players(g) if p.role == "silencer"), None)
+        if auto_sil and sil_uid:
+            g.auto_notes.append(("silence", sil_uid, sil))
         g.silenced = sil if (silencer_alive(g) and sil_uid not in gone and isinstance(sil, int) and sil in alive) else None
         g.last_silenced = g.silenced
         g.seer_res = None                                    # العرّاف: نتيجة الليلة تصله صباحًا ما لم تُسقطه رصاصة أو ضربة
@@ -1080,6 +1100,9 @@ def build_mafia_router(ctx: Ctx) -> Router:
         if missed:                                          # من لم يصوّت: صوته يُحسب على نفسه (لا يطرد أحدًا)
             for p in missed:
                 g.votes[p.uid] = p.uid                      # يُسجَّل فعلًا قبل الحساب، فيظهر له الصوت في النتيجة
+                if M.is_mafia(p.role):
+                    g.auto_notes.append(("vote", p.uid, p.uid))
+            await flush_auto(bot, g)
             names_missed = "\n" + "\n".join(f"• {esc(p.name)}" for p in missed)   # كل اسم في سطر
             parts.append(t(L, "mf_self_votes", names=names_missed))
         unsil = await lift_silence(bot, g, notify=True, merge=True)   # انتهى التصويت: يُفكّ التسكيت ويصله إشعار؛ والخبر يُدمج هنا
@@ -1787,6 +1810,7 @@ def build_mafia_router(ctx: Ctx) -> Router:
                     save_state(g)                               # لقطة قبل كل ليلة: إن أُعيد التشغيل نكمل من هنا
                     await night_phase(bot, g)
                     res = resolve_night(g)
+                    await flush_auto(bot, g)                       # ما اختاره البوت بالنيابة عن المافيا يصل لبقية فريقهم
                     g.last_protect = g.night_actions.get("doctor")   # الحماية تنتهي إن لم يحمِ الطبيب هذه الليلة
                     for v in [*res.victims, *res.sniper_dead, *([res.curse[1]] if res.curse else [])]:
                         g.players[v].alive = False

@@ -68,6 +68,7 @@ class Room:
     ammo: int = M.SNIPER_AMMO                          # رصاصات القناص المتبقية
     checked: set = field(default_factory=set)   # من حقّقهم المحقق في هذه الدورة: لا يُعاد التحقيق معهم حتى يخلص الجميع
     mayor_revealed: bool = False
+    auto_notes: list = field(default_factory=list)      # اختيارات البوت بالنيابة عن المافيا (تُرسل لبقية الفريق)
     joker_pick: int | None = None
     joker_uid: int | None = None      # المجنون الذي طُرد: هو وحده يختار من يسحبه
     votes: dict = field(default_factory=dict)
@@ -299,6 +300,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         if sil_alive and not (isinstance(room.night_actions.get("silence"), int) and room.night_actions["silence"]):
             cands = sorted(x.uid for x in alive(room) if x.uid != room.last_silenced) or sorted(x.uid for x in alive(room))
             room.night_actions["silence"] = rng.choice(cands)        # لم يختر: يختار البوت بالنيابة
+            room.auto_notes.append(("silence", sil_alive.uid, room.night_actions["silence"]))
         if not room.night_picks:
             # لا قاتل اختار: اختر هدفًا عشوائياً لأول قاتل حي
             for s in alive(room):
@@ -306,6 +308,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                     pool = [x.uid for x in alive(room) if not M.is_mafia(x.role)]
                     if pool:
                         room.night_picks[s.uid] = rng.choice(pool)
+                        room.auto_notes.append(("kill", s.uid, room.night_picks[s.uid]))
                     break
         if "doctor" not in room.night_actions:
             # الطبيب لم يختر: اختر حماية عشوائية
@@ -505,6 +508,8 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
         for uid in ids:
             if uid not in room.votes and uid != room.silenced:
                 room.votes[uid] = uid
+                if M.is_mafia(room.seats[uid].role):
+                    room.auto_notes.append(("vote", uid, uid))
         ballots = {v: tgt for v, tgt in room.votes.items() if tgt}
         out = M.vote(ids, ballots, vote_weights(room))
         return out
@@ -563,6 +568,17 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                                               voter=esc(me.name), target=esc(room.seats[tgt].name) if tgt else t(Lq, "mf_skip_name"))))
 
     # ── سير اللعبة ───────────────────────────────────────
+    async def flush_auto(bot: Bot, room: Room) -> None:
+        """يخبر بقية المافيا الأحياء بأن البوت اختار بالنيابة عن زميلهم."""
+        notes, room.auto_notes = room.auto_notes, []
+        for kind, actor, tgt in notes:
+            a, tp = room.seats.get(actor), room.seats.get(tgt)
+            if not a or not tp:
+                continue
+            for q in alive(room):
+                if q.uid != actor and M.is_mafia(q.role):
+                    await say(bot, q.uid, t(L_(q.uid), "mf_auto_" + kind, name=esc(a.name), target=esc(tp.name)))
+
     async def run_room(bot: Bot, room: Room) -> None:
         try:
             await broadcast(bot, room, "mo_started", n=len(room.seats))
@@ -571,6 +587,7 @@ def build_mafia_online_router(ctx: Ctx) -> Router:
                 room.round += 1
                 await night(bot, room)
                 res, _roles = resolve_night(room)
+                await flush_auto(bot, room)
                 for v in res.sniper_dead:
                     room.seats[v].alive = False
                 if res.victims:
