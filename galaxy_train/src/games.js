@@ -104,7 +104,9 @@ export function makeGames(X) {
     const c = { box, r: rng(seed), tone, info: t => { if (info.textContent !== t) info.textContent = t; }, after: (ms, fn) => { const t = setTimeout(() => !over && fn(), ms); timers.push(t); return t; }, every: (ms, fn) => timers.push(setInterval(() => !over && fn(), ms)), frame: fn => { f = fn; const step = now => { if (over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; f(dt); if (!over) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }, end: s => { if (over) return; over = true; stopAll(); done(s); } };
     game.play(c);
   }
-  const invite = (text, accept) => { const b = $('gmInv'); b.textContent = text; b.classList.add('on'); clearTimeout(inviteT); inviteT = setTimeout(() => b.classList.remove('on'), 12000); b.onclick = () => { b.classList.remove('on'); accept(); }; };
+  // دعوة صغيرة في الزاوية: انضمام، أو تجاهل فلا تصل دعوات عشر دقائق
+  const hideInv = () => { clearTimeout(inviteT); $('gmInv').classList.remove('on'); };
+  const invite = (text, accept, ms = 12000) => { if (Date.now() < +(localStorage.ginv || 0)) return; $('invT').textContent = text; $('gmInv').classList.add('on'); clearTimeout(inviteT); inviteT = setTimeout(hideInv, ms); $('invY').onclick = () => { hideInv(); accept(); }; $('invN').onclick = () => { hideInv(); try { localStorage.ginv = Date.now() + 6e5; } catch { } }; };
   const chess = makeChess({ send: m => X.send(m), online: () => X.online(), screen: t => { screen(t); round = null; return box; }, box: () => box, info: t => info.textContent = t, invite, tone });
   function solo(game) { run(game, Math.random() * 1e9 | 0, s => { const b = best(game.id, s); screen(game.name); el('gbig', AR(s) + ' نقطة', box); info.textContent = s > b ? 'رقم قياسي جديد!' : `أفضل نتيجة لك: ${AR(b)}`; down(el('bgo', 'العب مرة ثانية', box), () => solo(game)); }); }
   function table() {
@@ -130,7 +132,7 @@ export function makeGames(X) {
   }
   function onNet(id, who, m) {
     if (typeof m?.k === 'string' && m.k.startsWith('ch')) return chess.onNet(id, who, m);
-    if (m?.k === 'inv') { const g = byId(m.g); if (!g?.group || typeof m.r !== 'string' || !Number.isFinite(m.seed)) return; const until = performance.now() + 8000, b = $('gmInv'); b.textContent = `${who} يبدأ «${g.name}» — انضم`; b.classList.add('on'); clearTimeout(inviteT); inviteT = setTimeout(() => b.classList.remove('on'), 8000); b.onclick = () => { b.classList.remove('on'); join(g, m.r.slice(0, 12), m.seed, Math.max(0, until - performance.now())); }; }
+    if (m?.k === 'inv') { const g = byId(m.g); if (!g?.group || typeof m.r !== 'string' || !Number.isFinite(m.seed)) return; const until = performance.now() + 8000; invite(`${who}: «${g.name}»`, () => join(g, m.r.slice(0, 12), m.seed, Math.max(0, until - performance.now())), 8000); }
     else if (m?.k === 'sc' && round && m.r === round.id && Number.isFinite(m.s)) { round.scores.set(id, { n: who, s: Math.max(0, Math.min(99999, m.s | 0)) }); table(); }
   }
   $('gmX').onclick = close; $('bGame').onclick = () => menu(X.car());
