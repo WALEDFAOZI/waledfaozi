@@ -1,7 +1,7 @@
 // الكتاب، الإعلانات، حوت النجوم، الشهب، الساعة، دخان النجوم
 import * as THREE from 'three'; import { clamp, lerp, rng, pick, sstep, V3 } from './util.js';
 const rough = (c, r = .8) => new THREE.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: .25, side: THREE.DoubleSide });
-const ruq = s => `400 ${s}px "Aref Ruqaa"`;
+const ruq = s => `600 ${s}px "Noto Naskh Arabic"`;
 // ── دفتر الطفل: يكتب ما يحدث في الرحلة حرفًا حرفًا ──
 export class Book {
   constructor(p) {
@@ -30,7 +30,7 @@ export function posters(car, sky) { const A = [
   (x, W, H) => { x.fillStyle = '#d9cbb0'; x.fillRect(0, 0, W, H); T(x, 'مفقودة', W / 2, H * .17, 110, '#7a1f26'); x.fillStyle = '#4a4650'; x.fillRect(70, H * .28, W - 140, 240); x.fillStyle = '#d9cbb0'; for (let i = 0; i < 4; i++) x.fillRect(95 + i * 86, H * .33, 62, 90); T(x, 'المقصورة الثامنة', W / 2, H * .72, 56, '#2a2430'); T(x, 'آخر من رآها كان يقرأ كتابًا', W / 2, H * .83, 32, '#2a2430', 1); },
   (x, W, H) => { x.fillStyle = '#21343c'; x.fillRect(0, 0, W, H); x.strokeStyle = '#bfe0d8'; x.lineWidth = 3; const r = rng(5), P = Array.from({ length: 9 }, () => [60 + r() * (W - 120), 90 + r() * 430]); x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.stroke(); P.forEach(p => { x.fillStyle = '#fff3cf'; x.beginPath(); x.arc(p[0], p[1], 9 + r() * 9, 0, 7); x.fill(); }); T(x, 'خريطة النجوم', W / 2, H * .78, 60, '#d8efe8'); T(x, 'سبع نجوم تفتح بابًا', W / 2, H * .88, 34, '#a8ccc4', 1); },
   (x, W, H) => { x.fillStyle = '#8c3a34'; x.fillRect(0, 0, W, H); x.fillStyle = '#f0dcc0'; x.beginPath(); x.ellipse(W / 2, H * .36, 170, 110, 0, 0, 7); x.fill(); x.fillStyle = '#8c3a34'; x.beginPath(); x.arc(W / 2, H * .36, 62, 0, 7); x.fill(); x.fillStyle = '#f0dcc0'; x.beginPath(); x.arc(W / 2 + 20, H * .34, 18, 0, 7); x.fill(); T(x, 'من يكتب الرحلة؟', W / 2, H * .72, 58, '#f0dcc0'); T(x, 'لا تقاطعه وهو يكتب', W / 2, H * .83, 34, '#f0c8a8', 1); }];
-  const T = (x, s, X, Y, z, c, k) => { x.fillStyle = c; x.font = k ? `400 ${z}px Alexandria` : `700 ${z}px "Reem Kufi"`; x.direction = 'rtl'; x.textAlign = 'center'; x.fillText(s, X, Y); }; const out = [];
+  const T = (x, s, X, Y, z, c, k) => { x.fillStyle = c; x.font = k ? `400 ${z}px Alexandria` : `700 ${z * .8 | 0}px Alexandria`; x.direction = 'rtl'; x.textAlign = 'center'; x.fillText(s, X, Y); }; const out = [];
   for (const m of car.marks.poster || []) { const c = document.createElement('canvas'); c.width = 512; c.height = 768; const x = c.getContext('2d'); A[m[6] % 4](x, 512, 768); const r = rng(m[6] + 3); x.globalAlpha = .07; for (let i = 0; i < 260; i++) { x.fillStyle = r() < .5 ? '#000' : '#fff'; x.fillRect(r() * 512, r() * 768, r() * 90, r() * 3); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const q = new THREE.Mesh(new THREE.PlaneGeometry(m[4], m[5]), new THREE.MeshStandardMaterial({ map: t, roughness: .7, envMap: car.env, envMapIntensity: .8, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .05 })); q.position.set(m[0], m[1], m[2]); q.rotation.y = -m[3] * Math.PI / 2; q.receiveShadow = true; car.g.add(q); out.push(q); } return out; }
 // ── حوت النجوم ──
 export function whale() {
