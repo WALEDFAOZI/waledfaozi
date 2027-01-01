@@ -1,5 +1,6 @@
 // ألعاب المقصورات: لكل مقصورة لعبة فردية ولعبة جماعية. الجماعية تعطي الجميع نفس الجولة (بذرة واحدة) ثم تُرتَّب النتائج
 import { rng } from './util.js';
+import { makeChess } from './chessg.js';
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const el = (cls, text, parent) => { const e = document.createElement(text === '' || cls.startsWith('b') ? 'button' : 'div'); e.className = cls; if (text) e.textContent = text; parent?.append(e); return e; };
 const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -95,7 +96,7 @@ export function makeGames(X) {
   let timers = [], raf = 0, round = null, inviteT, ac;
   const stopAll = () => { for (const t of timers) { clearTimeout(t); clearInterval(t); } timers = []; cancelAnimationFrame(raf); };
   const screen = t => { stopAll(); box.textContent = ''; info.textContent = ''; title.textContent = t; $('gm').classList.add('on'); X.lock(true); };
-  const close = () => { stopAll(); round = null; box.textContent = ''; $('gm').classList.remove('on'); X.lock(false); };
+  const close = () => { stopAll(); chess?.stop(); round = null; box.textContent = ''; $('gm').classList.remove('on'); X.lock(false); };
   const best = (id, s) => { let b = 0; try { b = +localStorage['gb_' + id] || 0; if (s > b) localStorage['gb_' + id] = s; } catch { } return b; };
   const tone = hz => { try { ac ||= new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime, v = .12 * X.volume(); o.frequency.value = hz; o.type = 'triangle'; g.gain.setValueAtTime(v + .0001, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .36); } catch { } };
   function run(game, seed, done) {
@@ -103,6 +104,8 @@ export function makeGames(X) {
     const c = { box, r: rng(seed), tone, info: t => { if (info.textContent !== t) info.textContent = t; }, after: (ms, fn) => { const t = setTimeout(() => !over && fn(), ms); timers.push(t); return t; }, every: (ms, fn) => timers.push(setInterval(() => !over && fn(), ms)), frame: fn => { f = fn; const step = now => { if (over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; f(dt); if (!over) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }, end: s => { if (over) return; over = true; stopAll(); done(s); } };
     game.play(c);
   }
+  const invite = (text, accept) => { const b = $('gmInv'); b.textContent = text; b.classList.add('on'); clearTimeout(inviteT); inviteT = setTimeout(() => b.classList.remove('on'), 12000); b.onclick = () => { b.classList.remove('on'); accept(); }; };
+  const chess = makeChess({ send: m => X.send(m), online: () => X.online(), screen: t => { screen(t); round = null; return box; }, box: () => box, info: t => info.textContent = t, invite, tone });
   function solo(game) { run(game, Math.random() * 1e9 | 0, s => { const b = best(game.id, s); screen(game.name); el('gbig', AR(s) + ' نقطة', box); info.textContent = s > b ? 'رقم قياسي جديد!' : `أفضل نتيجة لك: ${AR(b)}`; down(el('bgo', 'العب مرة ثانية', box), () => solo(game)); }); }
   function table() {
     if (!round?.done) return; screen(round.game.name); const L = [...round.scores.values()].sort((a, b) => b.s - a.s);
@@ -119,13 +122,14 @@ export function makeGames(X) {
     if (!GAMES[car]) return X.toast('ألعاب المقصورة', 'لا ألعاب في هذه المقصورة');
     screen('ألعاب المقصورة');
     for (const [k, [id, name]] of GAMES[car].entries()) { const g = byId(id), b = el('bgcard', '', box); el('gk', k ? 'جماعية' : 'فردية', b); el('gn', name, b); down(b, () => k ? host(g) : solo(g)); }
-    down(el('bgo', 'التحديات', box), challenges); info.textContent = 'لكل مقصورة لعبتان، تنقّل لتجد الباقي';
+    down(el('bgo', 'التحديات', box), challenges); down(el('bgo', 'الشطرنج', box), chess.menu); info.textContent = 'لكل مقصورة لعبتان، تنقّل لتجد الباقي';
   }
   function challenges() {
     screen('التحديات'); for (const [id, name] of CHALLENGES) { const b = el('bgcard', '', box); el('gn', name, b); down(b, () => host(byId(id))); }
     info.textContent = X.online() > 1 ? 'تصل دعوة لكل من في القطار' : 'العب وحدك، أو ادعُ أصحابك للقطار';
   }
   function onNet(id, who, m) {
+    if (typeof m?.k === 'string' && m.k.startsWith('ch')) return chess.onNet(id, who, m);
     if (m?.k === 'inv') { const g = byId(m.g); if (!g?.group || typeof m.r !== 'string' || !Number.isFinite(m.seed)) return; const until = performance.now() + 8000, b = $('gmInv'); b.textContent = `${who} يبدأ «${g.name}» — انضم`; b.classList.add('on'); clearTimeout(inviteT); inviteT = setTimeout(() => b.classList.remove('on'), 8000); b.onclick = () => { b.classList.remove('on'); join(g, m.r.slice(0, 12), m.seed, Math.max(0, until - performance.now())); }; }
     else if (m?.k === 'sc' && round && m.r === round.id && Number.isFinite(m.s)) { round.scores.set(id, { n: who, s: Math.max(0, Math.min(99999, m.s | 0)) }); table(); }
   }
