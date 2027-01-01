@@ -1,0 +1,5 @@
+node_modules/
+*.html.tmp
+shots/
+dist/
+packs_src/
