@@ -81,8 +81,14 @@ const NETON = {
   game(id, m) { const r = peers.get(id); if (r && !muted.has(r.p.name)) GM.onNet(id, r.p.name, m); },
   count(n, train) { net && (net.n = n); $('onl').textContent = n ? `● متصلون: ${n} · القطار ${train}` : '○ لا اتصال، نعيد المحاولة'; },
 };
-function netStart() { if (net) return net.update(); if (netReady()) me.pos.x += (Math.random() - .5) * .8, me.pos.z -= Math.random() * 1.6; if (!netReady()) return void setTimeout(() => G.mode === 'in' && !net && toast('اللعب أونلاين', 'لم يُفعَّل الاتصال بعد، تجوّل وحدك الآن'), 4400); net = connect(NETON); document.body.dataset.net = 1; $('onl').textContent = '… نتصل'; nLast = ''; }
-function netStop() { if (!net) return; net.close(); net = null; delete document.body.dataset.net; chatBox(false); }
+let away = [];
+function crowd(on) {
+  if (!on) { for (const p of people.filter(p => p.npc && p !== me)) { if (p.seat) p.seat.by = null; if (p.spot) p.spot.by = null; p.seat = p.spot = p.path = p.say = null; p.sitting = false; SI.clear(p); p.root.removeFromParent(); p.tag.style.opacity = 0; p.tg = 0; people.splice(people.indexOf(p), 1); away.push(p); } }
+  else if (away.length) { people.push(...away); away = []; home(); }
+  G.near = null;
+}
+function netStart() { crowd(false); if (net) return net.update(); if (netReady()) me.pos.x += (Math.random() - .5) * .8, me.pos.z -= Math.random() * 1.6; if (!netReady()) return void setTimeout(() => G.mode === 'in' && !net && toast('اللعب أونلاين', 'لم يُفعَّل الاتصال بعد، تجوّل وحدك الآن'), 4400); net = connect(NETON); document.body.dataset.net = 1; $('onl').textContent = '… نتصل'; nLast = ''; }
+function netStop() { crowd(true); if (!net) return; net.close(); net = null; delete document.body.dataset.net; chatBox(false); }
 function netTick(dt) {
   if (!net) return;
   if ((nNear -= dt) <= 0) { nNear = .7; [...peers.values()].map(r => r.p).sort((a, b) => a.pos.distanceToSquared(me.pos) - b.pos.distanceToSquared(me.pos)).forEach((p, i) => p.cull = i >= (q.hi ? 24 : 14)); }
