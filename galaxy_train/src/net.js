@@ -21,11 +21,13 @@ export function connect(on) {
     });
     c.on('broadcast', { event: 'p' }, ({ payload }) => payload && seen.has(payload.id) && on.move(payload.id, payload));
     c.on('broadcast', { event: 'm' }, ({ payload }) => payload && seen.has(payload.id) && on.chat(payload.id, str(payload.t, 80)));
+    c.on('broadcast', { event: 'g' }, ({ payload }) => payload && seen.has(payload.id) && on.game(payload.id, payload));
     c.subscribe(s => { if (c !== ch || dead) return; if (s === 'SUBSCRIBED') { if (tracked) c.track(on.hello()); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') on.count(0, train); });
   }
   enter();
   return {
     move: m => send('p', m), chat: t => send('m', { t: str(t, 80) }),
+    game: m => send('g', m),
     update: () => { if (tracked && ch.state === 'joined') ch.track(on.hello()); },
     close: () => { dead = true; for (const k of seen.keys()) on.leave(k); seen.clear(); sock.removeAllChannels(); sock.disconnect(); },
   };
