@@ -1,6 +1,6 @@
 // حفظ التقدّم على حساب تيليجرام (CloudStorage): يتبع اللاعب من جهاز لآخر. خارج تيليجرام يبقى الحفظ على الجهاز فقط
 import { post, inTg } from './tg.js';
-const KEYS = /^(gst|glook|gsh|gopen|gown|gmine|gmute|gb_[\w-]+)$/, PART = 4000;
+const KEYS = /^(gst|glook|gsh|gopen|gown|gmine|gname|gmute|gb_[\w-]+)$/, PART = 4000;
 const wait = new Map(); let seq = 0;
 function answer(type, data) { if (type !== 'custom_method_invoked') return; try { const d = typeof data === 'string' ? JSON.parse(data) : data, f = wait.get(d.req_id); if (f) { wait.delete(d.req_id); f(d.error ? null : d.result); } } catch { } }
 function listen() {
