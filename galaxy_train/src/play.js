@@ -10,6 +10,7 @@ export const SKY = {
   // نجمتك خماسية بزاوية عنيدة، ونجمة لمار ثمانية كاملة، ونجمة أحمد مائلة رسمتها يد لا تعرف
   mine: { n: 'نجمتك', p: [[0, -.92], [.24, -.28], [.94, -.34], [.36, .12], [.62, .80], [0, .40], [-.56, .78], [-.36, .12], [-.90, -.24], [-.22, -.28], [0, -.92]] },
   lamar: { n: 'لمار', p: [[0, -.95], [.20, -.24], [.68, -.68], [.24, -.20], [.95, 0], [.24, .20], [.68, .68], [.20, .24], [0, .95], [-.20, .24], [-.68, .68], [-.24, .20], [-.95, 0], [-.24, -.20], [-.68, -.68], [-.20, -.24], [0, -.95]] },
+  madghoot: { n: 'مضغوط', p: [[0, -.9], [.26, -.3], [.9, -.28], [.4, .14], [.58, .8], [0, .42], [-.58, .8], [-.4, .14], [-.9, -.28], [-.26, -.3], [0, -.9]] },
   ahmad: { n: 'أحمد', p: [[.18, -.88], [.30, -.22], [.90, -.10], [.40, .22], [.44, .86], [-.04, .46], [-.66, .64], [-.34, .06], [-.72, -.50], [-.12, -.32], [.18, -.88]] },
   two: { n: 'اثنان على مقعد', p: [[-.55, .55], [-.55, .02], [-.40, -.30], [-.22, -.02], [-.20, .22], [.14, .22], [.16, -.06], [.32, -.38], [.50, -.04], [.52, .55]] },
 };
@@ -20,7 +21,7 @@ export function makePlay({ G, $, A }) {
   cv.addEventListener('pointerdown', e => { e.stopPropagation(); pos(e); M.d = 1; M.tap = 1; try { cv.setPointerCapture(e.pointerId); } catch { } }); cv.addEventListener('pointermove', pos); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { M.d = 0; });
   addEventListener('keydown', e => { if (!M.on || e.repeat) return; if (e.code === 'Space' || e.code === 'Enter') { M.d = 1; M.tap = 1; M.kb = 1; } const k = /^Digit([1-7])$/.exec(e.code); if (k) M.key = k[1] - 1; }); addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') { M.d = 0; M.kb = 0; } });
   // غلاف عام: يفتح اللوحة، ينادي الرسم كل إطار حتى يُعيد قيمة، ثم يغلق
-  function* run(type, title, hint, f, cls = '') { M.on = 1; M.type = type; M.d = M.tap = M.kb = 0; M.key = -1; M.sol = null; const lk = G.lock; G.lock = true; box.className = 'on ' + cls; $('mgT').textContent = title || ''; $('mgH').textContent = hint || ''; let t = 0, r; yield dt => { t += dt; size(); r = f(t, dt); M.tap = 0; M.key = -1; return r != null; }; M.on = 0; M.type = null; box.className = ''; yield .45; G.lock = lk; return r; }
+  function* run(type, title, hint, f, cls = '') { M.on = 1; M.type = type; M.d = M.tap = M.kb = M.skip = 0; M.key = -1; M.sol = null; const lk = G.lock; G.lock = true; box.className = 'on ' + cls; $('mgT').textContent = title || ''; $('mgH').textContent = hint || ''; let t = 0, r; yield dt => { t += dt; size(); r = M.skip ? 0 : f(t, dt); M.tap = 0; M.key = -1; return r != null; }; M.on = 0; M.type = null; box.className = ''; yield .45; G.lock = lk; return r; }
   const hint = s => { if ($('mgH').textContent !== s) $('mgH').textContent = s; };
   const glow = (c, b) => { x.shadowColor = c; x.shadowBlur = b; }, flat = () => { x.shadowBlur = 0; };
   const star = (px, py, r, a = 1, c = CREAM) => { const g = x.createRadialGradient(px, py, 0, px, py, r * 4); g.addColorStop(0, c); g.addColorStop(.18, c + 'aa'); g.addColorStop(1, c + '00'); x.globalAlpha = a; x.fillStyle = g; x.beginPath(); x.arc(px, py, r * 4, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const k = i % 2 ? r * .34 : r * 1.5, b = i * TAU / 8; x.lineTo(px + Math.cos(b) * k, py + Math.sin(b) * k); } x.fill(); x.globalAlpha = 1; };
