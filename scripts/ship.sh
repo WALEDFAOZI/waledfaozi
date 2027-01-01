@@ -42,13 +42,10 @@ if [[ $QUICK -eq 0 ]]; then
 fi
 
 git add -A otaku_bot tests data scripts assets
-git commit -q -m "$MSG
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01KGDmqpKPFT3eHbpsqXLyf4"
+git commit -q -m "$MSG"
 git push -u origin ccr-64677850-l7tk6n 2>&1 | tail -1
 
-P=/tmp/claude-0/-home-user-waledfaozi/3126f8ae-0848-5c0c-910f-3af76479c888/scratchpad/pkg
+P="$(mktemp -d)/pkg"
 rm -rf "$P" && mkdir -p "$P"
 cp -r otaku_bot data assets main.py requirements.txt .env "$P/"
 find "$P" -name __pycache__ -prune -exec rm -rf {} +
