@@ -2,7 +2,8 @@
 import { post, inTg } from './tg.js';
 const KEYS = /^(gst|glook|gsh|gopen|gown|gmine|gname|gmute|gb_[\w-]+)$/, PART = 4000;
 const wait = new Map(); let seq = 0;
-function answer(type, data) { if (type !== 'custom_method_invoked') return; try { const d = typeof data === 'string' ? JSON.parse(data) : data, f = wait.get(d.req_id); if (f) { wait.delete(d.req_id); f(d.error ? null : d.result); } } catch { } }
+const area = {};
+function answer(type, data) { if (type === 'safe_area_changed' || type === 'content_safe_area_changed') { try { area[type] = (typeof data === 'string' ? JSON.parse(data) : data).top || 0; const t = (area.safe_area_changed || 0) + (area.content_safe_area_changed || 0); const s = document.documentElement.style; t ? s.setProperty('--sat', t + 'px') : s.removeProperty('--sat'); } catch { } return; } if (type !== 'custom_method_invoked') return; try { const d = typeof data === 'string' ? JSON.parse(data) : data, f = wait.get(d.req_id); if (f) { wait.delete(d.req_id); f(d.error ? null : d.result); } } catch { } }
 function listen() {
   const T = window.Telegram ||= {}; const W = T.WebView ||= {}; const old = W.receiveEvent; W.receiveEvent = (t, d) => { old?.(t, d); answer(t, d); };
   window.TelegramGameProxy ||= { receiveEvent: answer }; window.TelegramGameProxy_receiveEvent ||= answer;
@@ -24,7 +25,7 @@ async function push(blob, ts) {
 }
 
 export async function cloudSync() {
-  if (!inTg) return; listen();
+  if (!inTg) return; listen(); post('web_app_request_safe_area'); post('web_app_request_content_safe_area');
   let c = null; try { c = await pull(); } catch { return; } if (!c) return;                      // لا نرفع شيئًا قبل أن نقرأ، حتى لا نمسح المحفوظ
   const mine = +localStorage.gts || 0; let last = local();
   if (c.blob && c.ts > mine) {
