@@ -57,6 +57,27 @@ const catcher = c => { const sky = el('gfield', null, c.box); let score = 0, lef
   c.every(480, () => { const gold = c.r() < .16, s = el('bstar' + (gold ? ' gold' : ''), '★', sky); s.style.left = 6 + c.r() * 82 + '%'; s.style.top = 4 + c.r() * 84 + '%'; down(s, () => { score += gold ? 60 : 20; s.remove(); show(); }); c.after(gold ? 750 : 1300, () => s.remove()); });
   const show = () => c.info(`اصطد النجوم، والذهبية أغلى · ${AR(left)} ث · ${AR(score)}`); show(); c.every(1000, () => { if (--left <= 0) c.end(score); else show(); }); };
 
+// ── التحديات: متاحة في كل المقصورات، وتُلعب مع كل من في القطار ──
+const SONGS = [[330, 330, 349, 392, 392, 349, 330, 294, 262, 262, 294, 330, 330, 294, 294], [262, 262, 392, 392, 440, 440, 392, 349, 349, 330, 330, 294, 294, 262], [330, 294, 262, 294, 330, 330, 330, 294, 294, 294, 330, 392, 392]];
+const piano = c => { const road = el('gfield piano', null, c.box), tiles = [], song = SONGS[c.r() * SONGS.length | 0]; let score = 0, n = 0, lane = -1, t = 0, over = false;
+  const add = y => { let k; do k = c.r() * 4 | 0; while (k === lane); lane = k; const e = el('gtile', null, road); e.style.left = k * 25 + '%'; tiles.push({ e, k, y }); };
+  for (let i = 0; i < 5; i++) add(48 - i * 26);
+  down(road, e => { if (over) return; const b = road.getBoundingClientRect(), k = Math.max(0, Math.min(3, (e.clientX - b.left) / b.width * 4 | 0)), o = tiles[0]; if (o.k !== k) { over = true; o.e.classList.add('miss'); c.tone(110); return void c.after(600, () => c.end(score)); } c.tone(song[n++ % song.length]); o.e.remove(); tiles.shift(); score += 10; add(tiles.at(-1).y - 26); });
+  c.frame(dt => { if (over) return; t += dt; const v = 20 + Math.min(46, score / 12); for (const o of tiles) { o.y += v * dt; o.e.style.top = o.y + '%'; } c.info(`المس المفاتيح بالترتيب · ${AR(score)}`); if (tiles[0].y > 100 || t > 60) { over = true; c.end(score); } }); };
+const math = c => { const q = el('gbig', null, c.box), holder = el('', null, c.box); q.style.direction = 'ltr'; let score = 0, left = 45;
+  const round = () => { const op = c.r() * 3 | 0, a = op === 2 ? 2 + c.r() * 11 | 0 : 8 + c.r() * 60 | 0, b = op === 2 ? 2 + c.r() * 11 | 0 : 3 + c.r() * 40 | 0, [x, y] = op === 1 && b > a ? [b, a] : [a, b], v = op === 0 ? x + y : op === 1 ? x - y : x * y; q.textContent = `${AR(x)} ${'+−×'[op]} ${AR(y)}`; const L = new Set([v]); while (L.size < 4) { const w = v + ((c.r() * 21 | 0) - 10); if (w >= 0) L.add(w); } holder.textContent = ''; const A = shuffle([...L], c.r); grid(holder, 2, 4).forEach((e, i) => { e.textContent = AR(A[i]); down(e, () => { score = Math.max(0, score + (A[i] === v ? 50 : -30)); round(); show(); }); }); };
+  const show = () => c.info(`أسرع حساب · ${AR(left)} ث · ${AR(score)}`); round(); show(); c.every(1000, () => { if (--left <= 0) c.end(score); else show(); }); };
+const INK = [['أحمر', '#ff6b6b'], ['أزرق', '#5fb0ff'], ['أخضر', '#6fe39a'], ['أصفر', '#ffd75e']];
+const colors = c => { const word = el('gbig', null, c.box); word.style.fontSize = '54px'; const cells = grid(c.box, 2, 4); let ink = 0, score = 0, left = 30;
+  const round = () => { ink = c.r() * 4 | 0; const w = (ink + 1 + (c.r() * 3 | 0)) % 4; word.textContent = INK[w][0]; word.style.color = INK[ink][1]; };
+  cells.forEach((e, i) => { e.textContent = INK[i][0]; down(e, () => { score = Math.max(0, score + (i === ink ? 40 : -40)); round(); show(); }); });
+  const show = () => c.info(`اختر لون الخط، لا الكلمة · ${AR(left)} ث · ${AR(score)}`); round(); show(); c.every(1000, () => { if (--left <= 0) c.end(score); else show(); }); };
+const holes = c => { const cells = grid(c.box, 4, 16, 'lamps'); let lit = -1, score = 0, left = 30;
+  const hop = () => { if (lit >= 0) cells[lit].classList.remove('lit'); let k; do k = c.r() * 16 | 0; while (k === lit); lit = k; cells[k].classList.add('lit'); };
+  cells.forEach((e, i) => down(e, () => { if (i === lit) { score += 25; c.tone(440 + (score % 400)); hop(); } else score = Math.max(0, score - 15); show(); }));
+  const show = () => c.info(`المس المصباح المضيء بأسرع ما تقدر · ${AR(left)} ث · ${AR(score)}`); hop(); show(); c.every(1000, () => { if (--left <= 0) c.end(score); else show(); }); };
+export const CHALLENGES = [['piano', 'تحدي البيانو', piano], ['math', 'تحدي الحساب', math], ['colors', 'تحدي الألوان', colors], ['flash', 'تحدي السرعة', holes]];
+
 // بترتيب المقصورات: [الفردية، الجماعية]
 export const GAMES = [
   [['dodge', 'تفادي النيازك', dodge], ['signal', 'إشارة الانطلاق', reaction]],
@@ -67,7 +88,7 @@ export const GAMES = [
   [['lamps', 'أطفئ المصابيح', lamps], ['pillows', 'حرب الوسائد', pillows]],
   [['numbers', 'ترتيب النجوم', numbers], ['catch', 'صيد النجوم', catcher]],
 ];
-const byId = id => { for (const [car, pair] of GAMES.entries()) for (const [k, g] of pair.entries()) if (g[0] === id) return { car, group: k === 1, id, name: g[1], play: g[2] }; return null; };
+const byId = id => { for (const [car, pair] of GAMES.entries()) for (const [k, g] of pair.entries()) if (g[0] === id) return { car, group: k === 1, id, name: g[1], play: g[2] }; const x = CHALLENGES.find(g => g[0] === id); return x ? { group: true, id, name: x[1], play: x[2] } : null; };
 
 export function makeGames(X) {
   const $ = i => document.getElementById(i), box = $('gmBox'), title = $('gmT'), info = $('gmI');
@@ -98,7 +119,11 @@ export function makeGames(X) {
     if (!GAMES[car]) return X.toast('ألعاب المقصورة', 'لا ألعاب في هذه المقصورة');
     screen('ألعاب المقصورة');
     for (const [k, [id, name]] of GAMES[car].entries()) { const g = byId(id), b = el('bgcard', '', box); el('gk', k ? 'جماعية' : 'فردية', b); el('gn', name, b); down(b, () => k ? host(g) : solo(g)); }
-    info.textContent = 'لكل مقصورة لعبتان، تنقّل لتجد الباقي';
+    down(el('bgo', 'التحديات', box), challenges); info.textContent = 'لكل مقصورة لعبتان، تنقّل لتجد الباقي';
+  }
+  function challenges() {
+    screen('التحديات'); for (const [id, name] of CHALLENGES) { const b = el('bgcard', '', box); el('gn', name, b); down(b, () => host(byId(id))); }
+    info.textContent = X.online() > 1 ? 'تصل دعوة لكل من في القطار' : 'العب وحدك، أو ادعُ أصحابك للقطار';
   }
   function onNet(id, who, m) {
     if (m?.k === 'inv') { const g = byId(m.g); if (!g?.group || typeof m.r !== 'string' || !Number.isFinite(m.seed)) return; const until = performance.now() + 8000, b = $('gmInv'); b.textContent = `${who} يبدأ «${g.name}» — انضم`; b.classList.add('on'); clearTimeout(inviteT); inviteT = setTimeout(() => b.classList.remove('on'), 8000); b.onclick = () => { b.classList.remove('on'); join(g, m.r.slice(0, 12), m.seed, Math.max(0, until - performance.now())); }; }
