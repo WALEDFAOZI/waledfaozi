@@ -28,7 +28,7 @@ export function makeStory(X) {
   const say = (p, s, t = 3.5) => { p.say = s; p.sayT = t; p.talking = 1; };
 
   // ── الممثلون ──
-  const free = p => { if (p.seat) { p.seat.by = null; p.seat = null; } if (p.spot) { p.spot.by = null; p.spot = null; } p.ghost = 0; X.SI.clear(p); p.path = p.act = null; p.speed = 0; p.pos.y = 0; p.say = null; p.sayT = 0; p.talking = 0; p.springInit = false; if (p.hp) p.hp.springInit = false; };
+  const free = p => { if (p.seat) { p.seat.by = null; p.seat = null; } if (p.spot) { p.spot.by = null; p.spot = null; } p.ghost = 0; X.SI.clear(p); p.path = p.act = null; p.speed = 0; p.pos.y = 0; p.say = null; p.sayT = 0; p.talking = 0; p.smile = 0; p.springInit = false; if (p.hp) p.hp.springInit = false; };
   const gone = (p, k) => { const L = X.people, i = L.indexOf(p); if (k) { if (i < 0) return; free(p); L.splice(i, 1); p.root.removeFromParent(); p.tag.style.opacity = 0; p.tg = 0; } else if (i < 0) L.push(p); G.near = null; };
   const place = (p, c, x, z, a, act = null) => { gone(p, 0); free(p); p.fixed = 1; p.pos.set(x, 0, carZ(c) + z); p.yaw = p.turn = a; p.act = act; p.lean = p.leanX = 0; };
   const spot = (c, x, z, a) => { const p = me(); free(p); p.v?.set(0, 0, 0); p.va?.set(0, 0, 0); p.air = 0; p.j = null; p.pos.set(x, 0, carZ(c) + z); p.yaw = a; p.want = a; G.yaw = a + PI; G.pitch = .12; G.lk.set(x, 1.46, p.pos.z); G.cd = undefined; G.shot = null; G.near = null; };
