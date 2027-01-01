@@ -35,6 +35,9 @@ export class Audio {
   whale() { const n = this.c.currentTime; for (const [t, a, b, d] of [[0, 130, 210, 2.6], [2.9, 220, 95, 3.4], [6.6, 160, 300, 2.2]]) { this.tone(a, b, { t: n + t, d, g: .10, a: .7, lp: 900 }); this.tone(a * 1.5, b * 1.49, { t: n + t + .1, d, g: .035, a: .8, lp: 1200 }); } }
   chime() { [74, 78, 81, 86].forEach((n, i) => this.play(this.S.bell, { t: this.c.currentTime + i * .28, g: .13, r: mid(n) / 880 })); }
   shard(i) { [0, 4, 7, 12, 16].forEach((n, k) => this.play(this.S.bell, { t: this.c.currentTime + k * .07, g: .12, r: mid(74 + n + i) / 880, pan: k * .3 - .6 })); }
+  ball(g = 1, pan = 0) { const n = this.c.currentTime; if (n < (this.bn || 0)) return; this.bn = n + .05; this.tone(190 + 60 * g, 90, { d: .09, g: .13 * g }); this.play(this.noise, { g: .05 * g, d: .03, lp: 1800, pan }); }
+  jump() { this.play(this.noise, { g: .045, a: .01, d: .13, hp: 500, lp: 2400, r: 1.1 }); }
+  land(g = 1) { this.stepS(0, .9 + g); this.tone(80, 42, { d: .14, g: .16 * g }); }
   sit() { this.play(this.noise, { g: .05, a: .03, d: .25, lp: 700 }); }
   blip(p) { this.tone(p, p * (.9 + Math.random() * .25), { d: .055, g: .045, type: 'triangle', lp: 1800 }); }
   horn() { const n = this.c.currentTime; for (const [t, d] of [[0, .55], [.75, 1.9]]) for (const f of [233, 277, 349, 415]) { this.tone(f * .985, f, { t: n + t, d, g: .05, type: 'sawtooth', a: .06, lp: 1400 }); } this.play(this.noise, { t: n, g: .04, a: .05, d: 2.4, lp: 2600, hp: 600 }); }
