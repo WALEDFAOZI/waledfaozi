@@ -26,6 +26,9 @@ async function push(blob, ts) {
 
 export async function cloudSync() {
   if (!inTg) return; listen(); post('web_app_request_safe_area'); post('web_app_request_content_safe_area');
+  // احتياط: إذا كانت اللعبة تملأ الشاشة كلها (أزرار تيليجرام فوقها) ولم يرسل التطبيق المسافة، ننزل الأعلى بمقدار ثابت
+  const full = () => { if (area.safe_area_changed || area.content_safe_area_changed) return; const s = document.documentElement.style, f = matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth && innerHeight >= screen.height * .93; f ? s.setProperty('--sat', '92px') : s.removeProperty('--sat'); };
+  setTimeout(full, 1500); addEventListener('resize', () => setTimeout(full, 300));
   let c = null; try { c = await pull(); } catch { return; } if (!c) return;                      // لا نرفع شيئًا قبل أن نقرأ، حتى لا نمسح المحفوظ
   const mine = +localStorage.gts || 0; let last = local();
   if (c.blob && c.ts > mine) {
