@@ -64,7 +64,9 @@ export class Sound {
   ball(g = 1, pan = 0) { const n = this.c.currentTime; if (n < (this.bn || 0)) return; this.bn = n + .05; this.tone(190 + 60 * g, 90, { d: .09, g: .13 * g }); this.play(this.noise, { g: .05 * g, d: .03, lp: 1800, pan }); }
   jump() { this.play(this.noise, { g: .045, a: .01, d: .13, hp: 500, lp: 2400, r: 1.1 }); }
   land(g = 1) { this.stepS(0, .9 + g); this.tone(80, 42, { d: .14, g: .16 * g }); }
-  sit() { this.play(this.noise, { g: .05, a: .03, d: .25, lp: 700 }); }
+  sit() { this.seat('sofa', .6); }
+  // صوت كل مقعد: جلد يزفر، خشب يئنّ، ونوابض السرير تصرّ
+  seat(k, v = .6) { const n = this.c.currentTime; if (n < (this.sn || 0)) return; this.sn = n + .07; const r = () => .94 + Math.random() * .12; if (k === 'bed') { this.play(this.noise, { g: .075 * v, a: .02, d: .30, lp: 520 }); for (let i = 0; i < 3; i++) { const f = (430 + 170 * i) * r(); this.tone(f, f * (i % 2 ? 1.16 : .86), { t: n + .03 + i * .045, d: .10 + .05 * i, g: .011 * v, type: 'triangle', a: .02, lp: 1500 }); } } else if (k === 'wood' || k === 'chair' || k === 'piano') { this.tone(132 * r(), 84, { d: .09, g: .07 * v }); this.play(this.noise, { g: .035 * v, d: .06, lp: 1300 }); if (v > .4) { const f = 290 * r(); this.tone(f, f * 1.22, { t: n + .09, d: .16, g: .008 * v, type: 'sawtooth', a: .03, lp: 900 }); } } else if (k === 'stool') { this.play(this.noise, { g: .05 * v, a: .01, d: .16, lp: 900 }); this.tone(640 * r(), 610, { t: n + .05, d: .07, g: .008 * v, type: 'triangle' }); } else { this.play(this.noise, { g: .085 * v, a: .035, d: .42, lp: 620 }); this.play(this.noise, { t: n + .05, g: .020 * v, a: .05, d: .34, hp: 900, lp: 2600 }); this.tone(74, 52, { d: .16, g: .06 * v }); } }
   blip(p) { this.tone(p, p * (.9 + Math.random() * .25), { d: .055, g: .045, type: 'triangle', lp: 1800 }); }
   horn() { const n = this.c.currentTime; for (const [t, d] of [[0, .55], [.75, 1.9]]) for (const f of [233, 277, 349, 415]) { this.tone(f * .985, f, { t: n + t, d, g: .05, type: 'sawtooth', a: .06, lp: 1400 }); } this.play(this.noise, { t: n, g: .04, a: .05, d: 2.4, lp: 2600, hp: 600 }); }
   // قفزة هادئة: هواء ناعم وأجراس صاعدة، بلا دويّ

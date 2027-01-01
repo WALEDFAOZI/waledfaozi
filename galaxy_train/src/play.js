@@ -68,6 +68,34 @@ export function makePlay({ G, $, A }) {
     }, 'sky');
   }
 
+  // ── المقود: حرّك يدك لتلتقط نغمات التهويدة ──
+  function* steer({ title = 'المقود', n = 12 }) {
+    const N = Array.from({ length: n }, (_, i) => ({ at: 1 + i * .85, x: Math.sin(i * 1.9) * .34 + Math.sin(i * .7) * .08, got: 0 })); let wx = 0, got = 0;
+    yield* run('steer', title, 'اسحب إصبعك يمينًا ويسارًا، والتقط النغمات', (t, dt) => {
+      const cx = W / 2, by = H * .78, fall = 2.4, span = Math.min(W, 620); const nx = N.find(q => !q.got && t < q.at + fall); M.sol = () => { if (nx) { M.d = 1; M.x = cx + nx.x * span; M.y = by; } };
+      if (M.d) wx = damp(wx, clamp((M.x - cx) / span, -.42, .42), 14, dt); x.fillStyle = 'rgba(4,6,22,.72)'; x.fillRect(0, 0, W, H);
+      for (const q of N) { const u = (t - q.at) / fall; if (u < 0 || q.got) continue; const py = u * by, px = cx + q.x * span * clamp(.35 + u * .65); if (u >= .97) { if (Math.abs(q.x - wx) < .09) { q.got = 1; got++; A()?.bell(KEYS[(got - 1) % 7], 0, .11); } else if (u > 1.25) { q.got = 2; } } star(px, py, 5 + u * 4, clamp(1.6 - u), GOLD); }
+      const px = cx + wx * span, R = 46; x.save(); x.translate(px, by); x.rotate(wx * 3); x.strokeStyle = '#d9a94f'; x.lineWidth = 9; glow(GOLD, 14); x.beginPath(); x.arc(0, 0, R, 0, TAU); x.stroke(); x.lineWidth = 4; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.sin(i * TAU / 5) * R, -Math.cos(i * TAU / 5) * R); x.stroke(); } flat(); x.restore(); star(px, by, 7);
+      x.fillStyle = CREAM; x.font = '700 20px Alexandria'; x.textAlign = 'center'; x.fillText(got + ' / ' + n, cx, by + R + 34);
+      if (t > N[n - 1].at + fall + .9) return got;
+    });
+    return got;
+  }
+  // ── الزجاج المغبّش: ارسم بإصبعك، ويأتيك رسم من الجهة الأخرى ──
+  function* fog({ title, hint: h, reply = 'heart', need = 620 }) {
+    const ST = []; let len = 0, cur = null, end = 0, k = 0;
+    const SH = { heart: Array.from({ length: 60 }, (_, i) => { const a = i / 59 * TAU; return [Math.sin(a) ** 3 * .9, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16 * .9]; }), hand: [[-.42, .9], [-.46, .25], [-.75, -.05], [-.66, -.18], [-.40, .06], [-.36, -.66], [-.22, -.68], [-.17, -.08], [-.08, -.9], [.08, -.9], [.10, -.08], [.24, -.76], [.38, -.72], [.32, -.02], [.52, -.46], [.64, -.38], [.44, .30], [.38, .9]] };
+    yield* run('fog', title, h, (t, dt) => {
+      const R = Math.min(W * .42, H * .34), cx = W / 2, cy = H * .48;
+      M.sol = () => { if (end) return; k += .22; M.d = 1; M.x = cx + Math.cos(k) * R * .7; M.y = cy + Math.sin(k * 1.3) * R * .6; };
+      if (M.d && !end) { if (!cur) ST.push(cur = []); const l = cur[cur.length - 1]; if (!l || Math.hypot(M.x - l[0], M.y - l[1]) > 4) { if (l) len += Math.min(60, Math.hypot(M.x - l[0], M.y - l[1])); cur.push([M.x, M.y]); } } else cur = null;
+      let g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(190,206,235,.55)'); g.addColorStop(.5, 'rgba(225,232,250,.68)'); g.addColorStop(1, 'rgba(160,178,215,.55)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.lineCap = x.lineJoin = 'round'; x.strokeStyle = 'rgba(34,40,80,.72)'; x.lineWidth = 13; for (const s of ST) { x.beginPath(); s.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }
+      if (len > need && !end && !M.d) end = .001; if (len > need * 2.2 && !end) end = .001;
+      if (end) { end += dt; const P = SH[reply], n = Math.max(2, Math.ceil(P.length * clamp((end - .8) / 2.6))); if (end > .8) { x.strokeStyle = 'rgba(255,190,110,.95)'; x.lineWidth = 9; glow('#ffd98a', 18); x.beginPath(); for (let i = 0; i < n; i++) { const px = cx + P[i][0] * R * .62, py = cy + P[i][1] * R * .62; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); flat(); } if (end > .8 && end - dt <= .8) A()?.chime(); if (end > 4.6) return 1; }
+    });
+  }
+
   // ── درس البيانو: هانا تعزف الجملة، ثم تعيدها أنت ──
   function* piano({ phr, title = 'أعد الجملة بعدها', solo = 0 }) {
     let j = 0, i = 0, st = solo ? 1 : 0, c = .7, miss = 0, end = 0; const lit = KEYS.map(() => 0), T = [];
@@ -113,5 +141,5 @@ export function makePlay({ G, $, A }) {
       if (!end && M.tap && t > .4) { q = off; end = .001; } if (end) end += dt; if (end > .28) return Math.abs(q);
     }, 'bare');
   }
-  return { pour, stars, piano, beat, focus, M };
+  return { pour, stars, piano, beat, focus, steer, fog, M };
 }

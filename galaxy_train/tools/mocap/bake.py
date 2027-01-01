@@ -23,4 +23,8 @@ C['bow']=shot('113_02',.35,3.0,16); C['yawn']=shot('141_13',.35,2.6,16); C['scar
 c=load('93_03'); fl=feet(c,c['g'],c['p'],.87); base=np.percentile(fl.min(1),10); m=np.clip(fl.min(1)-base,0,None)/.87; x=np.linspace(.915,2.25,len(C['dance']['Q'])+1)[:-1]*c['fps']; C['dance']['low']=np.interp(x,np.arange(c['N']),m); print('dance lift',C['dance']['low'].round(2).max())
 C['jump']=shot('13_39',1.10,2.36,20)
 C['leap']=shot('127_06',.98,1.335,30); C['leap2']=shot('127_06',.98,1.335,30,mirror=1)
+# الجلوس والقيام: الاتجاه من الوقفة الأمامية نفسها، لا من متوسط اللقطة
+def face(n,t): c=load(n); return float(yawof(c['g']['hips'][int(t*c['fps']):int(t*c['fps'])+1])[0])
+C['sitd']=shot('14_31',1.36,3.15,20,face=face('14_31',2.4)); C['situ']=shot('14_31',6.62,7.84,20,face=face('14_31',7.2))
+for n in ('sitd','situ'): print(n,C[n]['H'][::3].round(2).tolist())
 save(C,'packs/moves.bin')
