@@ -1,7 +1,7 @@
 // اللعب أونلاين: كل قطار قناة لحظية تتّسع لعدد محدود، وإذا امتلأ انتقل اللاعب للقطار التالي
 import { RealtimeClient } from '@supabase/realtime-js';
 import { NET } from './netcfg.js';
-const cfg = () => globalThis.__NET || NET, MAX = 8, TRAINS = 30;
+const cfg = () => globalThis.__NET || NET, MAX = 50, TRAINS = 30;
 export const netReady = () => !!(cfg().url && cfg().key);
 const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 export const clip = str;
