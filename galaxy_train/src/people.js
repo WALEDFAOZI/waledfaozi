@@ -45,8 +45,8 @@ function toonMat(tex, alp, tint, kind) {
   const m = new THREE.MeshToonMaterial({ map: tex, alphaMap: alp, side: kind === 'main' ? THREE.DoubleSide : THREE.FrontSide });
   if (kind === 'eyes') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; } else m.alphaTest = .45;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, toonU, tint);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCls; varying float vCls; varying vec3 vWN;').replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n vCls=aCls.x; vWN=normalize(mat3(modelMatrix)*objectNormal);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vCls; varying vec3 vWN; uniform vec3 uRim; uniform float uRimK; uniform vec4 uHair, uCloth; uniform float uFlash; uniform vec3 uAmb; ${HUE}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCls; varying float vCls; varying vec3 vWN, vIP;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vIP=transformed;').replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n vCls=aCls.x; vWN=normalize(mat3(modelMatrix)*objectNormal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vCls; varying vec3 vWN, vIP; uniform float uInk; uniform vec3 uRim; uniform float uRimK; uniform vec4 uHair, uCloth; uniform float uFlash; uniform vec3 uAmb; ${HUE}`)
       .replace('#include <alphamap_fragment>', `#include <alphamap_fragment>\n diffuseColor.rgb=dye(diffuseColor.rgb,vCls);`)
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material; material.diffuseColor = vec3(1.);')
       .replace('#include <opaque_fragment>', `
@@ -59,6 +59,7 @@ function toonMat(tex, alp, tint, kind) {
         if(vCls<3.5){ float rim=smoothstep(.55,.95,1.-nv)*(.35+.65*smoothstep(-.3,.8,vWN.y)); outgoingLight+= min(uRim,vec3(1.1))*rim*uRimK*(vCls>2.5?.2:vCls<.5?.3:.55)*(alb*.75+.06); }
         if(vCls>1.5&&vCls<2.5){ float y=dot(N,normalize(vec3(0.,.75,.66))); float band=smoothstep(.86,.95,y)*(1.-smoothstep(.955,.995,y)); outgoingLight+= (alb*.8+.12)*L*band*.55; }
         outgoingLight+=uFlash*vec3(.6,.8,1.)*(1.-nv);
+        if(uInk>.001){ vec3 q=floor(vIP*vec3(64.,64.,64.)); float e=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453)*.34+clamp(vIP.y/1.75,0.,1.)*.66-uInk*1.04; if(e<0.) discard; outgoingLight=mix(vec3(.015,.014,.04),outgoingLight,smoothstep(0.,.10,e)); }
         #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'toon-' + kind; return m;
 }
@@ -128,7 +129,7 @@ let PID = 0;
 export class Person {
   constructor(pack, tex, { hair, cloth, eye, skin, scale = 1, outline = true, seed = 1, part, head, tint, flat, headS = 1 } = {}) { this.headS = headS;
     this.pack = pack; this.id = PID++; const r = rng(seed * 7919 + 13); this.ph = r() * 9; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.body.scale.setScalar(scale); this.scale = scale;
-    const own = { uGain: { value: tex.lum || new THREE.Vector3(1, 1, 1) } }; this.tint = tint ? { ...tint, ...own } : { ...own, uEye: { value: new THREE.Vector4(...(eye || [1, 1, 1, 0])) }, uSkin: { value: new THREE.Vector3(...(skin || [1, 1, 1])) }, uHair: { value: new THREE.Vector4(...(hair || [1, 1, 1, 0])) }, uCloth: { value: new THREE.Vector4(...(cloth || [1, 1, 1, 0])) }, uFlash: { value: 0 }, uAmb: { value: new THREE.Color(.75, .72, .78) } };
+    const own = { uGain: { value: tex.lum || new THREE.Vector3(1, 1, 1) } }; this.tint = tint ? { ...tint, ...own } : { ...own, uEye: { value: new THREE.Vector4(...(eye || [1, 1, 1, 0])) }, uSkin: { value: new THREE.Vector3(...(skin || [1, 1, 1])) }, uHair: { value: new THREE.Vector4(...(hair || [1, 1, 1, 0])) }, uCloth: { value: new THREE.Vector4(...(cloth || [1, 1, 1, 0])) }, uFlash: { value: 0 }, uInk: { value: 0 }, uAmb: { value: new THREE.Color(.75, .72, .78) } };
     const nb = pack.nb; this.skel = new THREE.Skeleton(Array.from({ length: nb }, () => new THREE.Bone()), Array.from({ length: nb }, () => new THREE.Matrix4())); this.skel.computeBoneTexture(); this.skel.update = () => {};
     this.q = new Float32Array(nb * 4); this.wq = new Float32Array(nb * 4); this.wp = new Float32Array(nb * 3); this.cur = new Float32Array(pack.sj.length * 3); this.prv = new Float32Array(pack.sj.length * 3); this.springInit = false;
     this.meshes = []; const sph = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.25);
