@@ -324,6 +324,8 @@ async def run(settings: Settings) -> None:
     ctx.tasks.append(asyncio.create_task(weekly_loop(bot, ctx)))   # أسبوعيات المجموعات (كل أحد)
     ctx.tasks.append(asyncio.create_task(auto_fetch_images(bot, ctx)))   # جلب أسئلة الصور تلقائيًا بعد التحديث
     ctx.tasks.append(asyncio.create_task(backup_loop(bot, ctx)))   # نسخة احتياطية يومية تلقائية
+    from .train_board import train_board_loop
+    ctx.tasks.append(asyncio.create_task(train_board_loop(ctx.db)))   # متصدرو البوت داخل قطار المجرة (اختياري)
     dp = build_dispatcher(ctx)
     await dp.start_polling(
         bot, allowed_updates=dp.resolve_used_update_types(),
