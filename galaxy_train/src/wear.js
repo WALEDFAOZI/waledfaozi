@@ -1,4 +1,4 @@
-// الإكسسوارات: تُبنى برمجيًا وتثبت على عظام الرأس والصدر بمقاس كل شخصية
+// الإكسسوارات: تثبت على عظام الرأس والصدر بمقاس كل شخصية
 import * as THREE from 'three'; import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; import { rng, lerp } from './util.js';
 const G = THREE, gold = () => new G.MeshStandardMaterial({ color: '#e6b45c', metalness: 1, roughness: .25, envMapIntensity: 1.6 }), cl = (c, r = .8, e = .5) => new G.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: e, side: G.DoubleSide }), gw = (c, k) => { const m = new G.MeshBasicMaterial({ color: c, side: G.DoubleSide }); m.color.multiplyScalar(k); return m; };
 const M = (g, m, x = 0, y = 0, z = 0) => { const q = new G.Mesh(g, m); q.position.set(x, y, z); q.castShadow = true; return q; };
