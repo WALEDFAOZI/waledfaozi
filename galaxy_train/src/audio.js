@@ -3,7 +3,7 @@ import { clamp, lerp, rng, pick } from './util.js'; import { bytes } from './ass
 const mid = n => 440 * 2 ** ((n - 69) / 12);
 const KN = [62, 74, 80, 86];
 // طول دورة كل مقطوعة بالثواني
-export const SONG = { journey: 140.22, alone: 104.78, party: 41.74, fall: 61.09 }; const URLS = {};
+export const SONG = { journey: 140.22, alone: 104.78, fall: 61.09 }; const URLS = {};
 const songUrl = n => { if (URLS[n]) return URLS[n]; const e = document.getElementById('m-' + n); if (!e) return URLS[n] = 'music/' + n + '.mp3'; const s = atob(e.textContent), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); e.remove(); return URLS[n] = URL.createObjectURL(new Blob([a], { type: 'audio/mpeg' })); };
 // نحضّر بقية المقطوعات في الخلفية حتى لا ينتظر المشهد تحميلها
 export const preSongs = async () => { for (const n in SONG) { if (URLS[n] || document.getElementById('m-' + n)) { songUrl(n); continue; } try { const r = await fetch('music/' + n + '.mp3'); if (r.ok && !URLS[n]?.startsWith('blob')) URLS[n] = URL.createObjectURL(await r.blob()); } catch { return; } } };
